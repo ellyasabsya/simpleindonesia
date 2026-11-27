@@ -122,9 +122,9 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                 </section>
 
                 {tabs.length > 1 && (
-                    <nav className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 print:hidden dark:bg-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <nav className="flex gap-6 overflow-x-auto border-b border-slate-200 print:hidden dark:border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {tabs.map((t) => (
-                            <button key={t.k} type="button" onClick={() => setTab(t.k)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-bold transition ${curTab === t.k ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'}`}>
+                            <button key={t.k} type="button" onClick={() => setTab(t.k)} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-bold transition ${curTab === t.k ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}`}>
                                 {t.label}
                                 {t.k !== 'rundown' && <span className="rounded-full bg-indigo-100 px-1.5 text-[11px] text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">{t.n}</span>}
                             </button>
@@ -155,17 +155,6 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
 
                         <style>{`@media print { .rd-day + .rd-day { break-before: page; } .rd-table tr { break-inside: avoid; } @page { margin: 14mm; } }`}</style>
 
-                        {days.length > 1 && (
-                            <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 print:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${curTab === 'rundown' ? '' : 'hidden'}`}>
-                                {days.map((d) => (
-                                    <button key={d} type="button" onClick={() => setPicked(d)} className={`shrink-0 rounded-xl px-3.5 py-1.5 text-left leading-tight transition ${active === d ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-indigo-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'}`}>
-                                        <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wide uppercase opacity-75">{today === d && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}{dayLabel(d)}</div>
-                                        <div className="text-sm font-extrabold">{dayName(d)}, {shortDate(d)}</div>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
                         {(() => {
                             const th = 'px-4 py-3';
                             return days.map((d) => {
@@ -181,11 +170,24 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                                 let no = 0;
                                 return (
                                     <div key={d} className={`rd-day ${curTab === 'rundown' && active === d ? 'block' : 'hidden'} print:block`}>
-                                        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1 px-1">
-                                            <div className="text-lg font-extrabold">{days.length > 1 ? `${dayLabel(d)} · ` : ''}{longDate(d)}</div>
-                                            <div className="text-xs font-semibold text-slate-500">{rows.length} sesi</div>
-                                        </div>
                                         <div className={`${card} overflow-hidden print:shadow-none`}>
+                                            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 print:border-b-2 print:border-slate-800">
+                                                <div className="min-w-0">
+                                                    <div className="text-base leading-snug font-extrabold sm:text-lg">{days.length > 1 ? `${dayLabel(d)} · ` : ''}{longDate(d)}</div>
+                                                    <div className="text-xs font-semibold text-slate-500">{rows.length} sesi</div>
+                                                </div>
+                                                {days.length > 1 && (
+                                                    <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-slate-100 p-1 print:hidden dark:bg-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                                        {days.map((x) => (
+                                                            <button key={x} type="button" onClick={() => setPicked(x)} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs transition ${active === x ? 'bg-white font-bold text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300' : 'font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}`}>
+                                                                {today === x && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                                                                <span className="text-[10px] tracking-wide uppercase opacity-70">{dayLabel(x)}</span>
+                                                                <span>{shortDate(x)}</span>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
                                             <table className="rd-table hidden w-full border-collapse text-left text-sm sm:table print:table">
                                                 <thead>
                                                     <tr className="bg-slate-100/80 text-[11px] font-extrabold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-300 print:bg-slate-100">
