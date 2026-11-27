@@ -294,9 +294,9 @@ export default function Laporan(p: Props) {
                         <p className="text-[13px] text-slate-500">{isParent ? 'Angka dijumlahkan dari semua sub-event.' : 'Ringkasan performa dan aktivitas event.'}</p>
                     </div>
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center print:hidden">
-                        <label className="relative w-full sm:w-auto">
-                            <Calendar className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                            <select value={days} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Periode laporan" style={{ paddingLeft: 38, paddingRight: 34 }} className="h-10 w-full rounded-xl border border-slate-200 bg-white sm:w-auto text-sm font-semibold dark:border-white/10 dark:bg-white/5">
+                        <label className="flex h-10 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white pl-3 sm:w-auto dark:border-white/10 dark:bg-white/5">
+                            <Calendar className="size-4 shrink-0 text-slate-400" />
+                            <select value={days} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Periode laporan" style={{ border: 0, background: 'transparent', height: '100%', paddingLeft: 0, outline: 'none' }} className="min-w-0 flex-1 pr-8 text-sm font-semibold">
                                 {PERIODS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
                             </select>
                         </label>
