@@ -89,6 +89,7 @@ class EventInfoController extends Controller
 
         return [
             'rundown' => $this->rundown($event->id),
+            'rundownFrom' => ($event->preparation_start && Carbon::parse($event->preparation_start)->toDateString() < Carbon::parse($event->starts_at)->toDateString()) ? Carbon::parse($event->preparation_start)->toDateString() : null,
             'announcements' => $this->announcements($event->id, false),
             'rundownPublished' => (bool) ($event->rundown_published ?? false),
             'infoUrl' => ($event->info_token ?? null) ? url('/info-event/'.$event->info_token) : null,
@@ -100,6 +101,12 @@ class EventInfoController extends Controller
         $this->guard($request, $event);
         $start = Carbon::parse($event->starts_at)->toDateString();
         $end = Carbon::parse($event->ends_at)->toDateString();
+        foreach ([$event->preparation_start, $event->registration_start] as $early) {
+            if ($early && Carbon::parse($early)->toDateString() < $start) {
+                $start = Carbon::parse($early)->toDateString();
+                break;
+            }
+        }
 
         $data = $request->validate([
             'items' => ['present', 'array', 'max:300'],
@@ -119,8 +126,8 @@ class EventInfoController extends Controller
         ], [
             'required' => ':attribute wajib diisi.',
             'date_format' => 'Format jam tidak valid.',
-            'after_or_equal' => 'Tanggal sesi harus di dalam rentang event.',
-            'before_or_equal' => 'Tanggal sesi harus di dalam rentang event.',
+            'after_or_equal' => 'Tanggal sesi harus di dalam rentang persiapan sampai event.',
+            'before_or_equal' => 'Tanggal sesi harus di dalam rentang persiapan sampai event.',
         ]);
 
         foreach ($data['items'] as $i => $it) {
@@ -235,7 +242,7 @@ class EventInfoController extends Controller
                 'ends_at' => Carbon::parse($event->ends_at)->toDateString(),
                 'location' => $event->location ?? null,
             ],
-            'rundown' => $published ? $this->rundown($event->id) : [],
+            'rundown' => $published ? array_values(array_filter($this->rundown($event->id), fn ($r) => substr((string) data_get($r, 'date'), 0, 10) >= Carbon::parse($event->starts_at)->toDateString())) : [],
             'rundownUpdated' => $updated ? $this->label($updated) : null,
             'announcements' => $this->announcements($event->id, true),
         ]);

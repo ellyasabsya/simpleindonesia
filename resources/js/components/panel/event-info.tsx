@@ -236,15 +236,16 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
     const [error, setError] = useState('');
     const dirty = JSON.stringify(items) !== base;
 
+    const prepFrom = (() => { const f = (info as any).rundownFrom as string | null | undefined; return f && f < startsAt ? f : startsAt; })();
     const days = useMemo(() => {
         const out: string[] = [];
-        for (let i = 0; i < 31; i++) { const d = addDays(startsAt, i); out.push(d); if (d >= endsAt) break; }
+        for (let i = 0; i < 31; i++) { const d = addDays(prepFrom, i); out.push(d); if (d >= endsAt) break; }
         return out;
-    }, [startsAt, endsAt]);
+    }, [prepFrom, endsAt]);
     const multi = days.length > 1;
     const [day, setDay] = useState(startsAt);
     const inDay = (x: RundownItem) => !multi || x.date === day;
-    const dayNo = (d: string) => days.indexOf(d) + 1;
+    const dayName = (d: string) => (d < startsAt ? 'Persiapan' : `Hari ${days.filter((x) => x >= startsAt).indexOf(d) + 1}`);
 
     const flags = useMemo(() => {
         const clash = new Set<number>();
@@ -275,7 +276,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
         if (from === day) return;
         const src = items.filter((x) => x.date === from).map((x) => ({ ...x, date: day }));
         if (!src.length) return;
-        if (items.some((x) => x.date === day) && !confirm(`Rundown Hari ${dayNo(day)} akan diganti dengan salinan Hari ${dayNo(from)}. Lanjut?`)) return;
+        if (items.some((x) => x.date === day) && !confirm(`Rundown ${dayName(day)} akan diganti dengan salinan ${dayName(from)}. Lanjut?`)) return;
         setItems((a) => [...a.filter((x) => x.date !== day), ...src]);
     };
 
@@ -298,11 +299,11 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
 
     const dayPicker = multi ? (
                 <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                    {days.map((d, n) => {
+                    {days.map((d) => {
                         const c = items.filter((x) => x.date === d).length;
                         return (
                             <button key={d} type="button" onClick={() => setDay(d)} className={`shrink-0 rounded-xl px-4 py-2 text-left text-sm font-semibold transition ${day === d ? 'bg-indigo-900 text-white shadow dark:bg-indigo-500' : 'border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'}`}>
-                                <span className="block">Hari {n + 1}</span>
+                                <span className="block">{dayName(d)}</span>
                                 <span className={`block text-[11px] font-semibold ${day === d ? 'text-white/70' : 'text-slate-500'}`}>{shortDate(d)} · {c} sesi</span>
                             </button>
                         );
@@ -316,7 +317,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
             {sorted.length === 0 ? (
                 <div className={`rounded-3xl p-6 ${glass}`}>
                     {dayPicker ? <div className="mb-5">{dayPicker}</div> : null}
-                    <div className="flex items-center gap-2 text-[15px] font-semibold md:text-lg md:font-bold"><ClipboardList className="h-4 w-4 text-indigo-600 md:h-5 md:w-5" />{multi ? `Susun rundown Hari ${dayNo(day)} · ${shortDate(day)}` : 'Mulai susun rundown'}</div>
+                    <div className="flex items-center gap-2 text-[15px] font-semibold md:text-lg md:font-bold"><ClipboardList className="h-4 w-4 text-indigo-600 md:h-5 md:w-5" />{multi ? `Susun rundown ${dayName(day)} · ${shortDate(day)}` : 'Mulai susun rundown'}</div>
                     <p className="mt-1 text-xs text-slate-500 md:text-sm">Pilih template lalu sesuaikan jam dan sesinya, atau mulai dari kosong.</p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-3">
                         {TEMPLATES.map((t) => (
@@ -331,7 +332,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
                         {multi && days.some((d) => d !== day && items.some((x) => x.date === d)) && (
                             <select style={SEL} value="" onChange={(e) => e.target.value && copyDay(e.target.value)} className={selSm} aria-label="Salin dari hari lain">
                                 <option value="">Salin dari hari lain…</option>
-                                {days.filter((d) => d !== day && items.some((x) => x.date === d)).map((d) => <option key={d} value={d}>Hari {dayNo(d)} · {shortDate(d)}</option>)}
+                                {days.filter((d) => d !== day && items.some((x) => x.date === d)).map((d) => <option key={d} value={d}>{dayName(d)} · {shortDate(d)}</option>)}
                             </select>
                         )}
                     </div>
@@ -353,7 +354,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
                         {multi && days.some((d) => d !== day && items.some((x) => x.date === d)) && (
                             <select style={SEL} value="" onChange={(e) => e.target.value && copyDay(e.target.value)} className={selSm} aria-label="Salin dari hari lain">
                                 <option value="">Salin dari hari lain…</option>
-                                {days.filter((d) => d !== day && items.some((x) => x.date === d)).map((d) => <option key={d} value={d}>Hari {dayNo(d)} · {shortDate(d)}</option>)}
+                                {days.filter((d) => d !== day && items.some((x) => x.date === d)).map((d) => <option key={d} value={d}>{dayName(d)} · {shortDate(d)}</option>)}
                             </select>
                         )}
                         <button type="button" onClick={() => setItems((a) => [...a].sort(byTime))} className={soft}>Urutkan jam</button>
@@ -372,7 +373,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
                                     <label className="col-span-2 sm:col-span-1"><span className={lbl}>Jenis</span><select style={SEL} value={it.kind} onChange={(e) => update(i, { kind: e.target.value })} className={inp}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                                 </div>
                                 <div className={`mt-3 grid gap-3 ${multi ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-                                    {multi && <label><span className={lbl}>Hari</span><select style={SEL} value={it.date} onChange={(e) => update(i, { date: e.target.value })} className={inp}>{(days.includes(it.date) ? days : [...days, it.date]).map((d, n) => <option key={d} value={d}>Hari {n + 1} · {shortDate(d)}</option>)}</select></label>}
+                                    {multi && <label><span className={lbl}>Hari</span><select style={SEL} value={it.date} onChange={(e) => update(i, { date: e.target.value })} className={inp}>{(days.includes(it.date) ? days : [...days, it.date]).map((d) => <option key={d} value={d}>{dayName(d)} · {shortDate(d)}</option>)}</select></label>}
                                     <label><span className={lbl}>Penanggung jawab</span><input value={it.pic ?? ''} maxLength={100} onChange={(e) => update(i, { pic: e.target.value })} placeholder="Nama PIC / MC" className={inp} /></label>
                                     <label><span className={lbl}>Lokasi / ruang</span><input value={it.location ?? ''} maxLength={150} onChange={(e) => update(i, { location: e.target.value })} placeholder="Aula utama" className={inp} /></label>
                                 </div>
