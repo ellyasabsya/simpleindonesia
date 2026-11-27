@@ -11,7 +11,7 @@ type Props = {
 
 export default function Section({ id, title, description, href, linkLabel, children }: Props) {
     return (
-        <section id={id} className="relative flex min-h-[calc(100svh-5rem)] scroll-mt-20 flex-col justify-center py-12">
+        <section id={id} className="relative flex min-h-[calc(100svh-5rem)] scroll-mt-20 flex-col justify-start pt-24 pb-12">
             <div className="mx-auto w-full max-w-7xl px-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
