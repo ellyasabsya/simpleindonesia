@@ -210,6 +210,10 @@ class TicketSettingsController extends Controller
             return back()->with('error', 'Tambahkan minimal satu jenis tiket dulu.');
         }
 
+        if ($data['open'] && $event->registrationState() === 'ditutup') {
+            return back()->with('error', 'Jendela pendaftaran event sudah lewat. Atur ulang tanggal tutup pendaftaran untuk membuka kembali.');
+        }
+
         DB::table('events')->where('id', $event->id)->update(['ticket_sales_open' => $data['open'] ? 1 : 0]);
 
         return back()->with('success', $data['open'] ? 'Penjualan tiket dibuka.' : 'Penjualan tiket ditutup.');

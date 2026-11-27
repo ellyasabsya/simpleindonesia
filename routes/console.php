@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('agenda:kirim-pengingat')->everyMinute()->withoutOverlapping();
 
 \Illuminate\Support\Facades\Schedule::command('midtrans:reconcile')->everyFiveMinutes();
+
+\Illuminate\Support\Facades\Schedule::command('tiket:tutup-otomatis')->everyMinute()->withoutOverlapping();

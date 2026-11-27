@@ -73,7 +73,9 @@ class TicketSeriesController extends Controller
             ->whereHas('ticketTypes')
             ->with('ticketTypes')
             ->orderBy('starts_at')
-            ->get();
+            ->get()
+            ->filter(fn ($e) => $e->registrationState() === 'buka')
+            ->values();
 
         $parents = Event::where('status', Event::PUBLISHED)
             ->whereIn('id', $events->pluck('parent_id')->filter()->unique())

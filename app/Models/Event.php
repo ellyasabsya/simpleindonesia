@@ -123,6 +123,17 @@ class Event extends Model
         return [$start, $end];
     }
 
+    /** Matikan saklar penjualan tiket bila jendela pendaftaran sudah tutup. true = saklar baru saja dimatikan. */
+    public function closeTicketSalesIfExpired(): bool
+    {
+        if (! $this->ticket_sales_open || $this->registrationState() !== 'ditutup') {
+            return false;
+        }
+        \Illuminate\Support\Facades\DB::table('events')->where('id', $this->id)->update(['ticket_sales_open' => 0]);
+
+        return true;
+    }
+
     /** belum_dibuka | buka | ditutup */
     public function registrationState(): string
     {
