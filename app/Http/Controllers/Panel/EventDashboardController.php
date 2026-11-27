@@ -459,106 +459,12 @@ class EventDashboardController extends EventScopedController
         ]);
     }
 
-    private function laporan(Event $event): Response
+    private function laporan(\Illuminate\Http\Request $request, Event $event): Response
     {
-        $db = \Illuminate\Support\Facades\DB::class;
-        $isParent = $event->parent_id === null && $event->children()->exists();
-        $events = $isParent ? $event->children()->get() : collect([$event]);
-        $ids = $events->pluck('id')->all();
-        $titles = $events->pluck('title', 'id');
-        $tz = config('app.agenda_timezone', 'Asia/Jakarta');
-        $closed = ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'];
-        $grp = fn ($s) => in_array($s, ['lunas', 'terdaftar'], true) ? 'lunas' : (in_array($s, $closed, true) ? 'batal' : 'menunggu');
-        $day = fn ($d) => \Illuminate\Support\Carbon::parse($d)->setTimezone($tz)->format('Y-m-d');
+        $days = (int) $request->query('periode', 0);
+        $days = in_array($days, \App\Support\EventReport::PERIODS, true) ? $days : null;
 
-        $perSub = [];
-        foreach ($ids as $id) {
-            $perSub[$id] = ['id' => $id, 'title' => $titles[$id] ?? '-', 'total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0];
-        }
-        $typeRev = [];
-        $trend = [];
-        $catCount = [];
-
-        $types = $db::table('ticket_types')->whereIn('event_id', $ids)->orderBy('event_id')->orderBy('id')->get(['id', 'event_id', 'name', 'price', 'quota']);
-        $cats = $db::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
-
-        $orders = $db::table('ticket_orders')->whereIn('event_id', $ids)
-            ->get(['event_id', 'ticket_type_id', 'status', 'quantity', 'subtotal', 'created_at', 'paid_at']);
-        foreach ($orders as $o) {
-            $g = $grp((string) $o->status);
-            $q = max(1, (int) $o->quantity);
-            $perSub[$o->event_id][$g] += $q;
-            if ($g === 'lunas') {
-                $perSub[$o->event_id]['revenue'] += (int) $o->subtotal;
-                $typeRev[$o->ticket_type_id] = ($typeRev[$o->ticket_type_id] ?? 0) + (int) $o->subtotal;
-                $k = $day($o->paid_at ?: $o->created_at);
-                $trend[$k] = ($trend[$k] ?? 0) + $q;
-            }
-        }
-
-        $regs = $db::table('event_registrations')->whereIn('event_id', $ids)
-            ->get(['event_id', 'status', 'total_fee', 'participant_category_id', 'created_at']);
-        foreach ($regs as $r) {
-            $g = $grp((string) $r->status);
-            $perSub[$r->event_id][$g] += 1;
-            if ($g === 'lunas') {
-                $perSub[$r->event_id]['revenue'] += (int) $r->total_fee;
-                $k = $day($r->created_at);
-                $trend[$k] = ($trend[$k] ?? 0) + 1;
-            }
-            if ($g !== 'batal') {
-                $n = $cats[$r->participant_category_id] ?? 'Tanpa kategori';
-                $catCount[$n] = ($catCount[$n] ?? 0) + 1;
-            }
-        }
-
-        $sold = [];
-        $hadirType = [];
-        $holders = $db::table('ticket_holders as h')
-            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-            ->whereIn('h.event_id', $ids)->where('o.status', 'lunas')
-            ->selectRaw('h.event_id as eid, h.ticket_type_id as tid, count(*) as n, count(h.checked_in_at) as c')
-            ->groupBy('h.event_id', 'h.ticket_type_id')->get();
-        foreach ($holders as $h) {
-            $sold[$h->tid] = ($sold[$h->tid] ?? 0) + (int) $h->n;
-            $hadirType[$h->tid] = ($hadirType[$h->tid] ?? 0) + (int) $h->c;
-            $perSub[$h->eid]['tickets'] += (int) $h->n;
-            $perSub[$h->eid]['hadir'] += (int) $h->c;
-        }
-
-        foreach ($perSub as &$p) {
-            $p['total'] = $p['lunas'] + $p['menunggu'];
-        }
-        unset($p);
-        $sum = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0];
-        foreach ($perSub as $p) {
-            foreach ($sum as $k => $_) {
-                $sum[$k] += $p[$k];
-            }
-        }
-
-        ksort($trend);
-        $trendOut = [];
-        foreach (array_slice($trend, -30, null, true) as $d => $n) {
-            $trendOut[] = ['date' => \Illuminate\Support\Carbon::parse($d)->format('d M'), 'n' => $n];
-        }
-
-        return $this->render('panel/events/laporan', $event, [
-            'isParent' => $isParent,
-            'summary' => $sum,
-            'subs' => array_values($perSub),
-            'types' => $types->map(fn ($t) => [
-                'sub' => $titles[$t->event_id] ?? '-',
-                'name' => $t->name,
-                'price' => (int) $t->price,
-                'quota' => (int) $t->quota,
-                'sold' => (int) ($sold[$t->id] ?? 0),
-                'hadir' => (int) ($hadirType[$t->id] ?? 0),
-                'revenue' => (int) ($typeRev[$t->id] ?? 0),
-            ])->values(),
-            'cats' => collect($catCount)->map(fn ($n, $k) => ['name' => $k, 'n' => $n])->values(),
-            'trend' => $trendOut,
-        ]);
+        return $this->render('panel/events/laporan', $event, (new \App\Support\EventReport($event, $days))->toArray());
     }
 
     /** Registrasi event utama: gabungan semua sub-event, tiap sub-event mengikuti metodenya (tiket atau formulir transfer manual). */
@@ -891,7 +797,7 @@ class EventDashboardController extends EventScopedController
         }
 
         if ($menu === 'laporan') {
-            return $this->laporan($event);
+            return $this->laporan($request, $event);
         }
 
         if ($menu === 'tiket' && $event->registration_method === 'ticket') {

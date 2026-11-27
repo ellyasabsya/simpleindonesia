@@ -1,0 +1,303 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Event;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Laporan satu event (atau gabungan sub-event). Semua angka dihitung di database
+ * dengan GROUP BY, tidak ada baris transaksi yang dimuat ke memori.
+ */
+class EventReport
+{
+    public const PERIODS = [7, 30, 90];
+
+    private const CLOSED = ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'];
+
+    private string $tz;
+
+    private string $appTz;
+
+    private int $offset;
+
+    public function __construct(private Event $event, private ?int $days = null)
+    {
+        $this->tz = config('app.agenda_timezone', 'Asia/Jakarta');
+        $this->appTz = config('app.timezone', 'UTC');
+        // Selisih zona agenda terhadap zona penyimpanan database, dalam menit.
+        $this->offset = (int) (now($this->tz)->utcOffset() - now($this->appTz)->utcOffset());
+    }
+
+    public function toArray(): array
+    {
+        $isParent = $this->event->parent_id === null && $this->event->children()->exists();
+        $events = $isParent ? $this->event->children()->get(['id', 'title']) : collect([$this->event]);
+        $ids = $events->pluck('id')->all();
+        $titles = $events->pluck('title', 'id');
+
+        [$from, $to] = $this->range(0);
+        $cur = $this->collect($ids, $titles, $from, $to);
+
+        $prev = null;
+        if ($this->days) {
+            [$pf, $pt] = $this->range(1);
+            $prev = $this->collect($ids, $titles, $pf, $pt)['summary'];
+        }
+
+        $sum = $cur['summary'];
+
+        return [
+            'isParent' => $isParent,
+            'summary' => $sum,
+            'subs' => array_values($cur['perSub']),
+            'types' => $cur['types'],
+            'cats' => $cur['cats'],
+            'trend' => array_map(fn ($r) => ['date' => $r['date'], 'n' => $r['n']], $cur['series']),
+            'series' => $cur['series'],
+            'payment' => ['lunas' => $sum['lunas'], 'menunggu' => $sum['menunggu'], 'batal' => $sum['batal']],
+            'period' => [
+                'days' => $this->days,
+                'label' => $this->days ? "{$this->days} hari terakhir" : 'Semua waktu',
+                'from' => $from?->copy()->setTimezone($this->tz)->format('Y-m-d'),
+                'to' => $to?->copy()->setTimezone($this->tz)->format('Y-m-d'),
+            ],
+            'prev' => $prev,
+            'activity' => $this->activity($ids),
+            'tabs' => $this->tabs($sum),
+        ];
+    }
+
+    private function grp(): string
+    {
+        $closed = "'".implode("','", self::CLOSED)."'";
+
+        return "case when status in ('lunas','terdaftar') then 'lunas' when status in ($closed) then 'batal' else 'menunggu' end";
+    }
+
+    /** Ekspresi SQL tanggal (Y-m-d) pada zona agenda. */
+    private function day(string $col): string
+    {
+        $o = $this->offset;
+
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => sprintf("date(%s, '%+d minutes')", $col, $o),
+            'pgsql' => sprintf("to_char(%s + interval '%d minutes', 'YYYY-MM-DD')", $col, $o),
+            default => sprintf('date(date_add(%s, interval %d minute))', $col, $o),
+        };
+    }
+
+    /** Rentang [mulai, akhir] dalam zona database. $back=1 untuk periode sebelumnya. */
+    private function range(int $back): array
+    {
+        if (! $this->days) {
+            return [null, null];
+        }
+        $end = now($this->tz)->subDays($this->days * $back)->endOfDay();
+        $start = $end->copy()->subDays($this->days - 1)->startOfDay();
+
+        return [$start->setTimezone($this->appTz), $end->setTimezone($this->appTz)];
+    }
+
+    private function collect(array $ids, $titles, ?\Carbon\CarbonInterface $from, ?\Carbon\CarbonInterface $to): array
+    {
+        $zero = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0];
+        $perSub = [];
+        foreach ($ids as $id) {
+            $perSub[$id] = ['id' => $id, 'title' => $titles[$id] ?? '-'] + $zero;
+        }
+
+        $grp = $this->grp();
+        $oDate = 'coalesce(paid_at, created_at)';
+        $qty = 'case when quantity < 1 then 1 else quantity end';
+        $between = fn ($q, string $col) => $q
+            ->when($from, fn ($x) => $x->whereRaw("$col >= ?", [$from]))
+            ->when($to, fn ($x) => $x->whereRaw("$col <= ?", [$to]));
+
+        $typeRev = [];
+        $days = [];
+        $catCount = [];
+
+        // Pesanan tiket per sub-event, jenis tiket, dan kelompok status.
+        $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids), $oDate)
+            ->selectRaw("event_id, ticket_type_id, $grp as g, sum($qty) as q, sum(subtotal) as rev")
+            ->groupBy('event_id', 'ticket_type_id', 'g')->get();
+        foreach ($rows as $r) {
+            $perSub[$r->event_id][$r->g] += (int) $r->q;
+            if ($r->g === 'lunas') {
+                $perSub[$r->event_id]['revenue'] += (int) $r->rev;
+                $typeRev[$r->ticket_type_id] = ($typeRev[$r->ticket_type_id] ?? 0) + (int) $r->rev;
+            }
+        }
+
+        // Tren harian tiket lunas.
+        $d = $this->day($oDate);
+        $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids)->whereIn('status', ['lunas', 'terdaftar']), $oDate)
+            ->selectRaw("$d as d, sum($qty) as q, sum(subtotal) as rev")->groupBy('d')->get();
+        foreach ($rows as $r) {
+            if ($r->d === null) {
+                continue;
+            }
+            $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->q;
+            $days[$r->d]['rev'] = ($days[$r->d]['rev'] ?? 0) + (int) $r->rev;
+        }
+
+        // Pendaftaran formulir per sub-event, kategori, dan kelompok status.
+        $cats = DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
+        $rows = $between(DB::table('event_registrations')->whereIn('event_id', $ids), 'created_at')
+            ->selectRaw("event_id, participant_category_id as cid, $grp as g, count(*) as n, sum(total_fee) as rev")
+            ->groupBy('event_id', 'participant_category_id', 'g')->get();
+        foreach ($rows as $r) {
+            $perSub[$r->event_id][$r->g] += (int) $r->n;
+            if ($r->g === 'lunas') {
+                $perSub[$r->event_id]['revenue'] += (int) $r->rev;
+            }
+            if ($r->g !== 'batal') {
+                $name = $r->cid === null ? 'Tanpa kategori' : ($cats[$r->cid] ?? 'Tanpa kategori');
+                $catCount[$name] = ($catCount[$name] ?? 0) + (int) $r->n;
+            }
+        }
+
+        $d = $this->day('created_at');
+        $rows = $between(DB::table('event_registrations')->whereIn('event_id', $ids)->whereIn('status', ['lunas', 'terdaftar']), 'created_at')
+            ->selectRaw("$d as d, count(*) as n, sum(total_fee) as rev")->groupBy('d')->get();
+        foreach ($rows as $r) {
+            if ($r->d === null) {
+                continue;
+            }
+            $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->n;
+            $days[$r->d]['rev'] = ($days[$r->d]['rev'] ?? 0) + (int) $r->rev;
+        }
+
+        // Pemegang tiket dan kehadiran.
+        $sold = [];
+        $hadirType = [];
+        $holders = $between(
+            DB::table('ticket_holders as h')->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+                ->whereIn('h.event_id', $ids)->where('o.status', 'lunas'),
+            'coalesce(o.paid_at, o.created_at)'
+        )->selectRaw('h.event_id as eid, h.ticket_type_id as tid, count(*) as n, count(h.checked_in_at) as c')
+            ->groupBy('h.event_id', 'h.ticket_type_id')->get();
+        foreach ($holders as $h) {
+            $sold[$h->tid] = ($sold[$h->tid] ?? 0) + (int) $h->n;
+            $hadirType[$h->tid] = ($hadirType[$h->tid] ?? 0) + (int) $h->c;
+            $perSub[$h->eid]['tickets'] += (int) $h->n;
+            $perSub[$h->eid]['hadir'] += (int) $h->c;
+        }
+
+        $sum = $zero;
+        foreach ($perSub as &$p) {
+            $p['total'] = $p['lunas'] + $p['menunggu'];
+        }
+        unset($p);
+        foreach ($perSub as $p) {
+            foreach ($sum as $k => $_) {
+                $sum[$k] += $p[$k];
+            }
+        }
+
+        $types = DB::table('ticket_types')->whereIn('event_id', $ids)->orderBy('event_id')->orderBy('id')
+            ->get(['id', 'event_id', 'name', 'price', 'quota'])
+            ->map(fn ($t) => [
+                'sub' => $titles[$t->event_id] ?? '-',
+                'name' => $t->name,
+                'price' => (int) $t->price,
+                'quota' => (int) $t->quota,
+                'sold' => (int) ($sold[$t->id] ?? 0),
+                'hadir' => (int) ($hadirType[$t->id] ?? 0),
+                'revenue' => (int) ($typeRev[$t->id] ?? 0),
+            ])->values()->all();
+
+        return [
+            'perSub' => $perSub,
+            'summary' => $sum,
+            'types' => $types,
+            'cats' => collect($catCount)->map(fn ($n, $k) => ['name' => $k, 'n' => $n])->values()->all(),
+            'series' => $this->series($days),
+        ];
+    }
+
+    private function series(array $days): array
+    {
+        ksort($days);
+        $out = [];
+
+        if ($this->days) {
+            $start = now($this->tz)->subDays($this->days - 1)->startOfDay();
+            for ($i = 0; $i < $this->days; $i++) {
+                $k = $start->copy()->addDays($i)->format('Y-m-d');
+                $out[] = ['key' => $k, 'date' => Carbon::parse($k)->format('d M'), 'n' => $days[$k]['n'] ?? 0, 'revenue' => $days[$k]['rev'] ?? 0];
+            }
+
+            return $out;
+        }
+
+        foreach (array_slice($days, -30, null, true) as $k => $v) {
+            $out[] = ['key' => $k, 'date' => Carbon::parse($k)->format('d M'), 'n' => $v['n'] ?? 0, 'revenue' => $v['rev'] ?? 0];
+        }
+
+        return $out;
+    }
+
+    /** Aktivitas terbaru dari pesanan lunas dan pendaftaran, maksimal 10, tanpa tabel log. */
+    private function activity(array $ids): array
+    {
+        $items = [];
+
+        $orders = DB::table('ticket_orders')->whereIn('event_id', $ids)->where('status', 'lunas')
+            ->orderByRaw('coalesce(paid_at, created_at) desc')->limit(8)
+            ->get(['buyer_name', 'quantity', 'total', 'paid_at', 'created_at']);
+        foreach ($orders as $o) {
+            $items[] = [
+                'type' => 'pembayaran',
+                'title' => 'Pembayaran berhasil',
+                'detail' => $o->buyer_name.' · '.max(1, (int) $o->quantity).' tiket',
+                'amount' => (int) $o->total,
+                'at' => Carbon::parse($o->paid_at ?: $o->created_at)->toIso8601String(),
+            ];
+        }
+
+        $regs = DB::table('event_registrations')->whereIn('event_id', $ids)
+            ->orderByDesc('created_at')->limit(8)->get(['contact_name', 'status', 'created_at']);
+        foreach ($regs as $r) {
+            $items[] = [
+                'type' => 'pendaftaran',
+                'title' => 'Pendaftaran peserta',
+                'detail' => ($r->contact_name ?: 'Peserta').' · '.$r->status,
+                'amount' => null,
+                'at' => Carbon::parse($r->created_at)->toIso8601String(),
+            ];
+        }
+
+        usort($items, fn ($a, $b) => strcmp($b['at'], $a['at']));
+
+        return array_slice($items, 0, 10);
+    }
+
+    /** Tab mengikuti menu paket event, supaya data yang tidak relevan tidak tampil. */
+    private function tabs(array $sum): array
+    {
+        $m = $this->event->menus();
+        $has = fn (string ...$k) => count(array_intersect($k, $m)) > 0;
+
+        $tabs = ['ringkasan'];
+        if ($has('registrasi', 'tiket')) {
+            $tabs[] = 'peserta';
+        }
+        if ($has('tiket') || $sum['revenue'] > 0 || (int) ($this->event->registration_fee ?? 0) > 0) {
+            $tabs[] = 'keuangan';
+        }
+        if ($has('tiket')) {
+            $tabs[] = 'tiket';
+        } elseif ($has('checkin')) {
+            $tabs[] = 'kehadiran';
+        }
+        if ($has('penilaian')) {
+            $tabs[] = 'penilaian';
+        }
+        $tabs[] = 'aktivitas';
+
+        return $tabs;
+    }
+}
