@@ -26,6 +26,8 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::createUsersUsing(CreateNewUser::class);
 
         Fortify::loginView(fn () => Inertia::render('auth/login'));
+        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password', ['status' => session('status')]));
+        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', ['token' => $request->route('token'), 'email' => $request->query('email')]));
         Fortify::registerView(fn () => Inertia::render('auth/register'));
         Fortify::verifyEmailView(fn () => Inertia::render('auth/verify-email'));
 
