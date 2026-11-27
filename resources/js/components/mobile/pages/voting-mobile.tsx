@@ -96,7 +96,7 @@ export default function VotingMobile({ items, q, cat }: { items: VotingItem[]; q
                     <div className="grid grid-cols-2 items-start gap-3">
                         <div className="space-y-4">{left.map((v) => <VoteCard key={v.id} v={v} />)}</div>
                         <div className="space-y-4">
-                            <FeaturedSlot />
+                            <FeaturedSlot page="voting" />
                             {right.map((v) => <VoteCard key={v.id} v={v} />)}
                         </div>
                     </div>

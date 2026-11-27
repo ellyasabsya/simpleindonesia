@@ -54,7 +54,7 @@ export default function EventsGrid({ list }: { list: EventCard[] }) {
                 ))}
             </div>
             <div className="space-y-4">
-                <FeaturedSlot />
+                <FeaturedSlot page="event" />
                 {right.map((e, i) => (
                     <Poster key={e.id} e={e} ratio={RIGHT[(i + 1) % 2]} />
                 ))}

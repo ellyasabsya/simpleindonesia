@@ -101,7 +101,7 @@ export default function TiketMobile({ rows, list, total, onBuy }: Props) {
                     ))}
                 </div>
                 <div className="space-y-4">
-                    <FeaturedSlot />
+                    <FeaturedSlot page="tiket" />
                     {right.map((t, i) => (
                         <Poster key={t.id} t={t} ratio={RIGHT[(i + 1) % 2]} onBuy={onBuy} />
                     ))}

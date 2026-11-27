@@ -413,3 +413,17 @@ Route::get('/auth/google', [\App\Http\Controllers\GoogleController::class, 'redi
 Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleController::class, 'callback']);
 
 Route::get('/info-event/{token}', [\App\Http\Controllers\Panel\EventInfoController::class, 'show'])->name('info-event.show');
+
+Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('promo', [\App\Http\Controllers\Admin\PromoController::class, 'index'])->name('promo');
+        Route::post('promo', [\App\Http\Controllers\Admin\PromoController::class, 'store'])->name('promo.store');
+        Route::post('promo/{promo}', [\App\Http\Controllers\Admin\PromoController::class, 'update'])->name('promo.update');
+        Route::patch('promo/{promo}/aktif', [\App\Http\Controllers\Admin\PromoController::class, 'toggle'])->name('promo.toggle');
+        Route::delete('promo/{promo}', [\App\Http\Controllers\Admin\PromoController::class, 'destroy'])->name('promo.destroy');
+    });
+
+Route::get('/promo-data', [\App\Http\Controllers\PromoController::class, 'data'])->middleware('throttle:120,1');
+Route::get('/promo/{promo}/klik', [\App\Http\Controllers\PromoController::class, 'click'])->whereNumber('promo')->middleware('throttle:60,1');
