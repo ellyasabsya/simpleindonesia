@@ -122,11 +122,11 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                 </section>
 
                 {tabs.length > 1 && (
-                    <nav className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200 print:hidden dark:bg-slate-900 dark:ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <nav className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 print:hidden dark:bg-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {tabs.map((t) => (
-                            <button key={t.k} type="button" onClick={() => setTab(t.k)} className={`flex shrink-0 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${curTab === t.k ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'}`}>
+                            <button key={t.k} type="button" onClick={() => setTab(t.k)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-bold transition ${curTab === t.k ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'}`}>
                                 {t.label}
-                                <span className={`rounded-full px-1.5 text-[11px] ${curTab === t.k ? 'bg-white/25' : 'bg-slate-200 dark:bg-white/10'}`}>{t.n}</span>
+                                {t.k !== 'rundown' && <span className="rounded-full bg-indigo-100 px-1.5 text-[11px] text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">{t.n}</span>}
                             </button>
                         ))}
                     </nav>
@@ -157,9 +157,9 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
 
                         {days.length > 1 && (
                             <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 print:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${curTab === 'rundown' ? '' : 'hidden'}`}>
-                                {days.map((d, i) => (
-                                    <button key={d} type="button" onClick={() => setPicked(d)} className={`shrink-0 rounded-2xl px-4 py-2 text-left transition ${active === d ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'}`}>
-                                        <div className="text-[11px] font-bold uppercase opacity-80">{dayLabel(d)}{today === d ? ' · hari ini' : ''}</div>
+                                {days.map((d) => (
+                                    <button key={d} type="button" onClick={() => setPicked(d)} className={`shrink-0 rounded-xl px-3.5 py-1.5 text-left leading-tight transition ${active === d ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-indigo-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'}`}>
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wide uppercase opacity-75">{today === d && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}{dayLabel(d)}</div>
                                         <div className="text-sm font-extrabold">{dayName(d)}, {shortDate(d)}</div>
                                     </button>
                                 ))}
