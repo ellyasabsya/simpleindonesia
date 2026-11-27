@@ -121,7 +121,7 @@ export function InfoBar({ eventId, eventTitle, info, phases, section, setSection
     const base = `/panel/event/${eventId}/kalender/publikasi`;
     const [more, setMore] = useState(false);
     const makeLink = () => router.put(base, {}, { preserveScroll: true });
-    const phaseDone = !!(phases.registration.start && phases.registration.end && phases.preparation.start && phases.preparation.end);
+    const phaseDone = !!(phases.registration.start && phases.registration.end);
     const checks: { ok: boolean; label: string; act: () => void }[] = [
         { ok: phaseDone, label: 'Tahapan diatur', act: () => (meta ? meta.onPhase() : setSection('jadwal')) },
         { ok: info.rundown.length > 0 && info.rundownPublished, label: 'Rundown tampil ke peserta', act: () => setSection('rundown') },

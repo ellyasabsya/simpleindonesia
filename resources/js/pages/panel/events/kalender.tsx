@@ -31,15 +31,15 @@ const TONE: Record<Tone, { box: string; text: string }> = {
     agenda: { box: 'border-l-indigo-400 bg-white dark:bg-slate-900/60', text: 'text-slate-900 dark:text-white' },
 };
 
-function phaseStatus(r: Range, today: string): { label: string; cls: string } {
-    if (!r.start && !r.end) return { label: 'Belum diatur', cls: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300' };
+function phaseStatus(r: Range, today: string, optional = false): { label: string; cls: string } {
+    if (!r.start && !r.end) return { label: optional ? 'Opsional' : 'Belum diatur', cls: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300' };
     if (!r.start || !r.end) return { label: 'Belum lengkap', cls: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300' };
     if (today < r.start) return { label: 'Akan datang', cls: 'bg-amber-100 text-amber-700' };
     if (today > r.end) return { label: 'Selesai', cls: 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300' };
     return { label: 'Berlangsung', cls: 'bg-emerald-100 text-emerald-700' };
 }
 
-const rangeText = (r: Range) => (r.start && r.end ? (r.start === r.end ? fmt(r.start) : `${fmt(r.start)} – ${fmt(r.end)}`) : 'Tanggal belum lengkap');
+const rangeText = (r: Range, optional = false) => (r.start && r.end ? (r.start === r.end ? fmt(r.start) : `${fmt(r.start)} – ${fmt(r.end)}`) : optional && !r.start && !r.end ? 'Tidak wajib diisi' : 'Tanggal belum lengkap');
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
     return (
@@ -156,7 +156,7 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
     const untilStart = diff(event.starts_at, todayStr);
     const startNote = untilStart > 0 ? `${untilStart} hari lagi` : todayStr > event.ends_at ? 'Sudah selesai' : 'Sedang berlangsung';
     const reg = phaseStatus(phases.registration, todayStr);
-    const prep = phaseStatus(phases.preparation, todayStr);
+    const prep = phaseStatus(phases.preparation, todayStr, true);
     const run = phaseStatus({ start: event.starts_at, end: event.ends_at }, todayStr);
 
     const del = (a: Agenda) => { if (confirm(`Hapus agenda "${a.title}"?`)) router.delete(`/panel/event/${eventId}/kalender/agenda/${a.id}`, { preserveScroll: true }); };
@@ -200,12 +200,12 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
         <PanelLayout title="Kalender Kegiatan">
             {info && <InfoBar eventId={eventId} eventTitle={event.title} info={info} phases={phases} section={section} setSection={setSection} compact={phone} view={view} setView={setView}
                 actions={<><span className="hidden text-xs text-slate-500 md:inline">{agendas.length + (subAgendas?.length ?? 0)} agenda · {groups.length} tanggal</span><button type="button" onClick={() => setAgendaModal({ item: null, date: todayStr })} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25"><Plus className="h-4 w-4" />Tambah agenda</button></>}
-                meta={{ startsAt: event.starts_at, startNote, agendaCount: agendas.length + (subAgendas?.length ?? 0), reg, prep, run, regText: rangeText(phases.registration), prepText: rangeText(phases.preparation), runText: rangeText({ start: event.starts_at, end: event.ends_at }), onPhase: () => setPhaseModal(true) }} />}
+                meta={{ startsAt: event.starts_at, startNote, agendaCount: agendas.length + (subAgendas?.length ?? 0), reg, prep, run, regText: rangeText(phases.registration), prepText: rangeText(phases.preparation, true), runText: rangeText({ start: event.starts_at, end: event.ends_at }), onPhase: () => setPhaseModal(true) }} />}
             {section !== 'jadwal' && info && !phone ? <InfoSections section={section} eventId={eventId} eventTitle={event.title} startsAt={event.starts_at} endsAt={event.ends_at} info={info} /> : phone ? (
                 <KalenderPanelMobile
                     startsAt={event.starts_at} startNote={startNote} agendaCount={agendas.length + (subAgendas?.length ?? 0)}
                     reg={reg} prep={prep} run={run}
-                    regText={rangeText(phases.registration)} prepText={rangeText(phases.preparation)} runText={rangeText({ start: event.starts_at, end: event.ends_at })}
+                    regText={rangeText(phases.registration)} prepText={rangeText(phases.preparation, true)} runText={rangeText({ start: event.starts_at, end: event.ends_at })}
                     onPhase={() => setPhaseModal(true)}
                     section={section} setSection={setSection} rundownCount={info?.rundown.length ?? 0} announcementCount={info?.announcements.length ?? 0}
                     view={view} setView={setView} todayStr={todayStr}

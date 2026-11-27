@@ -222,7 +222,7 @@ class EventDashboardController extends EventScopedController
 
         $out['kalender'] = $make([
             $step('Atur periode pendaftaran', $regSet, "$base/kalender"),
-            $step('Atur periode persiapan', $prepSet, "$base/kalender"),
+            $step('Atur periode persiapan (opsional)', true, "$base/kalender"),
             $step('Tambah minimal 1 agenda', (clone $agendas)->exists(), "$base/kalender"),
             $step('Aktifkan pengingat pada agenda', (clone $agendas)->whereNotNull('remind_minutes')->exists(), "$base/kalender"),
         ]);
