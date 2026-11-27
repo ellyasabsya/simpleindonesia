@@ -1,6 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import RegistrasiFormMobile from '@/components/mobile/pages/registrasi-form-mobile';
@@ -102,6 +102,8 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
     const count = (s: string) => rows.filter((r) => r.status === s).length;
     const tix = rows.filter((r) => r.source === 'tiket').length;
+    const incTransfer = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').reduce((a, r) => a + r.amount, 0);
+    const incTiket = rows.filter((r) => r.source === 'tiket').reduce((a, r) => a + r.amount, 0);
     const list = useMemo(() => {
         const k = q.trim().toLowerCase();
         return rows.filter((r) =>
@@ -156,10 +158,11 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
             )}
             <div className={phone ? 'hidden' : 'space-y-5'}>
                 <RegistrationInfoCard fee={fee} isTeam={isTeam} className={card} footer={<>
-                    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
                     {stat(isTeam ? 'Tim terdaftar' : 'Pendaftar', String(used + (isTeam ? 0 : tix)), `${quota ? `dari kuota ${quota}` : 'tanpa batas kuota'}${!isTeam && tix ? ` · ${tix} dari tiket` : ''}`, Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300')}
                     {stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300')}
                     {stat('Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300')}
+                    {stat('Total pendapatan', rupiah(incTransfer + incTiket), `transfer ${rupiah(incTransfer)} · tiket ${rupiah(incTiket)}`, Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
                 </div>
                     </>}>
                     {!published && <p className="mt-2 text-xs font-semibold text-amber-700">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
