@@ -66,6 +66,9 @@ class Event extends Model
                     $features = array_merge($features, $def['features']);
                 }
             }
+            foreach ((array) ($opt['custom_addons'] ?? []) as $ca) {
+                $features = array_merge($features, (array) ($ca['features'] ?? []));
+            }
         }
 
         return array_values(array_unique($features));
@@ -113,6 +116,8 @@ class Event extends Model
         $start = $src->registration_start ? \Illuminate\Support\Carbon::parse($src->registration_start, $tz)->startOfDay() : null;
         if ($src->registration_end) {
             $end = \Illuminate\Support\Carbon::parse($src->registration_end, $tz)->endOfDay();
+        } elseif ($ticketEnd = $this->ticketSalesEnd()) {
+            $end = \Illuminate\Support\Carbon::parse($ticketEnd, $tz)->endOfDay();
         } elseif ($this->starts_at) {
             $floor = \Illuminate\Support\Carbon::parse($this->created_at ?? now(), $tz)->startOfDay();
             $end = \Illuminate\Support\Carbon::parse($this->starts_at, $tz)->startOfDay()->subDay()->max($floor)->endOfDay();
@@ -121,6 +126,18 @@ class Event extends Model
         }
 
         return [$start, $end];
+    }
+
+    /** Akhir penjualan tiket (Y-m-d) = valid_until terbesar dari jenis tiket event ini (dan sub-eventnya); null jika tidak ada. */
+    private function ticketSalesEnd(): ?string
+    {
+        $ids = [$this->id];
+        if (! $this->parent_id) {
+            $ids = array_merge($ids, static::where('parent_id', $this->id)->pluck('id')->all());
+        }
+        $max = \Illuminate\Support\Facades\DB::table('ticket_types')->whereIn('event_id', $ids)->max('valid_until');
+
+        return $max ? substr((string) $max, 0, 10) : null;
     }
 
     /** belum_dibuka | buka | ditutup */
