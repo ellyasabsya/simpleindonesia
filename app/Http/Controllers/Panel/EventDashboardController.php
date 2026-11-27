@@ -355,6 +355,9 @@ class EventDashboardController extends EventScopedController
             }
         }
 
+        \App\Support\EventLedger::sync([$event->id]);
+        $sum['revenue'] = (int) (\App\Support\EventLedger::summary([$event->id])['gross'] ?? 0);
+
         return $this->render('panel/events/registrasi', $event, [
             'eventId' => $event->id,
             'summary' => $sum,

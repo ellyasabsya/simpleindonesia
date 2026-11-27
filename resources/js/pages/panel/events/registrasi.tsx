@@ -2,13 +2,13 @@ import PanelLayout from '@/components/panel/panel-layout';
 import RegistrasiMobile from '@/components/mobile/pages/registrasi-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, Search, Ticket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, Search, Ticket, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 type Row = { order: string; type: string; buyer: string; email: string; status: string; name: string; code: string | null; reg_id: string | null; contact?: string | null; support?: string | null };
 type Props = {
     eventId: number;
-    summary: { orders: number; sold: number; pending: number };
+    summary: { orders: number; sold: number; pending: number; revenue?: number };
     types: string[];
     rows: Row[];
 };
@@ -75,11 +75,12 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
                     <div className="flex flex-wrap gap-2">
                         <Link href={`/panel/event/${eventId}/tiket`} className="rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800">Atur jenis & harga tiket</Link>
                     </div>
-                    <div className="mt-6 grid w-full basis-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <div className="mt-6 grid w-full basis-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
                         {[
                             { l: 'Pesanan', v: summary.orders, sub: 'Total pesanan tiket', Icon: Receipt, soft: 'bg-emerald-50 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300' },
                             { l: 'Tiket terjual', v: summary.sold, sub: 'Pembayaran lunas', Icon: Ticket, soft: 'bg-amber-50 dark:bg-amber-500/15', text: 'text-amber-700 dark:text-amber-300' },
                             { l: 'Menunggu verifikasi', v: summary.pending, sub: 'Belum disetujui admin', Icon: Clock, soft: 'bg-rose-50 dark:bg-rose-500/15', text: 'text-rose-600 dark:text-rose-300' },
+                            { l: 'Total pendapatan', v: 'Rp' + new Intl.NumberFormat('id-ID').format(summary.revenue ?? 0), sub: 'Tiket lunas, tanpa biaya layanan', Icon: Wallet, soft: 'bg-indigo-50 dark:bg-indigo-500/15', text: 'text-indigo-700 dark:text-indigo-300' },
                         ].map((x) => (
                             <div key={x.l} title={x.sub} className={`group relative min-w-0 overflow-hidden rounded-2xl px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-md ${x.soft}`}>
                                 <x.Icon className={`absolute -bottom-4 -right-3 h-24 w-24 opacity-10 transition group-hover:scale-110 ${x.text}`} />
