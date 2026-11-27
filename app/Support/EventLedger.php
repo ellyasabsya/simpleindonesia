@@ -45,7 +45,7 @@ class EventLedger
                 fn ($q) => $q->where('status', 'lunas'),
                 ['id', 'event_id', 'buyer_name', 'votes', 'amount', 'service_fee', 'mdr_fee', 'paid_at', 'created_at'],
                 fn ($r) => [
-                    'gross' => (int) $r->amount, 'service_fee' => (int) $r->service_fee, 'mdr_fee' => (int) $r->mdr_fee,
+                    'gross' => max(0, (int) $r->amount - (int) $r->service_fee), 'service_fee' => (int) $r->service_fee, 'mdr_fee' => (int) $r->mdr_fee,
                     'occurred_at' => $r->paid_at ?: $r->created_at,
                     'label' => trim(($r->buyer_name ?: 'Pemilih').' · '.(int) $r->votes.' suara'),
                 ]);
@@ -101,7 +101,10 @@ class EventLedger
         }
 
         $out['expense'] = (int) $base()->where('direction', 'keluar')->sum('gross');
-        $out['balance'] = $out['gross'] - (self::MDR_DITANGGUNG_PANITIA ? $out['mdr_fee'] : 0) - $out['expense'];
+        $fin = EventFinance::forEvents($ids, $from, $to);
+        $out['share'] = $fin['share'];
+        $out['entitlement'] = $fin['entitlement'];
+        $out['balance'] = $fin['income'] - $out['expense'];
 
         return $out;
     }

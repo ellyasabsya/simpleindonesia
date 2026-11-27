@@ -63,7 +63,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
     const cards = s
         ? [
               { label: 'Peserta', value: String(s.total), sub: s.lunas + ' lunas · ' + s.menunggu + ' menunggu', Icon: Users, bar: null as number | null },
-              { label: 'Pendapatan', value: rp(s.revenue), sub: 'pembayaran lunas', Icon: Banknote, bar: null },
+              { label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, bar: null },
               { label: 'Kehadiran', value: s.tickets > 0 ? s.hadir + '/' + s.tickets : '-', sub: s.tickets > 0 ? hadirPct + '% check-in' : 'belum ada tiket', Icon: ScanLine, bar: s.tickets > 0 ? hadirPct : null },
               { label: 'Menunggu bayar', value: String(s.menunggu), sub: s.batal > 0 ? s.batal + ' batal' : 'tidak ada batal', Icon: Clock, bar: null },
           ]

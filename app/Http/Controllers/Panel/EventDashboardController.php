@@ -91,16 +91,10 @@ class EventDashboardController extends EventScopedController
             $g = $grp((string) $o->status);
             $q = max(1, (int) $o->quantity);
             $perSub[$o->event_id][$g] += $q;
-            if ($g === 'lunas') {
-                $perSub[$o->event_id]['revenue'] += (int) $o->subtotal;
-            }
             if ($g !== 'batal' && $o->created_at) {
                 $k = $day($o->created_at);
                 if (isset($trend[$k])) {
                     $trend[$k]['n'] += $q;
-                    if ($g === 'lunas') {
-                        $trend[$k]['rev'] += (int) $o->subtotal;
-                    }
                 }
             }
         }
@@ -110,17 +104,23 @@ class EventDashboardController extends EventScopedController
         foreach ($regs as $r) {
             $g = $grp((string) $r->status);
             $perSub[$r->event_id][$g] += 1;
-            if ($g === 'lunas') {
-                $perSub[$r->event_id]['revenue'] += (int) $r->total_fee;
-            }
             if ($g !== 'batal' && $r->created_at) {
                 $k = $day($r->created_at);
                 if (isset($trend[$k])) {
                     $trend[$k]['n'] += 1;
-                    if ($g === 'lunas') {
-                        $trend[$k]['rev'] += (int) $r->total_fee;
-                    }
                 }
+            }
+        }
+
+        \App\Support\EventLedger::sync($ids);
+        foreach (\App\Support\EventFinance::forEvents($ids)['perEvent'] as $eid => $f) {
+            if (isset($perSub[$eid])) {
+                $perSub[$eid]['revenue'] = $f['income'];
+            }
+        }
+        foreach (\App\Support\EventFinance::daily($ids, $day) as $k => $v) {
+            if (isset($trend[$k])) {
+                $trend[$k]['rev'] += $v;
             }
         }
 
@@ -356,13 +356,7 @@ class EventDashboardController extends EventScopedController
         }
 
         \App\Support\EventLedger::sync([$event->id]);
-        $sum['revenue'] = (int) \Illuminate\Support\Facades\DB::table('event_ledger')
-            ->where('event_id', $event->id)
-            ->where('source', 'tiket')
-            ->where('direction', 'masuk')
-            ->where('status', 'aktif')
-            ->whereNull('voided_at')
-            ->sum('gross');
+        $sum['revenue'] = (int) (\App\Support\EventFinance::forEvents([$event->id])['bySource']['tiket'] ?? 0);
 
         return $this->render('panel/events/registrasi', $event, [
             'eventId' => $event->id,

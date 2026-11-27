@@ -143,7 +143,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
     const statCards = s
         ? [
               { label: 'Total peserta', value: String(s.total), sub: `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' },
-              { label: 'Pendapatan', value: rp(s.revenue), sub: 'dari pembayaran lunas', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' },
+              { label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' },
               { label: 'Kehadiran', value: s.tickets > 0 ? `${s.hadir}/${s.tickets}` : '-', sub: s.tickets > 0 ? `${hadirPct}% tiket sudah check-in` : 'belum ada tiket terjual', Icon: ScanLine, tone: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300', bar: s.tickets > 0 ? hadirPct : null },
               { label: 'Menunggu bayar', value: String(s.menunggu), sub: s.batal > 0 ? `${s.batal} batal / kedaluwarsa` : 'tidak ada yang batal', Icon: Clock, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
           ]
