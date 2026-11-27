@@ -44,6 +44,9 @@ export default function Login() {
                     <form onSubmit={submit} className="space-y-4">
                         <MField label="Alamat email" icon={Mail} type="email" autoComplete="email" placeholder="nama@email.com" value={data.email} onChange={(e) => setData('email', e.target.value)} error={errors.email} required />
                         <MField label="Kata sandi" icon={Lock} type="password" autoComplete="current-password" placeholder="Masukkan kata sandi" value={data.password} onChange={(e) => setData('password', e.target.value)} error={errors.password} required />
+                        <div className="text-right">
+                            <a href="/forgot-password" className="text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-300">Lupa kata sandi?</a>
+                        </div>
                         <label className="flex items-center gap-2.5 px-1 text-[14px] text-slate-600 dark:text-slate-300">
                             <input type="checkbox" checked={data.remember} onChange={(e) => setData('remember', e.target.checked)} className="size-5 rounded accent-indigo-600" />
                             Ingat saya
@@ -99,6 +102,9 @@ export default function Login() {
                     required
                 />
 
+                <div className="text-right">
+                    <a href="/forgot-password" className="text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-300">Lupa kata sandi?</a>
+                </div>
                 <label className="flex items-center gap-2 text-[15px] text-slate-600 dark:text-slate-300">
                     <input
                         type="checkbox"
