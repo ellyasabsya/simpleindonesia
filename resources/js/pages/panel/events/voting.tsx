@@ -308,7 +308,7 @@ export default function Voting({ eventId, eventEnd, settings, categories, partic
 
                     <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                         {[
-                            { l: 'Pendapatan event', v: stats ? rp(stats.net) : '…', sub: stats ? `Harga ${rp(settings.price_per_vote)} per vote` : '', Icon: StatWallet, soft: 'bg-indigo-50 dark:bg-indigo-500/15', text: 'text-indigo-700 dark:text-indigo-300' },
+                            { l: 'Hak penyelenggara', v: stats ? rp(stats.net) : '…', sub: stats ? ((stats as unknown as { note?: string }).note ?? '') : '', Icon: StatWallet, soft: 'bg-indigo-50 dark:bg-indigo-500/15', text: 'text-indigo-700 dark:text-indigo-300' },
                             { l: 'Transaksi lunas', v: stats ? new Intl.NumberFormat('id-ID').format(stats.orders) : '…', sub: stats && stats.pending > 0 ? `${stats.pending} menunggu bayar` : '', Icon: StatReceipt, soft: 'bg-emerald-50 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300' },
                             { l: 'Vote terjual', v: stats ? new Intl.NumberFormat('id-ID').format(stats.votes) : '…', sub: '', Icon: StatVote, soft: 'bg-amber-50 dark:bg-amber-500/15', text: 'text-amber-700 dark:text-amber-300' },
                             { l: 'Peserta aktif', v: String(activeParts), sub: `${categories.length} kategori`, Icon: StatUsers, soft: 'bg-rose-50 dark:bg-rose-500/15', text: 'text-rose-600 dark:text-rose-300' },

@@ -116,7 +116,7 @@ export default function VotingTransaksi({ base, compact = false, showStats, onSt
             {data && withStats && (
                 <div className={`${card} p-4 sm:p-6`}>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                        <Stat compact={compact} label="Pendapatan event" value={rp(data.stats.net)} sub="Total dibayar − biaya layanan" accent />
+                        <Stat compact={compact} label="Hak penyelenggara" value={rp(data.stats.net)} sub={(data.stats as unknown as { note?: string }).note ?? "Harga vote, di luar biaya layanan"} accent />
                         <Stat compact={compact} label="Transaksi lunas" value={num(data.stats.orders)} sub={`Rata-rata ${rp(data.stats.avg)}`} />
                         <Stat compact={compact} label="Vote terjual" value={num(data.stats.votes)} />
                         <Stat compact={compact} label="Menunggu bayar" value={num(data.stats.pending)} sub={`${num(data.stats.failed)} batal atau gagal`} />

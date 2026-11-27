@@ -158,11 +158,17 @@ class TicketSettingsController extends Controller
 
         $fmt = fn ($v) => $v ? \Carbon\Carbon::parse($v)->setTimezone($tz)->toIso8601String() : null;
 
+        $fin = \App\Support\EventFinance::forSource($ids, 'tiket');
+
         return response()->json([
             'stats' => [
                 'orders' => (int) ($lunas->n ?? 0),
                 'tickets' => (int) ($lunas->qty ?? 0),
-                'revenue' => (int) ($lunas->subtotal_sum ?? 0),
+                'revenue' => $fin['entitlement'],
+                'sales' => $fin['sales'],
+                'share' => $fin['share'],
+                'share_percent' => $fin['share_percent'],
+                'note' => $fin['note'],
                 'fee' => (int) ($lunas->fee_sum ?? 0),
                 'paid' => (int) (($lunas->subtotal_sum ?? 0) + ($lunas->fee_sum ?? 0)),
             ],

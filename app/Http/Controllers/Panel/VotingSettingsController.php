@@ -173,9 +173,10 @@ class VotingSettingsController extends Controller
         $pend = (int) collect($pending)->sum(fn ($s) => (int) ($byStatus[$s] ?? 0));
         $failed = max(0, (int) $byStatus->sum() - (int) ($byStatus['lunas'] ?? 0) - $pend);
         $n = (int) $t->n;
+        $fin = \App\Support\EventFinance::forSource([$event->id], 'voting');
         $stats = [
-            'orders' => $n, 'gross' => (int) $t->gross, 'fee' => (int) $t->fee, 'net' => (int) $t->net,
-            'votes' => (int) $t->votes, 'avg' => $n > 0 ? (int) round($t->net / $n) : 0, 'pending' => $pend, 'failed' => $failed,
+            'orders' => $n, 'gross' => (int) $t->gross, 'fee' => (int) $t->fee, 'net' => $fin['entitlement'], 'sales' => $fin['sales'], 'share' => $fin['share'], 'share_percent' => $fin['share_percent'], 'note' => $fin['note'],
+            'votes' => (int) $t->votes, 'avg' => $n > 0 ? (int) round($fin['entitlement'] / $n) : 0, 'pending' => $pend, 'failed' => $failed,
         ];
 
         $day = 'DATE(COALESCE(o.paid_at, o.created_at))';

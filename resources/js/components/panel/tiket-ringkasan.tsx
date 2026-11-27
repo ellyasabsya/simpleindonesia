@@ -58,13 +58,14 @@ export default function TiketRingkasan({ base, compact = false }: { base: string
     }, [base]);
 
     const dash = '-';
+    const note = (d?.stats as unknown as { note?: string } | undefined)?.note;
     const waiting = d ? d.counts.menunggu + d.counts.menunggu_verifikasi : null;
 
     return (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Stat compact={compact} tone={tones.orders} label="Pesanan lunas" value={d ? String(d.stats.orders) : dash} />
             <Stat compact={compact} tone={tones.tickets} label="Tiket terjual" value={d ? String(d.stats.tickets) : dash} />
-            <Stat compact={compact} tone={tones.revenue} label="Penjualan lunas" value={d ? rp(d.stats.revenue) : dash} sub="Harga tiket, di luar biaya layanan" accent />
+            <Stat compact={compact} tone={tones.revenue} label="Hak penyelenggara" value={d ? rp(d.stats.revenue) : dash} sub={note ?? "Harga tiket, di luar biaya layanan"} accent />
             <Stat compact={compact} tone={tones.unpaid} label="Belum lunas" value={waiting === null ? dash : String(waiting)} sub={d ? `${d.counts.menunggu_verifikasi} menunggu verifikasi` : undefined} />
         </div>
     );
