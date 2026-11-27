@@ -102,9 +102,9 @@ export default function TicketBuyModal({ eventId, onClose }: { eventId: number; 
 
     const type = info?.ticket_types.find((t) => t.id === data.ticket_type_id);
     const max = type ? Math.max(1, Math.min(type.max_per_order, type.remaining)) : 1;
-    const feePct = info?.fee_percent ?? 10;
+    const feePct = info?.fee_percent ?? 0;
     const subtotal = (type?.price ?? 0) * data.quantity;
-    const fee = Math.round((subtotal * feePct) / 100);
+    const fee = data.payment_method === 'midtrans' ? Math.round((subtotal * feePct) / 100) : 0; // biaya layanan hanya untuk Midtrans
     const holders = Array.from({ length: data.quantity }, (_, i) => (i === 0 && same ? data.buyer_name : data.holders[i] ?? ''));
     const needDetail = !!type?.require_holder_details;
     const hEmails = Array.from({ length: data.quantity }, (_, i) => (i === 0 && same ? data.buyer_email : data.holder_emails[i] ?? ''));
@@ -317,7 +317,7 @@ export default function TicketBuyModal({ eventId, onClose }: { eventId: number; 
                             <div>
                                 <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Total · {data.quantity} tiket</p>
                                 <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">{rp(subtotal + fee)}</p>
-                                <p className="text-[11px] text-slate-500">Tiket {rp(subtotal)} + biaya layanan {feePct}% {rp(fee)}</p>
+                                {fee > 0 ? <p className="text-[11px] text-slate-500">Tiket {rp(subtotal)} + biaya layanan {feePct}% {rp(fee)}</p> : <p className="text-[11px] text-slate-500">Tanpa biaya layanan</p>}
                             </div>
                             <div className="flex items-center gap-3">
                                 <button onClick={onClose} className="font-bold text-slate-700 dark:text-slate-200">Batal</button>

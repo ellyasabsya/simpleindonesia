@@ -168,7 +168,7 @@ class TicketSeriesController extends Controller
                 'date' => $this->id($event->starts_at),
             ],
             'activities' => $activities,
-            'fee_percent' => \App\Models\Setting::serviceFeePercent(),
+            'fee_percent' => in_array('midtrans', $this->methods(), true) ? \App\Models\Setting::serviceFeePercent() : 0,
             'payment' => ['methods' => $this->methods(), 'bank' => \App\Models\Setting::bank()],
         ]);
     }
@@ -274,7 +274,7 @@ class TicketSeriesController extends Controller
             }
 
             $proof = $free ? null : \App\Support\ImageUploader::store($data['payment_proof'], 'payment-proofs/tiket', 'payment_proof', 1600, 'local');
-            $feePercent = \App\Models\Setting::serviceFeePercent();
+            $feePercent = ! $free && ($data['payment_method'] ?? '') === 'midtrans' ? \App\Models\Setting::serviceFeePercent() : 0.0; // biaya layanan hanya untuk Midtrans
             $group = 'GRP-'.strtoupper(Str::random(8));
             $orders = [];
 

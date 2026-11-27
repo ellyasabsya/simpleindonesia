@@ -190,7 +190,7 @@ class TicketPurchaseController extends Controller
             $proof = ($free || $online) ? null : \App\Support\ImageUploader::store($data['payment_proof'], 'payment-proofs/tiket', 'payment_proof', 1600, 'local');
 
             $subtotal = (int) $type->price * (int) $data['quantity'];
-            $feePercent = \App\Models\Setting::serviceFeePercent();
+            $feePercent = $online ? \App\Models\Setting::serviceFeePercent() : 0.0; // biaya layanan hanya untuk pembayaran online (Midtrans)
             $fee = (int) round($subtotal * $feePercent / 100);
             $code = 'TKT-'.strtoupper(Str::random(8));
 

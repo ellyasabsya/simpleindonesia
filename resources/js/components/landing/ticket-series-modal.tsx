@@ -72,10 +72,10 @@ export default function TicketSeriesModal({ eventId, onClose }: { eventId: numbe
     }, [info, picked]);
 
     const max = chosen.length ? Math.max(1, Math.min(...chosen.map(({ t }) => Math.min(t.max_per_order, t.remaining)))) : 1;
-    const feePct = info?.fee_percent ?? 10;
+    const feePct = info?.fee_percent ?? 0;
     const qty = Math.min(data.quantity, max);
     const subtotal = chosen.reduce((s, { t }) => s + t.price * qty, 0);
-    const fee = chosen.reduce((s, { t }) => s + Math.round((t.price * qty * feePct) / 100), 0);
+    const fee = data.payment_method === 'midtrans' ? chosen.reduce((s, { t }) => s + Math.round((t.price * qty * feePct) / 100), 0) : 0; // biaya layanan hanya untuk Midtrans
     const free = chosen.length > 0 && subtotal === 0;
     const needDetail = chosen.some(({ t }) => t.require_holder_details);
     const err = (k: string) => (errors as Record<string, string>)[k];
@@ -253,7 +253,7 @@ export default function TicketSeriesModal({ eventId, onClose }: { eventId: numbe
                             <div>
                                 <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Total · {chosen.length} kegiatan × {qty} orang</p>
                                 <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">{rp(subtotal + fee)}</p>
-                                <p className="text-[11px] text-slate-500">Tiket {rp(subtotal)} + biaya layanan {feePct}% {rp(fee)}</p>
+                                {fee > 0 ? <p className="text-[11px] text-slate-500">Tiket {rp(subtotal)} + biaya layanan {feePct}% {rp(fee)}</p> : <p className="text-[11px] text-slate-500">Tanpa biaya layanan</p>}
                             </div>
                             <div className="flex items-center gap-3">
                                 <button onClick={onClose} className="font-bold text-slate-700 dark:text-slate-200">Batal</button>

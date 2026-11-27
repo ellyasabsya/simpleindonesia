@@ -340,7 +340,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
 
                 </>)}
 
-                {!manual && <p className="rounded-2xl bg-sky-50 p-4 text-xs text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">Biaya layanan {feePercent}% dibayar pembeli di atas harga tiket dan tidak mengurangi hak lembaga. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>}
+                {!manual && <p className="rounded-2xl bg-sky-50 p-4 text-xs text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">Biaya layanan {feePercent}% dibayar pembeli di atas harga tiket untuk pembayaran online (Midtrans) dan tidak mengurangi hak lembaga. Transfer manual tidak dikenai biaya layanan. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>}
             </div>
 
             {editing && typeof document !== 'undefined' && createPortal(

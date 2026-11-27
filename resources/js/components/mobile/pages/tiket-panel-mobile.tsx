@@ -190,7 +190,7 @@ export default function TiketPanelMobile(p: Props) {
             </section>
 
             {!p.manual && (
-                <p className={'px-1 text-[11px] leading-snug ' + MUTED}>Biaya layanan {p.feePercent}% dibayar pembeli di atas harga tiket dan tidak mengurangi hak lembaga. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>
+                <p className={'px-1 text-[11px] leading-snug ' + MUTED}>Biaya layanan {p.feePercent}% dibayar pembeli di atas harga tiket untuk pembayaran online (Midtrans) dan tidak mengurangi hak lembaga. Transfer manual tidak dikenai biaya layanan. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>
             )}
         </div>
     );
