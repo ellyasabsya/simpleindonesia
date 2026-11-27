@@ -59,7 +59,7 @@ class PromoController extends Controller
         Promo::create([
             'title' => trim($data['title']),
             'image_path' => ImageUploader::store($request->file('image'), 'promos', 'image', 1000),
-            'url' => trim($data['url']),
+            'url' => $this->cleanUrl($data['url']),
             'show_event' => $request->boolean('show_event'),
             'show_tiket' => $request->boolean('show_tiket'),
             'show_voting' => $request->boolean('show_voting'),
@@ -79,7 +79,7 @@ class PromoController extends Controller
 
         $attrs = [
             'title' => trim($data['title']),
-            'url' => trim($data['url']),
+            'url' => $this->cleanUrl($data['url']),
             'show_event' => $request->boolean('show_event'),
             'show_tiket' => $request->boolean('show_tiket'),
             'show_voting' => $request->boolean('show_voting'),
@@ -124,11 +124,17 @@ class PromoController extends Controller
         return [
             'title' => ['required', 'string', 'max:120'],
             'image' => [$creating ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'url' => ['required', 'string', 'max:500', 'regex:/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/'],
+            'url' => ['required', 'string', 'max:500', 'regex:/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i'],
             'starts_at' => ['nullable', 'date_format:Y-m-d'],
             'ends_at' => ['nullable', 'date_format:Y-m-d'],
             'sort' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ];
+    }
+
+    /** Rapikan link: spasi dibuang, skema (Http:// dst.) dijadikan huruf kecil. */
+    private function cleanUrl(string $url): string
+    {
+        return preg_replace_callback('/^https?/i', fn ($m) => strtolower($m[0]), trim($url));
     }
 
     private function messages(): array

@@ -427,3 +427,13 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
 
 Route::get('/promo-data', [\App\Http\Controllers\PromoController::class, 'data'])->middleware('throttle:120,1');
 Route::get('/promo/{promo}/klik', [\App\Http\Controllers\PromoController::class, 'click'])->whereNumber('promo')->middleware('throttle:60,1');
+
+// Halaman sementara: rekrut marketing (tujuan promo). Isi akan diatur ulang.
+Route::get('/rekrut-marketing', function () {
+    $wa = preg_replace('/\D/', '', (string) \App\Models\Setting::adminWhatsapp());
+    if (str_starts_with($wa, '0')) {
+        $wa = '62'.substr($wa, 1);
+    }
+
+    return \Inertia\Inertia::render('rekrut-marketing', ['whatsapp' => $wa ?: null]);
+})->name('rekrut-marketing');
