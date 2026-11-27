@@ -6,7 +6,7 @@ type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date'
 type Field = { key: string; label: string; archived?: boolean };
 type Item = { key?: string; label: string; type: FieldType; required: boolean; optionsText: string; stage: 'register' | 'after' };
 type Row = {
-    id: number; participant_code: string | null; name: string; email: string; phone: string | null; school: string | null; category: string | null;
+    id: number; source?: 'tiket'; participant_code: string | null; name: string; email: string; phone: string | null; school: string | null; category: string | null;
     status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean;
     teams: { name: string; category: string | null }[]; answers: Record<string, unknown>;
 };
@@ -117,7 +117,7 @@ export default function RegistrasiFormMobile(p: Props) {
                         <div className={GROUP}>
                             {p.view.map((r) => {
                                 const s = p.statusMap[r.status] ?? { label: r.status, style: '' };
-                                const cls = r.status === 'terdaftar' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                const cls = r.status === 'tiket' ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' : r.status === 'terdaftar' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                                     : r.status === 'menunggu' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200'
                                     : r.status === 'ditolak' ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
                                     : 'bg-slate-500/10 text-slate-600 dark:text-slate-300';
@@ -155,9 +155,9 @@ export default function RegistrasiFormMobile(p: Props) {
                                             </details>
                                         )}
                                         <div className="flex justify-end gap-1 pt-0.5">
-                                            {r.status !== 'terdaftar' && <button type="button" aria-label="Setujui" onClick={() => p.review(r, 'terdaftar')} className={'flex h-10 items-center gap-1 rounded-full bg-emerald-500/10 px-3 text-xs font-medium text-emerald-700 dark:text-emerald-300 ' + PRESS}><Check className="size-4" /> Setujui</button>}
-                                            {r.status !== 'ditolak' && <button type="button" aria-label="Tolak" onClick={() => p.review(r, 'ditolak')} className={'flex h-10 items-center gap-1 rounded-full bg-amber-500/10 px-3 text-xs font-medium text-amber-800 dark:text-amber-200 ' + PRESS}><X className="size-4" /> Tolak</button>}
-                                            <button type="button" aria-label="Hapus pendaftar" onClick={() => p.onDelete(r)} className={'flex size-9 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 ' + PRESS}><Trash2 className="size-4" /></button>
+                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" aria-label="Setujui" onClick={() => p.review(r, 'terdaftar')} className={'flex h-10 items-center gap-1 rounded-full bg-emerald-500/10 px-3 text-xs font-medium text-emerald-700 dark:text-emerald-300 ' + PRESS}><Check className="size-4" /> Setujui</button>}
+                                            {r.source !== 'tiket' && r.status !== 'ditolak' && <button type="button" aria-label="Tolak" onClick={() => p.review(r, 'ditolak')} className={'flex h-10 items-center gap-1 rounded-full bg-amber-500/10 px-3 text-xs font-medium text-amber-800 dark:text-amber-200 ' + PRESS}><X className="size-4" /> Tolak</button>}
+                                            {r.source !== 'tiket' && <button type="button" aria-label="Hapus pendaftar" onClick={() => p.onDelete(r)} className={'flex size-9 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 ' + PRESS}><Trash2 className="size-4" /></button>}
                                         </div>
                                     </div>
                                 );

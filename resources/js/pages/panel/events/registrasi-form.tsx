@@ -143,7 +143,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
         <PanelLayout title="Registrasi">
             {phone && (
                 <RegistrasiFormMobile
-                    eventId={eventId} fee={fee} isTeam={isTeam} published={published} quota={quota} used={used}
+                    eventId={eventId} fee={fee} isTeam={isTeam} published={published} quota={quota} used={used + (isTeam ? 0 : tix)}
                     menunggu={count('menunggu')} disetujui={count('terdaftar')} total={rows.length}
                     hasAfter={fields.some((f) => !f.archived && f.stage === 'after')}
                     tab={tab} setTab={setTab} q={q} setQ={setQ} st={st} setSt={setSt} statusMap={STATUS}

@@ -213,6 +213,30 @@ class RegistrationFormController extends Controller
                     fputcsv($out, array_map($safe, $row), ',', '"', '\\');
                 }
             });
+            $tixTypes = DB::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
+            $tixRows = DB::table('ticket_holders as h')
+                ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+                ->where('h.event_id', $event->id)->where('o.status', 'lunas')
+                ->orderBy('h.id')
+                ->get(['h.holder_name', 'h.created_at', 'h.checked_in_at', 'h.ticket_type_id', 'o.buyer_name', 'o.buyer_email', 'o.buyer_phone', 'o.quantity', 'o.subtotal']);
+            foreach ($tixRows as $h) {
+                $row = [
+                    $h->holder_name ?: $h->buyer_name,
+                    $h->buyer_email,
+                    $h->buyer_phone,
+                    '',
+                    $tixTypes->get($h->ticket_type_id, 'Tiket'),
+                    '',
+                    'tiket lunas',
+                    (int) $h->quantity > 0 ? intdiv((int) $h->subtotal, (int) $h->quantity) : (int) $h->subtotal,
+                    Carbon::parse($h->created_at)->setTimezone($tz)->format('Y-m-d H:i'),
+                    $h->checked_in_at ? 'Hadir '.Carbon::parse($h->checked_in_at)->setTimezone($tz)->format('Y-m-d H:i') : 'Belum hadir',
+                ];
+                foreach ($fields as $f) {
+                    $row[] = '';
+                }
+                fputcsv($out, array_map($safe, $row), ',', '"', '\\');
+            }
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
