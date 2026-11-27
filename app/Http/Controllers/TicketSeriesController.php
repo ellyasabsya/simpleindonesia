@@ -36,9 +36,9 @@ class TicketSeriesController extends Controller
     private function guard(Event $parent)
     {
         abort_unless($parent->status === Event::PUBLISHED && ! $parent->parent_id, 404);
-        abort_if($parent->registrationState() !== 'buka', 403, 'Penjualan tiket sudah ditutup atau belum dibuka.');
         $children = $this->openChildren($parent);
         abort_if($children->isEmpty(), 404);
+        abort_unless($children->contains(fn ($c) => $c->ticketTypes->contains(fn ($t) => $c->ticketTypeState($t) === 'buka')), 403, 'Penjualan tiket sudah ditutup atau belum dibuka.');
 
         return $children;
     }
@@ -138,7 +138,7 @@ class TicketSeriesController extends Controller
 
         $activities = $children->map(function (Event $c) use ($today) {
             $types = $c->ticketTypes
-                ->filter(fn ($t) => $t->valid_from->toDateString() <= $today && $t->valid_until->toDateString() >= $today)
+                ->filter(fn ($t) => $c->ticketTypeState($t) === 'buka')
                 ->map(fn ($t) => [
                     'id' => $t->id,
                     'name' => $t->name,
@@ -254,7 +254,7 @@ class TicketSeriesController extends Controller
             $locked = [];
             foreach ($items as $it) {
                 $type = TicketType::lockForUpdate()->find((int) $it['ticket_type_id']);
-                if (! $type || $type->valid_until->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->endOfDay()->isPast() || $type->valid_from->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->startOfDay()->isFuture()) {
+                if (! $type || ! ($ev = \App\Models\Event::find($type->event_id)) || $ev->ticketTypeState($type) !== 'buka') {
                     $fail('items', 'Ada jenis tiket yang tidak tersedia.');
                 }
                 if ($qty > $this->maxPerOrder($type)) {

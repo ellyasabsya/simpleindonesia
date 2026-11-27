@@ -74,9 +74,8 @@ class TicketPurchaseController extends Controller
         $this->guard($event);
 
         $types = $event->ticketTypes()
-            ->whereDate('valid_from', '<=', now(config('app.agenda_timezone', 'Asia/Jakarta'))->toDateString())
-            ->whereDate('valid_until', '>=', now(config('app.agenda_timezone', 'Asia/Jakarta'))->toDateString())
             ->get()
+            ->filter(fn ($t) => $event->ticketTypeState($t) === 'buka')
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'name' => $t->name.((($vdn = json_decode((string) ($t->valid_dates ?? ''), true)) && count($vdn) === 1) ? ' · '.$this->id(\Carbon\Carbon::parse($vdn[0])) : ''),
@@ -157,7 +156,7 @@ class TicketPurchaseController extends Controller
 
         [$code, $orderId] = DB::transaction(function () use ($event, $data, $fail, $request, $free, $req, $sup) {
             $type = $event->ticketTypes()->lockForUpdate()->find($data['ticket_type_id']);
-            if (! $type || $type->valid_until->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->endOfDay()->isPast() || $type->valid_from->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->startOfDay()->isFuture()) {
+            if (! $type || $event->ticketTypeState($type) !== 'buka') {
                 $fail('ticket_type_id', 'Jenis tiket tidak tersedia.');
             }
             $max = $this->maxPerOrder($event, $type);

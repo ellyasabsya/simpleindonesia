@@ -134,8 +134,45 @@ class Event extends Model
         return true;
     }
 
-    /** belum_dibuka | buka | ditutup */
+    /** belum_dibuka | buka | ditutup. Jadwal jual panitia (custom_sale) per jenis tiket mengalahkan jendela event. */
     public function registrationState(): string
+    {
+        if (in_array($this->registration_method, ['ticket', 'transfer_manual'], true)) {
+            $types = $this->ticketTypes;
+            if ($types->isNotEmpty()) {
+                $states = $types->map(fn ($t) => $this->ticketTypeState($t));
+                if ($states->contains('buka')) {
+                    return 'buka';
+                }
+
+                return $states->contains('belum') ? 'belum_dibuka' : 'ditutup';
+            }
+        }
+
+        return $this->windowState();
+    }
+
+    /** belum | buka | tutup untuk satu jenis tiket. Jadwal jual panitia berlaku penuh; selain itu ikut jendela event. */
+    public function ticketTypeState(\App\Models\TicketType $t): string
+    {
+        if ($t->custom_sale && $t->valid_from && $t->valid_until) {
+            $tz = config('app.agenda_timezone', 'Asia/Jakarta');
+            $now = now($tz);
+            if ($now->lt(\Illuminate\Support\Carbon::parse($t->valid_from->toDateString(), $tz)->startOfDay())) {
+                return 'belum';
+            }
+
+            return $now->gt(\Illuminate\Support\Carbon::parse($t->valid_until->toDateString(), $tz)->endOfDay()) ? 'tutup' : 'buka';
+        }
+
+        return match ($this->windowState()) {
+            'belum_dibuka' => 'belum',
+            'ditutup' => 'tutup',
+            default => 'buka',
+        };
+    }
+
+    private function windowState(): string
     {
         [$start, $end] = $this->registrationWindow();
         $now = now(config('app.agenda_timezone', 'Asia/Jakarta'));
