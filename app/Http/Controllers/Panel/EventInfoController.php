@@ -242,7 +242,7 @@ class EventInfoController extends Controller
                 'ends_at' => Carbon::parse($event->ends_at)->toDateString(),
                 'location' => $event->location ?? null,
             ],
-            'rundown' => $published ? array_values(array_filter($this->rundown($event->id), fn ($r) => substr((string) data_get($r, 'date'), 0, 10) >= Carbon::parse($event->starts_at)->toDateString())) : [],
+            'rundown' => $published ? $this->rundown($event->id) : [],
             'rundownUpdated' => $updated ? $this->label($updated) : null,
             'announcements' => $this->announcements($event->id, true),
         ]);

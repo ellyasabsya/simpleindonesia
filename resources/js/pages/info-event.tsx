@@ -44,6 +44,7 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
 
     const sorted = useMemo(() => [...rundown].sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time)), [rundown]);
     const days = useMemo(() => [...new Set(sorted.map((r) => r.date))], [sorted]);
+    const dayLabel = (d: string) => (d < event.starts_at ? 'Persiapan' : `Hari ${days.filter((x) => x >= event.starts_at).indexOf(d) + 1}`);
     const [picked, setPicked] = useState<string | null>(null);
     const today = now ? iso(now) : null;
     const nowMin = now ? now.getHours() * 60 + now.getMinutes() : null;
@@ -158,7 +159,7 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                             <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 print:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${curTab === 'rundown' ? '' : 'hidden'}`}>
                                 {days.map((d, i) => (
                                     <button key={d} type="button" onClick={() => setPicked(d)} className={`shrink-0 rounded-2xl px-4 py-2 text-left transition ${active === d ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'}`}>
-                                        <div className="text-[11px] font-bold uppercase opacity-80">Hari {i + 1}{today === d ? ' · hari ini' : ''}</div>
+                                        <div className="text-[11px] font-bold uppercase opacity-80">{dayLabel(d)}{today === d ? ' · hari ini' : ''}</div>
                                         <div className="text-sm font-extrabold">{dayName(d)}, {shortDate(d)}</div>
                                     </button>
                                 ))}
@@ -174,7 +175,7 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                                 return (
                                     <div key={d} className={`rd-day ${curTab === 'rundown' && active === d ? 'block' : 'hidden'} print:block`}>
                                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1 px-1">
-                                            <div className="text-base font-extrabold">{days.length > 1 ? `Hari ${di + 1} · ` : ''}{longDate(d)}</div>
+                                            <div className="text-base font-extrabold">{days.length > 1 ? `${dayLabel(d)} · ` : ''}{longDate(d)}</div>
                                             <div className="text-xs text-slate-500">{rows.length} sesi</div>
                                         </div>
                                         <div className={`${card} overflow-hidden print:shadow-none`}>
@@ -267,7 +268,7 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                                                     <div className="min-w-0">
                                                         <div className="text-lg leading-snug font-extrabold">{r.title}</div>
                                                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85 print:text-slate-600">
-                                                            <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{days.length > 1 ? `Hari ${days.indexOf(r.date) + 1} · ` : ''}{longDate(r.date)}</span>
+                                                            <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{days.length > 1 ? `${dayLabel(r.date)} · ` : ''}{longDate(r.date)}</span>
                                                             <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{r.start_time}{r.end_time ? ` – ${r.end_time}` : ''}</span>
                                                             {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{r.location}</span>}
                                                         </div>
