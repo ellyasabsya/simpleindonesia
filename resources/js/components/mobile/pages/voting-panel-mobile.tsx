@@ -100,7 +100,7 @@ function CategorySchedule({ categories, base, maxEnd, unassigned }: { categories
         if (!c.opens_at || !c.closes_at) return ['Belum dijadwalkan', OFF];
         const n = nowJkt();
         if (n < c.opens_at) return ['Belum dibuka', WARN];
-        if (n > (c.closes_at < maxEnd ? c.closes_at : maxEnd)) return ['Ditutup', BAD];
+        if (n > (c.closes_at.endsWith('T00:00') ? c.closes_at.slice(0, 10) + 'T23:59' : c.closes_at)) return ['Ditutup', BAD];
         return ['Dibuka', OK];
     };
     const apply = () => setRows(Object.fromEntries(categories.map((c) => [c.id, { o: all.o, z: all.z }])));

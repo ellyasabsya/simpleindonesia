@@ -109,11 +109,11 @@ function PhotoPicker({ current, file, removed, onFile, onRemove }: { current: st
 
 type Sched = { opens_at: string | null; closes_at: string | null };
 const nowJkt = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16).replace(' ', 'T');
-function catStatus(c: Sched, maxEnd: string) {
+function catStatus(c: Sched, _maxEnd: string) {
     if (!c.opens_at || !c.closes_at) return { label: 'Belum dijadwalkan', cls: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300' };
     const n = nowJkt();
     if (n < c.opens_at) return { label: 'Belum dibuka', cls: 'bg-amber-100 text-amber-800' };
-    if (n > (c.closes_at < maxEnd ? c.closes_at : maxEnd)) return { label: 'Ditutup', cls: 'bg-rose-100 text-rose-700' };
+    if (n > (c.closes_at.endsWith('T00:00') ? c.closes_at.slice(0, 10) + 'T23:59' : c.closes_at)) return { label: 'Ditutup', cls: 'bg-rose-100 text-rose-700' };
     return { label: 'Dibuka', cls: 'bg-emerald-100 text-emerald-800' };
 }
 

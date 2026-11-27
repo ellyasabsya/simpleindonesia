@@ -63,6 +63,7 @@ class HomeController extends Controller
                 ...($hasJudging ? [] : [['Penilaian juri', $judging]]),
                 ['Sertifikat otomatis', in_array('sertifikat', $p->features, true) ? 'Termasuk' : ($p->certificate_addon_price !== null ? 'Add-on '.$rp($p->certificate_addon_price) : 'Tidak tersedia')],
                 ['Kategori peserta', $p->max_participant_categories ? (string) $p->max_participant_categories : 'Bebas'],
+                ...collect($p->custom_addons ?? [])->map(fn ($a) => [$a['label'], 'Add-on '.$rp((int) $a['price']).(($a['unit'] ?? 'once') === 'per_event' ? ' / kegiatan' : '')])->all(),
             ];
 
             return [
@@ -120,13 +121,14 @@ class HomeController extends Controller
             ->map(function (\App\Models\Event $e) use ($settings, $today) {
                 $s = $settings[$e->id];
                 $c = $this->card($e);
-                $start = $s->vote_start ? \Illuminate\Support\Carbon::parse($s->vote_start)->startOfDay() : null;
-                $end = $s->vote_end ? \Illuminate\Support\Carbon::parse($s->vote_end)->endOfDay() : ($e->ends_at ? \Illuminate\Support\Carbon::parse($e->ends_at)->endOfDay() : null);
+                // Satu aturan dengan halaman voting: period() milik VotingPublicController.
+                [$start, $end] = app(\App\Http\Controllers\VotingPublicController::class)->period($e, $s);
+                $now = now(config('app.agenda_timezone', 'Asia/Jakarta'))->shiftTimezone(config('app.timezone'));
 
-                if ($end && $end->lt($today)) {
+                if ($now->gt($end)) {
                     $status = ['key' => 'selesai', 'label' => 'Ditutup'];
-                } elseif ($start && $start->gt($today)) {
-                    $status = ['key' => 'segera', 'label' => $today->diffInDays($start).' hari lagi'];
+                } elseif ($start && $now->lt($start)) {
+                    $status = ['key' => 'segera', 'label' => $now->copy()->startOfDay()->diffInDays($start).' hari lagi'];
                 } else {
                     $status = ['key' => 'berlangsung', 'label' => 'Voting dibuka'];
                 }
