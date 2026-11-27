@@ -1,6 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Check, Download, Paperclip, ScanLine, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import RegistrasiFormMobile from '@/components/mobile/pages/registrasi-form-mobile';
@@ -10,7 +10,7 @@ type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date'
 type Field = { key: string; label: string; type: FieldType; required: boolean; options: string[]; archived?: boolean; stage?: 'register' | 'after' };
 type Item = { key?: string; label: string; type: FieldType; required: boolean; optionsText: string; stage: 'register' | 'after' };
 type Row = {
-    id: number; participant_code: string | null; name: string; email: string; phone: string | null; school: string | null; category: string | null;
+    id: number; source?: 'tiket'; participant_code: string | null; name: string; email: string; phone: string | null; school: string | null; category: string | null;
     status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean;
     teams: { name: string; category: string | null }[]; answers: Record<string, unknown>;
 };
@@ -32,6 +32,7 @@ const STATUS: Record<string, { label: string; style: string }> = {
     menunggu: { label: 'Menunggu verifikasi', style: 'bg-amber-100 text-amber-800' },
     terdaftar: { label: 'Disetujui', style: 'bg-emerald-100 text-emerald-800' },
     ditolak: { label: 'Ditolak', style: 'bg-rose-100 text-rose-800' },
+    tiket: { label: 'Tiket lunas', style: 'bg-indigo-100 text-indigo-800' },
 };
 const needsOptions = (t: FieldType) => t === 'select' || t === 'checkbox';
 const toItems = (fs: Field[]): Item[] =>
@@ -40,6 +41,11 @@ const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
 
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const th = 'border-b border-r border-slate-200 px-3 py-2.5 text-xs font-extrabold text-slate-700 last:border-r-0 dark:border-white/10 dark:text-slate-200';
+const td = 'border-b border-r border-slate-100 px-3 py-2.5 align-middle last:border-r-0 dark:border-white/10';
+const pgIcon = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 dark:hover:bg-white/10';
+const pgNum = (on: boolean) => `inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-extrabold ${on ? 'bg-indigo-700 text-white' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'}`;
+const PER_PAGE_OPTIONS = [10, 15, 25, 50];
 const iconBtn = 'rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10';
 
 export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTeam, rows, published }: Props) {
@@ -95,6 +101,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
 
     const count = (s: string) => rows.filter((r) => r.status === s).length;
+    const tix = rows.filter((r) => r.source === 'tiket').length;
     const list = useMemo(() => {
         const k = q.trim().toLowerCase();
         return rows.filter((r) =>
@@ -103,11 +110,11 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
         );
     }, [rows, q, st]);
 
-    const PER_PAGE = 25;
-    useEffect(() => { setPage(1); }, [q, st]);
-    const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+    const [perPage, setPerPage] = useState(10);
+    useEffect(() => { setPage(1); }, [q, st, perPage]);
+    const pages = Math.max(1, Math.ceil(list.length / perPage));
     const pg = Math.min(page, pages);
-    const view = list.slice((pg - 1) * PER_PAGE, pg * PER_PAGE);
+    const view = list.slice((pg - 1) * perPage, pg * perPage);
 
     const shown = isTeam ? [] : fields;
     const cell = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v));
@@ -122,11 +129,13 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
         }
         return cell(v);
     };
-    const stat = (t: string, v: string, s: string) => (
-        <div className={`${card} p-5`}>
-            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">{t}</div>
-            <div className="mt-2 text-3xl font-extrabold">{v}</div>
-            <div className="mt-1 text-xs text-slate-500">{s}</div>
+    const stat = (t: string, v: string, sub: string, Icon: typeof Users, soft: string, text: string) => (
+        <div title={sub} className={`group relative min-w-0 overflow-hidden rounded-2xl px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-md ${soft}`}>
+            <Icon className={`absolute -bottom-4 -right-3 h-24 w-24 opacity-10 transition group-hover:scale-110 ${text}`} />
+            <div className="relative">
+                <div className={`break-words text-2xl font-extrabold sm:text-3xl ${text}`}>{v}</div>
+                <div className={`mt-1.5 text-sm font-bold ${text}`}>{t}</div>
+            </div>
         </div>
     );
 
@@ -146,99 +155,110 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                 />
             )}
             <div className={phone ? 'hidden' : 'space-y-5'}>
-                <RegistrationInfoCard fee={fee} isTeam={isTeam} className={card}>
-                    {!published && <p className="mt-2 text-xs font-semibold text-amber-700">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
-                </RegistrationInfoCard>
-
-                <div className="grid gap-4 sm:grid-cols-3">
-                    {stat(isTeam ? 'Tim terdaftar' : 'Pendaftar', String(used), quota ? `dari kuota ${quota}` : 'tanpa batas kuota')}
-                    {stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau')}
-                    {stat('Disetujui', String(count('terdaftar')), 'sudah terdaftar')}
+                <RegistrationInfoCard fee={fee} isTeam={isTeam} className={card} footer={<>
+                    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                    {stat(isTeam ? 'Tim terdaftar' : 'Pendaftar', String(used + (isTeam ? 0 : tix)), `${quota ? `dari kuota ${quota}` : 'tanpa batas kuota'}${!isTeam && tix ? ` · ${tix} dari tiket` : ''}`, Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300')}
+                    {stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300')}
+                    {stat('Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300')}
                 </div>
+                    </>}>
+                    {!published && <p className="mt-2 text-xs font-semibold text-amber-700">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
+                    </RegistrationInfoCard>
 
-                <div className="flex gap-2">
+                <div className={`${card} p-4 sm:p-6`}>
+                    <div className="mb-4 flex gap-2">
                     {([['data', `Pendaftar (${rows.length})`], ['form', 'Susun form']] as const).map(([k, t]) => (
                         <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>{t}</button>
                     ))}
                 </div>
-
                 {tab === 'data' && (
-                    <div className={`${card} p-5`}>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="relative min-w-[200px] flex-1">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, sekolah, atau tim" className={`${field} w-full pl-9`} />
+                    <div>
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
+                            <div className="flex flex-wrap items-center gap-3 p-4">
+                                <h3 className="mr-auto text-lg font-bold">Daftar peserta <span className="text-sm font-semibold text-slate-500">({list.length})</span></h3>
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, sekolah, atau tim" className={`${field} w-64 pl-9`} />
+                                </div>
+                                <select value={st} onChange={(e) => setSt(e.target.value)} className={field}>
+                                    <option value="">Semua status</option>
+                                    {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                                </select>
+                                <a href={`/panel/event/${eventId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor CSV</a>
+                                <a href={`/panel/event/${eventId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
                             </div>
-                            <select value={st} onChange={(e) => setSt(e.target.value)} className={field}>
-                                <option value="">Semua status</option>
-                                {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                            </select>
-                            <a href={`/panel/event/${eventId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor CSV</a>
-                            <a href={`/panel/event/${eventId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
-                        </div>
-                        <div className="mt-4 overflow-x-auto">
-                            <table className="w-full min-w-[960px] text-left text-sm">
-                                <thead>
-                                    <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 dark:border-white/10">
-                                        <th className="whitespace-nowrap px-4 py-3">ID Peserta</th>
-                                        <th className="whitespace-nowrap px-4 py-3">{isTeam ? 'Penanggung jawab' : 'Peserta'}</th>
-                                        <th className="whitespace-nowrap px-4 py-3">Sekolah / instansi</th>
-                                        <th className="whitespace-nowrap px-4 py-3">{isTeam ? 'Tim' : 'Kategori'}</th>
-                                        {fee > 0 && <th className="whitespace-nowrap px-4 py-3">Tagihan</th>}
-                                        {fee > 0 && <th className="whitespace-nowrap px-4 py-3">Bukti</th>}
-                                        <th className="whitespace-nowrap px-4 py-3">Status</th>
-                                        <th className="whitespace-nowrap px-4 py-3">Waktu</th>
-                                        {shown.map((f) => <th key={f.key} className="py-2 pr-4">{f.label}{f.archived ? ' (arsip)' : ''}</th>)}
-                                        <th className="px-4 py-3" />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {view.map((r) => {
-                                        const s = STATUS[r.status] ?? { label: r.status, style: 'bg-slate-200 text-slate-700' };
-                                        return (
-                                            <tr key={r.id} className="border-b border-slate-200/70 align-middle transition-colors hover:bg-slate-50/70 dark:border-white/10 dark:hover:bg-white/5">
-                                                <td className="whitespace-nowrap px-4 py-5 font-mono text-[13px] font-bold text-indigo-700 dark:text-indigo-300">{r.participant_code ?? '-'}</td>
-                                                <td className="px-4 py-5"><div className="font-semibold">{r.name}</div><div className="mt-1 text-xs text-slate-500">{r.email}</div><div className="mt-0.5 text-xs text-slate-500">{r.phone}</div></td>
-                                                <td className="px-4 py-5">{r.school ?? ''}</td>
-                                                <td className="px-4 py-5">
-                                                    {isTeam ? r.teams.map((t, i) => <div key={i}>{t.name}{t.category ? <span className="text-xs text-slate-500"> ({t.category})</span> : null}</div>) : r.category ?? ''}
-                                                </td>
-                                                {fee > 0 && <td className="whitespace-nowrap px-4 py-5">{rupiah(r.amount)}</td>}
-                                                {fee > 0 && (
-                                                    <td className="px-4 py-5">
-                                                        {r.proof ? <a href={`/panel/event/${eventId}/registrasi/bukti/${r.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"><Paperclip className="h-3.5 w-3.5" />Lihat</a> : '-'}
-                                                    </td>
-                                                )}
-                                                <td className="px-4 py-5">
-                                                    <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${s.style}`}>{s.label}</span>
-                                                    {r.status === 'ditolak' && r.note && <div className="mt-1 max-w-[200px] text-xs text-slate-500">{r.note}</div>}
-                                                    {r.status === 'terdaftar' && !isTeam && fields.some((f) => !f.archived && f.stage === 'after') && <div className="mt-1 text-xs text-slate-500">{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</div>}
-                                                </td>
-                                                <td className="whitespace-nowrap px-4 py-5">{r.at}</td>
-                                                {shown.map((f) => <td key={f.key} className="py-2 pr-4">{show(r, f.key)}</td>)}
-                                                <td className="whitespace-nowrap px-4 py-5">
-                                                    {r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
-                                                    {r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
-                                                    <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>
-                                                </td>
+                            {list.length === 0 ? (
+                                <p className="border-t border-slate-200 px-5 py-12 text-center text-sm font-semibold text-slate-500 dark:border-white/10">{rows.length === 0 ? 'Belum ada pendaftar.' : 'Tidak ada data yang cocok.'}</p>
+                            ) : (
+                                <div className="overflow-x-auto border-t border-slate-200 dark:border-white/10">
+                                    <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+                                        <thead className="bg-slate-50 dark:bg-white/5">
+                                            <tr>
+                                                <th className={`${th} whitespace-nowrap`}>ID peserta</th>
+                                                <th className={`${th} whitespace-nowrap`}>{isTeam ? 'Penanggung jawab' : 'Peserta'}</th>
+                                                <th className={`${th} whitespace-nowrap`}>Sekolah / instansi</th>
+                                                <th className={`${th} whitespace-nowrap`}>{isTeam ? 'Tim' : 'Kategori'}</th>
+                                                {fee > 0 && <th className={`${th} whitespace-nowrap`}>Tagihan</th>}
+                                                {fee > 0 && <th className={`${th} whitespace-nowrap`}>Bukti</th>}
+                                                <th className={`${th} whitespace-nowrap`}>Status</th>
+                                                <th className={`${th} whitespace-nowrap`}>Waktu</th>
+                                                {shown.map((f) => <th key={f.key} className={`${th} whitespace-nowrap`}>{f.label}{f.archived ? ' (arsip)' : ''}</th>)}
+                                                <th className={th} />
                                             </tr>
-                                        );
-                                    })}
-                                    {list.length === 0 && <tr><td colSpan={10 + shown.length} className="py-8 text-center text-slate-500">Belum ada pendaftar.</td></tr>}
-                                    {list.length > PER_PAGE && (
-                                        <tr><td colSpan={10 + shown.length} className="py-3">
-                                            <div className="flex items-center justify-between px-2 text-sm text-slate-600">
-                                                <span>{(pg - 1) * PER_PAGE + 1}–{Math.min(pg * PER_PAGE, list.length)} dari {list.length} pendaftar</span>
-                                                <div className="flex items-center gap-2">
-                                                    <button type="button" disabled={pg <= 1} onClick={() => setPage(pg - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40">Sebelumnya</button>
-                                                    <span>Halaman {pg} / {pages}</span>
-                                                    <button type="button" disabled={pg >= pages} onClick={() => setPage(pg + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40">Berikutnya</button>
-                                                </div>
-                                            </div>
-                                        </td></tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                                            {view.map((r) => {
+                                                const s = STATUS[r.status] ?? { label: r.status, style: 'bg-slate-200 text-slate-700' };
+                                                return (
+                                                    <tr key={r.id} className="align-middle transition-colors hover:bg-indigo-50/60 dark:hover:bg-white/5">
+                                                        <td className={`${td} whitespace-nowrap font-mono text-[13px] font-bold text-indigo-700 dark:text-indigo-300`}>{r.participant_code ?? '-'}</td>
+                                                        <td className={td}><div className="font-extrabold">{r.name}</div><div className="text-xs text-slate-500">{r.email}</div>{r.phone && <div className="text-xs text-slate-500">{r.phone}</div>}</td>
+                                                        <td className={td}>{r.school ?? ''}</td>
+                                                        <td className={td}>
+                                                            {isTeam ? r.teams.map((t, i) => <div key={i}>{t.name}{t.category ? <span className="text-xs text-slate-500"> ({t.category})</span> : null}</div>) : r.category ?? ''}
+                                                        </td>
+                                                        {fee > 0 && <td className={`${td} whitespace-nowrap`}>{rupiah(r.amount)}</td>}
+                                                        {fee > 0 && (
+                                                            <td className={td}>
+                                                                {r.proof ? <a href={`/panel/event/${eventId}/registrasi/bukti/${r.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"><Paperclip className="h-3.5 w-3.5" />Lihat</a> : '-'}
+                                                            </td>
+                                                        )}
+                                                        <td className={td}>
+                                                            <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${s.style}`}>{s.label}</span>
+                                                            {r.status === 'ditolak' && r.note && <div className="mt-1 max-w-[200px] text-xs text-slate-500">{r.note}</div>}
+                                                            {r.status === 'terdaftar' && !isTeam && fields.some((f) => !f.archived && f.stage === 'after') && <div className="mt-1 text-xs text-slate-500">{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</div>}
+                                                        </td>
+                                                        <td className={`${td} whitespace-nowrap`}>{r.at}</td>
+                                                        {shown.map((f) => <td key={f.key} className={td}>{show(r, f.key)}</td>)}
+                                                        <td className={`${td} whitespace-nowrap`}>
+                                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
+                                                            {r.source !== 'tiket' && r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
+                                                            {r.source !== 'tiket' && <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                            {list.length > 0 && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 dark:border-white/10">
+                                    <span className="text-xs font-bold text-slate-500">{list.length} total</span>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        <button type="button" className={pgIcon} disabled={pg <= 1} onClick={() => setPage(1)} aria-label="Halaman pertama"><ChevronsLeft className="h-4 w-4" /></button>
+                                        <button type="button" className={pgIcon} disabled={pg <= 1} onClick={() => setPage(pg - 1)} aria-label="Sebelumnya"><ChevronLeft className="h-4 w-4" /></button>
+                                        {Array.from({ length: Math.min(5, pages) }, (_, k) => Math.max(1, Math.min(pg - 2, pages - 4)) + k).map((n) => (
+                                            <button key={n} type="button" onClick={() => setPage(n)} className={pgNum(n === pg)} aria-current={n === pg ? 'page' : undefined}>{n}</button>
+                                        ))}
+                                        <button type="button" className={pgIcon} disabled={pg >= pages} onClick={() => setPage(pg + 1)} aria-label="Berikutnya"><ChevronRight className="h-4 w-4" /></button>
+                                        <button type="button" className={pgIcon} disabled={pg >= pages} onClick={() => setPage(pages)} aria-label="Halaman terakhir"><ChevronsRight className="h-4 w-4" /></button>
+                                        <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className={`${field} ml-2 py-1.5`} aria-label="Baris per halaman">
+                                            {PER_PAGE_OPTIONS.map((n) => <option key={n} value={n}>{n} per halaman</option>)}
+                                        </select>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -290,6 +310,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                         </div>
                     </div>
                 )}
+                </div>
             </div>
         </PanelLayout>
     );

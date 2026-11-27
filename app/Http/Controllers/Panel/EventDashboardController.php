@@ -763,6 +763,33 @@ class EventDashboardController extends EventScopedController
             ];
         })->values();
 
+        $ticketTypes = $db::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
+        $ticketRows = $db::table('ticket_holders as h')
+            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+            ->where('h.event_id', $event->id)->where('o.status', 'lunas')
+            ->orderByDesc('h.id')
+            ->get(['h.id', 'h.code', 'h.reg_code', 'h.participant_code', 'h.holder_name', 'h.created_at', 'h.ticket_type_id', 'o.buyer_name', 'o.buyer_email', 'o.buyer_phone', 'o.quantity', 'o.subtotal'])
+            ->map(fn ($h) => [
+                'id' => -(int) $h->id,
+                'source' => 'tiket',
+                'reg_code' => $h->reg_code,
+                'participant_code' => $h->participant_code ?: ($h->reg_code ?: $h->code),
+                'name' => $h->holder_name ?: $h->buyer_name,
+                'email' => (string) $h->buyer_email,
+                'phone' => $h->buyer_phone,
+                'school' => null,
+                'category' => $ticketTypes[$h->ticket_type_id] ?? 'Tiket',
+                'status' => 'tiket',
+                'amount' => (int) $h->quantity > 0 ? intdiv((int) $h->subtotal, (int) $h->quantity) : (int) $h->subtotal,
+                'proof' => false,
+                'note' => null,
+                'at' => \Illuminate\Support\Carbon::parse($h->created_at)->setTimezone($tz)->format('d M Y H:i'),
+                'teams' => [],
+                'answers' => (object) [],
+                'followup_done' => false,
+            ]);
+        $rows = $rows->concat($ticketRows)->values();
+
         return $this->render('panel/events/registrasi-form', $event, [
             'eventId' => $event->id,
             'fields' => \App\Support\FormFields::all($event),
