@@ -41,6 +41,7 @@ const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
 
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const selH = { height: 42, paddingTop: 0, paddingBottom: 0 } as const;
 const th = 'border-b border-r border-slate-200 px-3 py-2.5 text-xs font-extrabold text-slate-700 last:border-r-0 dark:border-white/10 dark:text-slate-200';
 const td = 'border-b border-r border-slate-100 px-3 py-2.5 align-middle last:border-r-0 dark:border-white/10';
 const pgIcon = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 dark:hover:bg-white/10';
@@ -185,11 +186,11 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, sekolah, atau tim" className={`${field} w-64 pl-9`} />
                                 </div>
-                                <select value={st} onChange={(e) => setSt(e.target.value)} className={field}>
+                                <select value={st} onChange={(e) => setSt(e.target.value)} style={selH} className={field}>
                                     <option value="">Semua status</option>
                                     {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                                 </select>
-                                <select value={kd} onChange={(e) => setKd(e.target.value)} aria-label="Filter jenis" className={field}>
+                                <select value={kd} onChange={(e) => setKd(e.target.value)} aria-label="Filter jenis" style={selH} className={field}>
                                     <option value="">Semua jenis</option>
                                     <option value="peserta">Peserta ({rows.length - tix})</option>
                                     <option value="pengunjung">Pengunjung ({tix})</option>
