@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'admin@simple.test'],
+            ['email' => 'simpleindonesia26@gmail.com'],
             [
                 'name' => 'Admin SIMPLE',
                 'password' => 'GantiPasswordIni123',

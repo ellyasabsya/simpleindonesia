@@ -11,7 +11,7 @@ import {
     Star,
     Ticket,
     Wallet,
-    type LucideIcon, Newspaper, Megaphone } from 'lucide-react';
+    type LucideIcon, Newspaper, Megaphone, ShieldCheck } from 'lucide-react';
 
 export type AdminMenuItem = { label: string; href: string; icon: LucideIcon };
 export type AdminMenuGroup = { title: string; items: AdminMenuItem[] };
@@ -55,6 +55,25 @@ export const adminMenu: AdminMenuGroup[] = [
     },
     {
         title: 'Sistem',
-        items: [{ label: 'Pengaturan', href: '/admin/pengaturan', icon: Settings }],
+        items: [
+            { label: 'Pengaturan', href: '/admin/pengaturan', icon: Settings },
+            { label: 'Kelola Admin', href: '/admin/kelola-admin', icon: ShieldCheck },
+        ],
     },
 ];
+
+export type AdminUserLite = { name?: string; role?: string; admin_permissions?: string[] | null; is_super_admin?: boolean };
+
+/** Sembunyikan menu yang tidak boleh dibuka admin ini. Penjaga sebenarnya ada di server (EnsureUserIsAdmin). */
+export function visibleMenu(menu: AdminMenuGroup[], user?: AdminUserLite): AdminMenuGroup[] {
+    const perms = user?.admin_permissions ?? null;
+    const isSuper = !!user?.is_super_admin;
+    return menu
+        .map((g) => ({
+            ...g,
+            items: g.items.filter((i) =>
+                i.href === '/admin' ? true : i.href === '/admin/kelola-admin' ? isSuper : isSuper || perms === null || perms.includes(i.href),
+            ),
+        }))
+        .filter((g) => g.items.length > 0);
+}

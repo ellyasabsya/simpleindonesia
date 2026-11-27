@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import NotificationBell from '@/components/admin/notification-bell';
 import PageBackground from '@/components/page-background';
 import { Toast } from '@/lib/toast';
-import { adminMenu } from '@/data/admin-menu';
+import { adminMenu, visibleMenu } from '@/data/admin-menu';
 import { useTheme } from '@/hooks/use-theme';
 import { useIdleLogout } from '@/hooks/use-idle-logout';
 import type { NotificationsProp } from '@/types';
@@ -54,7 +54,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </Link>
 
             <nav className="flex-1 [scrollbar-width:none] space-y-5 overflow-y-auto px-4 pb-4">
-                {adminMenu.map((group) => (
+                {visibleMenu(adminMenu, shared.auth?.user).map((group) => (
                     <div key={group.title}>
                         <p className="mb-2 px-3 text-[11px] font-bold tracking-[0.2em] text-slate-400 uppercase dark:text-slate-500">
                             {group.title}

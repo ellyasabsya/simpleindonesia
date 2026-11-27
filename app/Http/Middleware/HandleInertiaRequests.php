@@ -52,7 +52,10 @@ class HandleInertiaRequests extends Middleware
                 'error' => $request->session()->get('error'),
             ],
             'auth' => [
-                'user' => $user ? $user->only('id', 'name', 'email', 'role') : null,
+                'user' => $user ? array_merge($user->only('id', 'name', 'email', 'role'), [
+                    'admin_permissions' => $user->isAdmin() ? $user->admin_permissions : null,
+                    'is_super_admin' => $user->isSuperAdmin(),
+                ]) : null,
             ],
             'userHasPanel' => function () use ($user) {
                 if (! $user) {

@@ -10,8 +10,13 @@ class EnsureUserIsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->isAdmin()) {
+        $user = $request->user();
+
+        if (! $user || ! $user->isAdmin()) {
             abort(403, 'Hanya admin yang boleh mengakses halaman ini.');
+        }
+        if (! $user->canAccessAdminPath($request->path())) {
+            abort(403, 'Anda tidak punya akses ke menu ini.');
         }
 
         return $next($request);

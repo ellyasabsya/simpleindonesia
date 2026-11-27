@@ -437,3 +437,16 @@ Route::get('/rekrut-marketing', function () {
 
     return \Inertia\Inertia::render('rekrut-marketing', ['whatsapp' => $wa ?: null]);
 })->name('rekrut-marketing');
+
+Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('kelola-admin', [\App\Http\Controllers\Admin\AdminUserController::class, 'index'])->name('kelola-admin');
+        Route::post('kelola-admin', [\App\Http\Controllers\Admin\AdminUserController::class, 'store'])->name('kelola-admin.store');
+        Route::patch('kelola-admin/{user}', [\App\Http\Controllers\Admin\AdminUserController::class, 'update'])->whereNumber('user')->name('kelola-admin.update');
+        Route::delete('kelola-admin/{user}', [\App\Http\Controllers\Admin\AdminUserController::class, 'destroy'])->whereNumber('user')->name('kelola-admin.destroy');
+        Route::patch('kelola-admin/kata-sandi', [\App\Http\Controllers\Admin\AdminUserController::class, 'password'])->name('kelola-admin.password');
+        Route::patch('kelola-admin/{user}/kata-sandi', [\App\Http\Controllers\Admin\AdminUserController::class, 'resetPassword'])->whereNumber('user')->name('kelola-admin.reset-password');
+        Route::post('kelola-admin/{user}/undang', [\App\Http\Controllers\Admin\AdminUserController::class, 'invite'])->whereNumber('user')->name('kelola-admin.invite');
+    });

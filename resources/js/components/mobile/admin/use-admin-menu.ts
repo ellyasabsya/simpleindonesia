@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { adminMenu } from '@/data/admin-menu';
+import { adminMenu, visibleMenu, type AdminUserLite } from '@/data/admin-menu';
 import type { MenuBadge, MenuGroup } from '../menu/menu-types';
 
 type Counts = {
@@ -28,7 +28,9 @@ export function useAdminMenu(): MenuGroup[] {
         '/admin/komentar': p.pending_comments ?? 0,
     };
 
-    return adminMenu.map((group) => ({
+    const authUser = (page.props as unknown as { auth?: { user?: AdminUserLite } }).auth?.user;
+
+    return visibleMenu(adminMenu, authUser).map((group) => ({
         title: group.title,
         items: group.items.map(({ label, href, icon }) => {
             const badge: MenuBadge | null =
