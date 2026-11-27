@@ -28,7 +28,7 @@ class VotingPublicController extends Controller
         $cats = DB::table('voting_categories')->where('event_id', $event->id)->whereNotNull('opens_at')->whereNotNull('closes_at')->get(['opens_at', 'closes_at']);
         if ($cats->isNotEmpty()) {
             $evEnd = $event->ends_at->copy()->endOfDay();
-            $cEnd = Carbon::parse($cats->max('closes_at'));
+            $cEnd = $this->normEnd(Carbon::parse($cats->max('closes_at')));
 
             return [Carbon::parse($cats->min('opens_at')), $cEnd->gt($evEnd) ? $evEnd : $cEnd];
         }
@@ -182,8 +182,15 @@ class VotingPublicController extends Controller
         return response()->json($state)->header('Cache-Control', 'no-store');
     }
 
+    /** closes_at tanpa jam (00:00:00) dianggap "sampai akhir hari" tersebut. */
+    private function normEnd(Carbon $d): Carbon
+    {
+        return $d->format('H:i:s') === '00:00:00' ? $d->copy()->endOfDay() : $d;
+    }
+
     private function capEnd(Event $event, Carbon $d): Carbon
     {
+        $d = $this->normEnd($d);
         $max = $event->ends_at->copy()->endOfDay();
 
         return $max->lt($d) ? $max : $d;
