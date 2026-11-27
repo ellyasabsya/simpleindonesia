@@ -11,7 +11,7 @@ import {
     Star,
     Ticket,
     Wallet,
-    type LucideIcon, Newspaper } from 'lucide-react';
+    type LucideIcon, Newspaper, Megaphone } from 'lucide-react';
 
 export type AdminMenuItem = { label: string; href: string; icon: LucideIcon };
 export type AdminMenuGroup = { title: string; items: AdminMenuItem[] };
@@ -33,6 +33,7 @@ export const adminMenu: AdminMenuGroup[] = [
         title: 'Konten',
         items: [
             { label: 'Berita', href: '/admin/berita', icon: Newspaper },
+            { label: 'Promo', href: '/admin/promo', icon: Megaphone },
             { label: 'Komentar', href: '/admin/komentar', icon: MessageSquare },
         ],
     },
