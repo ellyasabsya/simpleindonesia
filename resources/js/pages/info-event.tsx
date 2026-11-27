@@ -64,8 +64,8 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
         return { label: 'Sedang berlangsung', cls: 'bg-emerald-300 text-emerald-950' };
     })();
     const mapUrl = event.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}` : null;
-    const first = sorted[0], last = sorted[sorted.length - 1];
-    const span = first ? `${first.start_time} – ${[...sorted].sort((a, b) => toMin(b.end_time ?? b.start_time) - toMin(a.end_time ?? a.start_time))[0].end_time ?? last.start_time}` : null;
+    const dayRows = sorted.filter((r) => r.date === active); const first = dayRows[0], last = dayRows[dayRows.length - 1];
+    const span = first ? `${first.start_time} – ${[...dayRows].sort((a, b) => toMin(b.end_time ?? b.start_time) - toMin(a.end_time ?? a.start_time))[0].end_time ?? last.start_time}` : null;
 
     const text = () => {
         const out: string[] = [`*RUNDOWN ${event.title.toUpperCase()}*`];
@@ -117,7 +117,7 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                     </div>
                     <div className="flex items-start gap-3 bg-white p-4 dark:bg-slate-900">
                         <Clock className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                        <div className="min-w-0"><div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Acara</div><div className="text-sm font-extrabold">{sorted.length ? `${sorted.length} sesi` : 'Belum tersusun'}</div>{span && days.length === 1 && <div className="text-xs text-slate-500">{span}</div>}</div>
+                        <div className="min-w-0"><div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Acara</div><div className="text-sm font-extrabold">{dayRows.length ? `${dayRows.length} sesi` : 'Belum tersusun'}</div>{span && <div className="text-xs text-slate-500">{span}</div>}</div>
                     </div>
                 </section>
 
@@ -167,48 +167,71 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                         )}
 
                         {(() => {
-                            const hasLoc = sorted.some((r) => r.location);
-                            const hasPic = sorted.some((r) => r.pic);
-                            const th = 'px-3 py-2.5';
-                            return days.map((d, di) => {
+                            const th = 'px-4 py-3';
+                            return days.map((d) => {
                                 const rows = sorted.filter((r) => r.date === d);
+                                const hasLoc = rows.some((r) => r.location);
+                                const hasPic = rows.some((r) => r.pic);
+                                const state = (r: Item) => {
+                                    const st = toMin(r.start_time), en = r.end_time ? toMin(r.end_time) : st + 30;
+                                    const live = today === d && nowMin !== null && nowMin >= st && nowMin < en;
+                                    const past = today !== null && (today > d || (today === d && nowMin !== null && nowMin >= en));
+                                    return { live, past };
+                                };
+                                let no = 0;
                                 return (
                                     <div key={d} className={`rd-day ${curTab === 'rundown' && active === d ? 'block' : 'hidden'} print:block`}>
-                                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1 px-1">
-                                            <div className="text-base font-extrabold">{days.length > 1 ? `${dayLabel(d)} · ` : ''}{longDate(d)}</div>
-                                            <div className="text-xs text-slate-500">{rows.length} sesi</div>
+                                        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1 px-1">
+                                            <div className="text-lg font-extrabold">{days.length > 1 ? `${dayLabel(d)} · ` : ''}{longDate(d)}</div>
+                                            <div className="text-xs font-semibold text-slate-500">{rows.length} sesi</div>
                                         </div>
                                         <div className={`${card} overflow-hidden print:shadow-none`}>
                                             <table className="rd-table hidden w-full border-collapse text-left text-sm sm:table print:table">
                                                 <thead>
-                                                    <tr className="bg-slate-100 text-[11px] font-extrabold tracking-wider text-slate-600 uppercase dark:bg-white/5 dark:text-slate-300 print:bg-slate-100">
-                                                        <th className={`${th} w-10 text-center`}>No</th>
-                                                        <th className={`${th} w-32`}>Waktu</th>
+                                                    <tr className="bg-slate-100/80 text-[11px] font-extrabold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-300 print:bg-slate-100">
+                                                        <th className={`${th} w-32 pl-5`}>Waktu</th>
                                                         <th className={th}>Kegiatan</th>
+                                                        {hasLoc && <th className={`${th} w-48`}>Lokasi</th>}
+                                                        {hasPic && <th className={`${th} w-44`}>PIC</th>}
                                                         <th className={`${th} w-28`}>Jenis</th>
-                                                        {hasLoc && <th className={th}>Lokasi</th>}
-                                                        {hasPic && <th className={th}>PIC</th>}
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {rows.map((r, i) => {
                                                         const k = KINDS[r.kind] ?? KINDS.lainnya;
-                                                        const s = toMin(r.start_time), e = r.end_time ? toMin(r.end_time) : s + 30;
-                                                        const live = today === d && nowMin !== null && nowMin >= s && nowMin < e;
-                                                        const past = today !== null && (today > d || (today === d && nowMin !== null && nowMin >= e));
+                                                        const { live, past } = state(r);
+                                                        const brk = r.kind === 'istirahat';
+                                                        if (!brk) no += 1;
+                                                        const time = (
+                                                            <td className={`${th} relative pl-5 whitespace-nowrap tabular-nums`}>
+                                                                <span className={`absolute inset-y-2 left-0 w-1 rounded-r ${k.bar}`} />
+                                                                <div className={`${brk ? 'text-xs font-bold' : 'text-sm font-extrabold'} text-indigo-700 dark:text-indigo-300 print:text-black`}>{r.start_time}</div>
+                                                                {r.end_time && <div className="text-xs text-slate-400">s/d {r.end_time}</div>}
+                                                            </td>
+                                                        );
+                                                        if (brk) {
+                                                            return (
+                                                                <tr key={i} className={`border-t border-slate-200 bg-amber-50/50 align-middle dark:border-white/10 dark:bg-amber-500/5 ${past ? 'opacity-55 print:opacity-100' : ''}`}>
+                                                                    {time}
+                                                                    <td className="px-4 py-2 text-slate-500 italic" colSpan={1 + (hasLoc ? 1 : 0) + (hasPic ? 1 : 0)}>{r.title}{r.notes ? <span className="ml-2 text-xs not-italic">{r.notes}</span> : null}</td>
+                                                                    <td className="px-4 py-2"><span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${k.chip}`}>{k.label}</span></td>
+                                                                </tr>
+                                                            );
+                                                        }
                                                         return (
-                                                            <tr key={i} className={`border-t border-slate-200 align-top dark:border-white/10 ${live ? 'bg-emerald-50 dark:bg-emerald-500/10' : i % 2 ? 'bg-slate-50/70 dark:bg-white/[0.03]' : ''} ${r.kind === 'istirahat' ? 'text-slate-500 italic' : ''} ${past ? 'opacity-55 print:opacity-100' : ''}`}>
-                                                                <td className={`${th} text-center text-slate-400`}>{i + 1}</td>
-                                                                <td className={`${th} font-bold whitespace-nowrap text-indigo-700 tabular-nums dark:text-indigo-300 print:text-black`}>{r.start_time}{r.end_time ? ` – ${r.end_time}` : ''}</td>
+                                                            <tr key={i} className={`border-t border-slate-200 align-top dark:border-white/10 ${live ? 'bg-emerald-50 dark:bg-emerald-500/10' : ''} ${past ? 'opacity-55 print:opacity-100' : ''}`}>
+                                                                {time}
                                                                 <td className={th}>
-                                                                    <div className="font-bold">{r.title}{live && <span className="ml-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white not-italic print:hidden">Berlangsung</span>}</div>
-                                                                    {r.notes && <div className="mt-0.5 text-xs font-normal text-slate-500 dark:text-slate-400">{r.notes}</div>}
-                                                                    {(r.details ?? []).length > 0 && <div className="mt-1 text-xs font-bold text-indigo-600 not-italic dark:text-indigo-300">Lihat susunan acara di bawah ↓</div>}
-                                                                    
+                                                                    <div className="flex flex-wrap items-center gap-2 text-[15px] font-bold">
+                                                                        <span className="text-xs font-bold text-slate-400">{no}.</span>{r.title}
+                                                                        {live && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white print:hidden">Berlangsung</span>}
+                                                                    </div>
+                                                                    {r.notes && <div className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{r.notes}</div>}
+                                                                    {(r.details ?? []).length > 0 && <div className="mt-1 text-xs font-bold text-indigo-600 dark:text-indigo-300">Lihat susunan acara di bawah ↓</div>}
                                                                 </td>
-                                                                <td className={th}><span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold not-italic ${k.chip}`}>{k.label}</span></td>
-                                                                {hasLoc && <td className={th}>{r.location ?? '–'}</td>}
-                                                                {hasPic && <td className={th}>{r.pic ?? '–'}</td>}
+                                                                {hasLoc && <td className={`${th} text-slate-600 dark:text-slate-300`}>{r.location ? <span className="inline-flex items-start gap-1.5"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />{r.location}</span> : <span className="text-slate-300">–</span>}</td>}
+                                                                {hasPic && <td className={`${th} text-slate-600 dark:text-slate-300`}>{r.pic ? <span className="inline-flex items-start gap-1.5"><User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />{r.pic}</span> : <span className="text-slate-300">–</span>}</td>}
+                                                                <td className={th}><span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${k.chip}`}>{k.label}</span></td>
                                                             </tr>
                                                         );
                                                     })}
@@ -218,24 +241,24 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                                             <ul className="divide-y divide-slate-200 sm:hidden print:hidden dark:divide-white/10">
                                                 {rows.map((r, i) => {
                                                     const k = KINDS[r.kind] ?? KINDS.lainnya;
-                                                    const s = toMin(r.start_time), e = r.end_time ? toMin(r.end_time) : s + 30;
-                                                    const live = today === d && nowMin !== null && nowMin >= s && nowMin < e;
-                                                    const past = today !== null && (today > d || (today === d && nowMin !== null && nowMin >= e));
+                                                    const { live, past } = state(r);
+                                                    const brk = r.kind === 'istirahat';
                                                     return (
-                                                        <li key={i} className={`p-3.5 ${live ? 'bg-emerald-50 dark:bg-emerald-500/10' : ''} ${past ? 'opacity-55' : ''}`}>
+                                                        <li key={i} className={`relative ${brk ? 'bg-amber-50/50 py-2.5 dark:bg-amber-500/5' : 'py-3.5'} pr-3.5 pl-5 ${live ? 'bg-emerald-50 dark:bg-emerald-500/10' : ''} ${past ? 'opacity-55' : ''}`}>
+                                                            <span className={`absolute inset-y-2 left-0 w-1 rounded-r ${k.bar}`} />
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <span className="text-sm font-extrabold text-indigo-700 tabular-nums dark:text-indigo-300">{r.start_time}{r.end_time ? ` – ${r.end_time}` : ''}</span>
                                                                 <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${k.chip}`}>{live ? 'Berlangsung' : k.label}</span>
                                                             </div>
-                                                            <div className="mt-1 font-bold">{r.title}</div>
+                                                            <div className={`mt-1 ${brk ? 'text-sm text-slate-500 italic' : 'font-bold'}`}>{r.title}</div>
                                                             {(r.location || r.pic) && (
-                                                                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                                                                    {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{r.location}</span>}
-                                                                    {r.pic && <span className="inline-flex items-center gap-1"><User className="h-3.5 w-3.5" />{r.pic}</span>}
+                                                                <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                                                    {r.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-rose-500" />{r.location}</span>}
+                                                                    {r.pic && <span className="inline-flex items-center gap-1"><User className="h-3.5 w-3.5 text-indigo-500" />{r.pic}</span>}
                                                                 </div>
                                                             )}
-                                                            {r.notes && <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{r.notes}</p>}
-                                                            
+                                                            {r.notes && <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{r.notes}</p>}
+                                                            {(r.details ?? []).length > 0 && <div className="mt-1 text-xs font-bold text-indigo-600 dark:text-indigo-300">Lihat susunan acara di bawah ↓</div>}
                                                         </li>
                                                     );
                                                 })}
@@ -245,7 +268,6 @@ export default function InfoEvent({ event, rundown, rundownUpdated, announcement
                                 );
                             });
                         })()}
-                        
                         <style>{`@media print { .rd-det { break-inside: avoid; } }`}</style>
                         {(() => {
                             const withDet = sorted.filter((r) => (r.details ?? []).length > 0);
