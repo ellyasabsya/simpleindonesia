@@ -296,7 +296,7 @@ export default function Laporan(p: Props) {
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center print:hidden">
                         <label className="relative w-full sm:w-auto">
                             <Calendar className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                            <select value={days} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Periode laporan" className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-8 sm:w-auto text-sm font-semibold dark:border-white/10 dark:bg-white/5">
+                            <select value={days} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="Periode laporan" style={{ paddingLeft: 38, paddingRight: 34 }} className="h-10 w-full rounded-xl border border-slate-200 bg-white sm:w-auto text-sm font-semibold dark:border-white/10 dark:bg-white/5">
                                 {PERIODS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
                             </select>
                         </label>
