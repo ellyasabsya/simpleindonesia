@@ -41,9 +41,12 @@ class EventReport
         $cur = $this->collect($ids, $titles, $from, $to);
 
         $prev = null;
+        $prevAtt = null;
         if ($this->days) {
             [$pf, $pt] = $this->range(1);
-            $prev = $this->collect($ids, $titles, $pf, $pt)['summary'];
+            $p = $this->collect($ids, $titles, $pf, $pt);
+            $prev = $p['summary'];
+            $prevAtt = $p['attendance'];
         }
 
         $sum = $cur['summary'];
@@ -64,6 +67,9 @@ class EventReport
                 'to' => $to?->copy()->setTimezone($this->tz)->format('Y-m-d'),
             ],
             'prev' => $prev,
+            'attendance' => $cur['attendance'],
+            'prevAttendance' => $prevAtt,
+            'finance' => $cur['finance'],
             'activity' => $this->activity($ids),
             'tabs' => $this->tabs($sum),
         ];
@@ -126,7 +132,6 @@ class EventReport
         foreach ($rows as $r) {
             $perSub[$r->event_id][$r->g] += (int) $r->q;
             if ($r->g === 'lunas') {
-                $perSub[$r->event_id]['revenue'] += (int) $r->rev;
                 $typeRev[$r->ticket_type_id] = ($typeRev[$r->ticket_type_id] ?? 0) + (int) $r->rev;
             }
         }
@@ -140,7 +145,6 @@ class EventReport
                 continue;
             }
             $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->q;
-            $days[$r->d]['rev'] = ($days[$r->d]['rev'] ?? 0) + (int) $r->rev;
         }
 
         // Pendaftaran formulir per sub-event, kategori, dan kelompok status.
@@ -150,9 +154,6 @@ class EventReport
             ->groupBy('event_id', 'participant_category_id', 'g')->get();
         foreach ($rows as $r) {
             $perSub[$r->event_id][$r->g] += (int) $r->n;
-            if ($r->g === 'lunas') {
-                $perSub[$r->event_id]['revenue'] += (int) $r->rev;
-            }
             if ($r->g !== 'batal') {
                 $name = $r->cid === null ? 'Tanpa kategori' : ($cats[$r->cid] ?? 'Tanpa kategori');
                 $catCount[$name] = ($catCount[$name] ?? 0) + (int) $r->n;
@@ -167,7 +168,6 @@ class EventReport
                 continue;
             }
             $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->n;
-            $days[$r->d]['rev'] = ($days[$r->d]['rev'] ?? 0) + (int) $r->rev;
         }
 
         // Pemegang tiket dan kehadiran.
@@ -184,6 +184,16 @@ class EventReport
             $hadirType[$h->tid] = ($hadirType[$h->tid] ?? 0) + (int) $h->c;
             $perSub[$h->eid]['tickets'] += (int) $h->n;
             $perSub[$h->eid]['hadir'] += (int) $h->c;
+        }
+
+        // Uang: semua angka pendapatan dibaca dari buku kas (tiket, transfer, voting).
+        EventLedger::sync($ids);
+        $fin = EventLedger::summary($ids, $from, $to);
+        foreach ($ids as $id) {
+            $perSub[$id]['revenue'] = (int) ($fin['perEvent'][$id] ?? 0);
+        }
+        foreach (EventLedger::daily($ids, $from, $to, $this->day('occurred_at')) as $k => $v) {
+            $days[$k]['rev'] = (int) $v;
         }
 
         $sum = $zero;
@@ -215,7 +225,54 @@ class EventReport
             'types' => $types,
             'cats' => collect($catCount)->map(fn ($n, $k) => ['name' => $k, 'n' => $n])->values()->all(),
             'series' => $this->series($days),
+            'attendance' => $this->attendance($ids, $between),
+            'finance' => $fin,
         ];
+    }
+
+    /**
+     * Kehadiran peserta: pemegang tiket non-umum, pendaftar formulir tanpa tim, dan tim.
+     * "Hadir" = pernah check-in. Pengunjung umum tidak masuk pembagi.
+     */
+    private function attendance(array $ids, \Closure $between): array
+    {
+        $total = 0;
+        $hadir = 0;
+
+        $t = $between(
+            DB::table('ticket_holders as h')
+                ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+                ->join('ticket_types as tt', 'tt.id', '=', 'h.ticket_type_id')
+                ->whereIn('h.event_id', $ids)->where('o.status', 'lunas')
+                ->whereRaw("coalesce(tt.audience, 'peserta') <> 'umum'"),
+            'coalesce(o.paid_at, o.created_at)'
+        )->selectRaw('count(*) as n, count(h.checked_in_at) as c')->first();
+        $total += (int) ($t->n ?? 0);
+        $hadir += (int) ($t->c ?? 0);
+
+        $ok = ['terdaftar', 'disetujui', 'lunas'];
+        $hasTeams = \Illuminate\Support\Facades\Schema::hasTable('registration_teams');
+
+        $q = DB::table('event_registrations as r')->whereIn('r.event_id', $ids)->whereIn('r.status', $ok);
+        if ($hasTeams) {
+            $q->whereNotExists(fn ($x) => $x->select(DB::raw(1))->from('registration_teams as t')->whereColumn('t.event_registration_id', 'r.id'));
+        }
+        $r = $between($q, 'r.created_at')->selectRaw('count(*) as n, count(r.checked_in_at) as c')->first();
+        $total += (int) ($r->n ?? 0);
+        $hadir += (int) ($r->c ?? 0);
+
+        if ($hasTeams) {
+            $tm = $between(
+                DB::table('registration_teams as t')
+                    ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->whereIn('r.event_id', $ids)->whereIn('r.status', $ok),
+                'r.created_at'
+            )->selectRaw('count(*) as n, count(t.checked_in_at) as c')->first();
+            $total += (int) ($tm->n ?? 0);
+            $hadir += (int) ($tm->c ?? 0);
+        }
+
+        return ['total' => $total, 'hadir' => $hadir, 'pct' => $total > 0 ? (int) round($hadir / $total * 100) : null];
     }
 
     private function series(array $days): array
@@ -247,13 +304,13 @@ class EventReport
 
         $orders = DB::table('ticket_orders')->whereIn('event_id', $ids)->where('status', 'lunas')
             ->orderByRaw('coalesce(paid_at, created_at) desc')->limit(8)
-            ->get(['buyer_name', 'quantity', 'total', 'paid_at', 'created_at']);
+            ->get(['buyer_name', 'quantity', 'subtotal', 'paid_at', 'created_at']);
         foreach ($orders as $o) {
             $items[] = [
                 'type' => 'pembayaran',
                 'title' => 'Pembayaran berhasil',
                 'detail' => $o->buyer_name.' · '.max(1, (int) $o->quantity).' tiket',
-                'amount' => (int) $o->total,
+                'amount' => (int) $o->subtotal,
                 'at' => Carbon::parse($o->paid_at ?: $o->created_at)->toIso8601String(),
             ];
         }
