@@ -27,9 +27,10 @@ class VotingPublicController extends Controller
     {
         $cats = DB::table('voting_categories')->where('event_id', $event->id)->whereNotNull('opens_at')->whereNotNull('closes_at')->get(['opens_at', 'closes_at']);
         if ($cats->isNotEmpty()) {
+            $evEnd = Carbon::instance($event->ends_at)->endOfDay();
             $cEnd = $this->normEnd(Carbon::parse($cats->max('closes_at')));
 
-            return [Carbon::parse($cats->min('opens_at')), $cEnd];
+            return [Carbon::parse($cats->min('opens_at')), $cEnd->gt($evEnd) ? $evEnd : $cEnd];
         }
 
         $start = $s->vote_start ? Carbon::parse($s->vote_start)->startOfDay() : null;
@@ -190,8 +191,10 @@ class VotingPublicController extends Controller
     private function capEnd(Event $event, Carbon $d): Carbon
     {
         $d = $this->normEnd($d);
-        // Aturan panitia berlaku penuh: tidak dipotong oleh tanggal selesai event.
-        return $d;
+        // Jadwal panitia berlaku, tetapi tidak boleh melewati akhir event.
+        $max = Carbon::instance($event->ends_at)->endOfDay();
+
+        return $max->lt($d) ? $max : $d;
     }
 
     private function assertWindow(Event $event, int $participantId): void

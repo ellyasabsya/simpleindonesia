@@ -278,6 +278,10 @@ class VotingSettingsController extends Controller
         if ($o && $c && $c->lte($o)) {
             throw ValidationException::withMessages(['closes_at' => 'Jam tutup harus setelah jam buka.']);
         }
+        $maxStr = \Illuminate\Support\Carbon::parse($event->ends_at)->format('Y-m-d').' 23:59:59';
+        if (($o && $o->format('Y-m-d H:i:s') > $maxStr) || ($c && $c->format('Y-m-d H:i:s') > $maxStr)) {
+            throw ValidationException::withMessages(['closes_at' => 'Jam buka dan tutup tidak boleh melewati akhir event ('.\Illuminate\Support\Carbon::parse($event->ends_at)->locale('id')->translatedFormat('j F Y').').']);
+        }
         DB::table('voting_categories')->where('id', $item)->update([
             'opens_at' => $o?->format('Y-m-d H:i:s'), 'closes_at' => $c?->format('Y-m-d H:i:s'), 'updated_at' => now(),
         ]);
