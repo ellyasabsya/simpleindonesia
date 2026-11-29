@@ -60,6 +60,16 @@ class Setting extends Model
         return $v !== '' ? $v : '6281277700335';
     }
 
+    /** Email bantuan untuk tombol bantuan. Kosong bila belum diatur. */
+    public static function supportEmail(): string
+    {
+        try {
+            return static::text('support_email');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
     public static function midtransOn(): bool
     {
         return static::flag('pay_midtrans', true);

@@ -25,6 +25,7 @@ type Pkg = {
     extra_sub_event_price: number | null;
     assessment_addon_price: number | null;
     certificate_addon_price: number | null;
+    custom_addons?: CustomAddon[] | null;
 };
 
 const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID');
@@ -44,12 +45,63 @@ const empty = {
     extra_sub_event_price: '' as string | number,
     assessment_addon_price: '' as string | number,
     certificate_addon_price: '' as string | number,
+    custom_addons: [] as CustomAddon[],
 };
 
 function priceParts(p: Pkg): { main: string; note: string } {
     if (p.payment_type === 'revenue_share') return { main: `${p.share_percent}%`, note: 'bagi hasil' };
     if (p.payment_type === 'upfront') return { main: rp(p.price ?? 0), note: 'bayar di muka' };
     return { main: 'Gratis', note: '' };
+}
+
+import { usePage as usePageAddon } from '@inertiajs/react';
+
+type CustomAddon = { key?: string; label: string; hint: string; price: string | number; unit: 'once' | 'per_event'; features: string[] };
+
+function CustomAddonsEditor({ value, onChange, error }: { value: CustomAddon[]; onChange: (v: CustomAddon[]) => void; error?: string }) {
+    const { catalog } = usePageAddon().props as unknown as { catalog?: { features?: Record<string, { label?: string; menu?: string | null }> } };
+    const options = Object.entries(catalog?.features ?? {}).filter(([, f]) => f.menu);
+    const set = (i: number, patch: Partial<CustomAddon>) => onChange(value.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+    const input = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800';
+    return (
+        <div className="space-y-3 rounded-2xl border border-dashed border-indigo-200 p-4 dark:border-indigo-400/30">
+            <div className="flex items-center justify-between gap-3">
+                <div>
+                    <p className="text-sm font-bold">Add-on tambahan</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Tambah add-on sendiri. Tanpa fitur = layanan berbayar yang dikonfirmasi admin.</p>
+                </div>
+                <button type="button" onClick={() => onChange([...value, { label: '', hint: '', price: '', unit: 'once', features: [] }])}
+                    className="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">+ Tambah add-on</button>
+            </div>
+            {value.map((a, i) => (
+                <div key={a.key ?? i} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-800">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <input className={input} placeholder="Nama add-on" value={a.label} onChange={(e) => set(i, { label: e.target.value })} />
+                        <input className={input} placeholder="Keterangan singkat" value={a.hint} onChange={(e) => set(i, { hint: e.target.value })} />
+                        <input className={input} type="number" min={0} step={1000} placeholder="Harga (Rp)" value={a.price} onChange={(e) => set(i, { price: e.target.value })} />
+                        <select className={input} value={a.unit} onChange={(e) => set(i, { unit: e.target.value as 'once' | 'per_event' })}>
+                            <option value="once">Sekali bayar</option>
+                            <option value="per_event">Per kegiatan</option>
+                        </select>
+                    </div>
+                    <details>
+                        <summary className="cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">Fitur yang dibuka ({a.features.length}) - opsional</summary>
+                        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                            {options.map(([k, f]) => (
+                                <label key={k} className="flex items-center gap-2 text-xs">
+                                    <input type="checkbox" checked={a.features.includes(k)}
+                                        onChange={(e) => set(i, { features: e.target.checked ? [...a.features, k] : a.features.filter((x) => x !== k) })} />
+                                    {f.label ?? k}
+                                </label>
+                            ))}
+                        </div>
+                    </details>
+                    <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="text-xs font-bold text-rose-600">Hapus add-on</button>
+                </div>
+            ))}
+            {error && <p className="text-xs text-rose-600">{error}</p>}
+        </div>
+    );
 }
 
 function AddonField({ title, hint, suffix, value, onChange, error }: {
@@ -129,6 +181,7 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
             extra_sub_event_price: p.extra_sub_event_price ?? '',
             assessment_addon_price: p.assessment_addon_price ?? '',
             certificate_addon_price: p.certificate_addon_price ?? '',
+            custom_addons: p.custom_addons ?? [],
         });
         form.clearErrors();
         setOpen(true);
@@ -332,7 +385,7 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
                             {data.payment_type === 'revenue_share' && (
                                 <p className="-mt-3 text-sm text-slate-600 dark:text-slate-300">
                                     Contoh: penjualan Rp1.000.000 → bagian SIMPLE <b className="text-indigo-700 dark:text-indigo-300">{rp(example.share)}</b>, penyelenggara menerima{' '}
-                                    <b className="text-indigo-700 dark:text-indigo-300">{rp(example.rest)}</b>. Biaya layanan dibayar pembeli terpisah.
+                                    <b className="text-indigo-700 dark:text-indigo-300">{rp(example.rest)}</b>. Biaya layanan dibayar pembeli terpisah, hanya untuk pembayaran online (Midtrans).
                                 </p>
                             )}
 
@@ -410,6 +463,9 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
                                         value={data.assessment_addon_price} onChange={(v) => setData('assessment_addon_price', v)} error={errors.assessment_addon_price} />
                                     <AddonField title="Sertifikat otomatis" hint="Add-on sekali bayar untuk penerbitan sertifikat otomatis."
                                         value={data.certificate_addon_price} onChange={(v) => setData('certificate_addon_price', v)} error={errors.certificate_addon_price} />
+                                    <div className="sm:col-span-3">
+                                        <CustomAddonsEditor value={data.custom_addons} onChange={(v) => setData('custom_addons', v)} error={(errors as unknown as Record<string, string>).custom_addons} />
+                                    </div>
                                 </div>
                             </div>
 

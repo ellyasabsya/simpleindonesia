@@ -1,10 +1,16 @@
 import { router, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Landmark, Loader2, PauseCircle, Save, Zap } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, Headphones, Landmark, Loader2, PauseCircle, Percent, Save, Zap } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/components/admin/admin-layout';
 
 type PaySettings = { pay_midtrans: boolean; pay_manual: boolean };
 type Bank = { bank_name: string; bank_account_number: string; bank_account_holder: string };
+
+const TABS = [
+    { k: 'bayar', l: 'Pembayaran', Icon: CreditCard },
+    { k: 'biaya', l: 'Biaya layanan', Icon: Percent },
+    { k: 'kontak', l: 'Kontak bantuan', Icon: Headphones },
+] as const;
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
     return (
@@ -54,20 +60,27 @@ function Field({ label, value, onChange, error, placeholder, inputMode }: {
     );
 }
 
-export default function AdminPengaturan({ settings, bank, fee_percent, admin_whatsapp }: { settings: PaySettings; bank: Bank; fee_percent: number; admin_whatsapp: string; votingNow?: boolean }) {
+export default function AdminPengaturan({ settings, bank, fee_percent, admin_whatsapp, support_email = '' }: { settings: PaySettings; bank: Bank; fee_percent: number; admin_whatsapp: string; support_email?: string; votingNow?: boolean }) {
     const { errors } = usePage().props as { errors?: Record<string, string> };
     const [pay, setPay] = useState<PaySettings>(settings);
     const [rek, setRek] = useState<Bank>(bank);
     const [fee, setFee] = useState(String(fee_percent));
     const [wa, setWa] = useState(admin_whatsapp);
+    const [email, setEmail] = useState(support_email);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
 
-    const dirty = JSON.stringify([pay, rek, fee, wa]) !== JSON.stringify([settings, bank, String(fee_percent), admin_whatsapp]);
+    const dirty = JSON.stringify([pay, rek, fee, wa, email]) !== JSON.stringify([settings, bank, String(fee_percent), admin_whatsapp, support_email]);
     const votingNow = pay.pay_midtrans || !pay.pay_manual;
+    const [tab, setTab] = useState<(typeof TABS)[number]['k']>('bayar');
+    const tabErr: Record<string, boolean> = {
+        bayar: !!(errors?.pay_midtrans || errors?.bank_name || errors?.bank_account_number || errors?.bank_account_holder),
+        biaya: !!errors?.service_fee_percent,
+        kontak: !!(errors?.admin_whatsapp || errors?.support_email),
+    };
 
     const save = () => {
-        router.patch('/admin/pengaturan', { ...pay, ...rek, service_fee_percent: fee, admin_whatsapp: wa }, {
+        router.patch('/admin/pengaturan', { ...pay, ...rek, service_fee_percent: fee, admin_whatsapp: wa, support_email: email }, {
             preserveScroll: true,
             onStart: () => {
                 setSaving(true);
@@ -118,7 +131,7 @@ export default function AdminPengaturan({ settings, bank, fee_percent, admin_wha
                                 <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> Simple Platform Management
                             </span>
                             <h2 className="mt-3 text-2xl font-extrabold">Pengaturan Platform</h2>
-                            <p className="mt-1 max-w-2xl text-sm text-white/80">Atur metode pembayaran, rekening tujuan transfer, biaya layanan, dan nomor WhatsApp admin.</p>
+                            <p className="mt-1 max-w-2xl text-sm text-white/80">Atur pembayaran, biaya layanan, dan kontak bantuan.</p>
                         </div>
                         <div className="flex items-center gap-3 text-sm">
                             {saving && (
@@ -143,7 +156,20 @@ export default function AdminPengaturan({ settings, bank, fee_percent, admin_wha
                     </div>
                 </div>
 
-                <div className={panel}>
+                <nav className="sticky top-2 z-10 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/10 dark:bg-slate-900/60" aria-label="Tab pengaturan">
+                    {TABS.map((t) => {
+                        const on = tab === t.k;
+                        return (
+                            <button key={t.k} type="button" onClick={() => setTab(t.k)} aria-current={on ? 'page' : undefined}
+                                className={`relative inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-bold transition ${on ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'}`}>
+                                <t.Icon className="h-4 w-4" /> {t.l}
+                                {tabErr[t.k] && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />}
+                            </button>
+                        );
+                    })}
+                </nav>
+
+                <div className={panel + (tab !== 'bayar' ? ' hidden' : '')}>
                     <div className={panelHead}>
                         <h3 className="text-base font-extrabold">Metode Pembayaran</h3>
                         <p className={sub}>Minimal satu metode harus aktif.</p>
@@ -226,26 +252,29 @@ export default function AdminPengaturan({ settings, bank, fee_percent, admin_wha
                     </div>
                 </div>
 
-                <div className={panel}>
+                <div className={panel + (tab !== 'biaya' ? ' hidden' : '')}>
                     <div className={panelHead}>
                         <h3 className="text-base font-extrabold">Biaya Layanan</h3>
                         <p className={sub}>Persentase yang ditambahkan ke harga tiket dan voting. Order lama tidak berubah saat angka ini diganti.</p>
                     </div>
-                    <div className="p-5">
-                        <div className="max-w-xs">
+                    <div className="grid gap-4 p-5 md:grid-cols-2">
+                        <div>
                             <Field label="Biaya layanan (%)" placeholder="10" value={fee} onChange={setFee} error={errors?.service_fee_percent} />
                         </div>
                     </div>
                 </div>
 
-                <div className={panel}>
+                <div className={panel + (tab !== 'kontak' ? ' hidden' : '')}>
                     <div className={panelHead}>
-                        <h3 className="text-base font-extrabold">Kontak WhatsApp Admin</h3>
-                        <p className={sub}>Nomor yang dituju tombol chat &quot;Hubungi Admin&quot; di semua halaman. Boleh ditulis 0812... atau 62812...</p>
+                        <h3 className="text-base font-extrabold">Kontak Bantuan</h3>
+                        <p className={sub}>Dipakai tombol bantuan di semua halaman. WhatsApp boleh ditulis 0812... atau 62812...</p>
                     </div>
-                    <div className="p-5">
-                        <div className="max-w-xs">
+                    <div className="grid gap-4 p-5 md:grid-cols-2">
+                        <div>
                             <Field label="Nomor WhatsApp" placeholder="081234567890" inputMode="numeric" value={wa} onChange={setWa} error={errors?.admin_whatsapp} />
+                        </div>
+                        <div>
+                            <Field label="Email bantuan" placeholder="bantuan@simpleindonesia.com" value={email} onChange={setEmail} error={errors?.support_email} />
                         </div>
                     </div>
                 </div>

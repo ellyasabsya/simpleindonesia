@@ -6,7 +6,7 @@ import { CARD, FIELD, GROUP, MUTED, PRESS } from '../kit/soft';
 
 type Step = { label: string; done: boolean; href: string };
 type Prog = { steps: Step[]; done: number; total: number; next: { label: string; href: string } | null };
-type Sum = { total: number; lunas: number; menunggu: number; batal: number; revenue: number; tickets: number; hadir: number };
+type Sum = { total: number; lunas: number; menunggu: number; batal: number; revenue: number; tickets: number; hadir: number; visitors?: number; v_hadir?: number; pending_amt?: number };
 type SubStat = Sum & { id: number; title: string; method: string | null; quota: number };
 type Recent = { at: string | null; name: string; sub: string; kind: 'tiket' | 'formulir'; status: 'lunas' | 'menunggu' | 'batal'; note: string };
 type Stats = { isParent: boolean; sum: Sum; subs: SubStat[]; trend: { date: string; n: number; rev: number }[]; recent: Recent[] };
@@ -60,14 +60,17 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
     const maxN = Math.max(1, ...trend.map((t) => t.n));
     const recent = stats ? (allRecent ? stats.recent : stats.recent.slice(0, 4)) : [];
 
-    const cards = s
-        ? [
-              { label: 'Peserta', value: String(s.total), sub: s.lunas + ' lunas · ' + s.menunggu + ' menunggu', Icon: Users, bar: null as number | null },
-              { label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, bar: null },
-              { label: 'Kehadiran', value: s.tickets > 0 ? s.hadir + '/' + s.tickets : '-', sub: s.tickets > 0 ? hadirPct + '% check-in' : 'belum ada tiket', Icon: ScanLine, bar: s.tickets > 0 ? hadirPct : null },
-              { label: 'Menunggu bayar', value: String(s.menunggu), sub: s.batal > 0 ? s.batal + ' batal' : 'tidak ada batal', Icon: Clock, bar: null },
-          ]
-        : [];
+    const vis = s?.visitors ?? 0;
+    const vHadir = s?.v_hadir ?? 0;
+    const pend = s?.pending_amt ?? 0;
+    const cards: { label: string; value: string; sub: string; Icon: typeof Users; bar: number | null }[] = [];
+    if (s) {
+        cards.push({ label: 'Peserta', value: String(s.total), sub: s.lunas + ' lunas · ' + s.menunggu + ' menunggu', Icon: Users, bar: null });
+        cards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, bar: null });
+        if (vis > 0) cards.push({ label: 'Pengunjung', value: String(vis), sub: vHadir + ' sudah check-in', Icon: Users, bar: Math.round((vHadir / vis) * 100) });
+        if (s.tickets > 0) cards.push({ label: 'Kehadiran peserta', value: s.hadir + '/' + s.tickets, sub: hadirPct + '% check-in', Icon: ScanLine, bar: hadirPct });
+        if (s.menunggu > 0 || pend > 0) cards.push({ label: 'Menunggu bayar', value: pend > 0 ? rp(pend) : String(s.menunggu), sub: s.menunggu + ' peserta menunggu' + (s.batal > 0 ? ' · ' + s.batal + ' batal' : ''), Icon: Clock, bar: null });
+    }
 
     return (
         <div className="space-y-3 pb-24">

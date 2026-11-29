@@ -24,6 +24,7 @@ class SettingController extends Controller
             'voting_open' => Setting::votingOpen(),
             'fee_percent' => Setting::serviceFeePercent(),
             'admin_whatsapp' => Setting::adminWhatsapp(),
+            'support_email' => Setting::supportEmail(),
         ]);
     }
 
@@ -38,9 +39,11 @@ class SettingController extends Controller
             'bank_account_number' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:40', 'regex:/^[0-9\s\-]+$/'],
             'bank_account_holder' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:150'],
             'service_fee_percent' => ['required', 'numeric', 'min:0', 'max:50'],
+            'support_email' => ['nullable', 'email:rfc', 'max:150'],
             'admin_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-]+$/'],
         ], [
             'admin_whatsapp.regex' => 'Nomor WhatsApp hanya boleh berisi angka.',
+            'support_email.email' => 'Format email tidak valid. Contoh: bantuan@simpleindonesia.com.',
             'bank_name.required' => 'Nama bank wajib diisi.',
             'bank_account_number.required' => 'Nomor rekening wajib diisi.',
             'bank_account_number.regex' => 'Nomor rekening hanya boleh berisi angka.',
@@ -72,6 +75,10 @@ class SettingController extends Controller
                 ]);
             }
             Setting::putText('admin_whatsapp', $wa);
+        }
+
+        if ($request->has('support_email')) {
+            Setting::putText('support_email', $data['support_email'] ?? '');
         }
 
         return back()->with('success', 'Pengaturan berhasil disimpan.');

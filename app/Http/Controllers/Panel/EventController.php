@@ -69,6 +69,7 @@ class EventController extends Controller
                 'extra_sub_event_price' => $p->extra_sub_event_price,
                 'assessment_addon_price' => $p->assessment_addon_price,
                 'certificate_addon_price' => $p->certificate_addon_price,
+                'custom_addons' => $p->custom_addons ?? [],
                 'has_certificate' => in_array('sertifikat', $p->features ?? [], true),
                 'has_judging' => in_array('penilaian_juri', $p->features ?? [], true),
                 'max_participant_categories' => $p->max_participant_categories,
@@ -86,6 +87,7 @@ class EventController extends Controller
                 \App\Models\Setting::midtransOn() ? 'midtrans' : null,
                 \App\Models\Setting::manualOn() ? 'transfer_manual' : null,
             ])),
+            'fee_percent' => \App\Models\Setting::serviceFeePercent(),
             'platform_bank' => \App\Models\Setting::manualOn() ? [
                 'bank_name' => \App\Models\Setting::bank()['bank_name'],
                 'bank_account_number' => \App\Models\Setting::bank()['bank_account_number'],
@@ -120,6 +122,8 @@ class EventController extends Controller
             'assessment_addon' => ['nullable', 'boolean'],
             'judge_addon' => ['nullable', 'boolean'],
             'certificate_addon' => ['nullable', 'boolean'],
+            'custom_addons' => ['nullable', 'array'],
+            'custom_addons.*' => ['string', 'max:60'],
             'subs' => ['nullable', 'array', 'max:50'],
             'agree_terms' => ['accepted'],
         ];
@@ -292,11 +296,20 @@ class EventController extends Controller
         $cert = ! empty($data['certificate_addon'])
             && $package->certificate_addon_price !== null
             && ! in_array('sertifikat', $package->features ?? [], true);
+        $customChosen = collect((array) ($package->custom_addons ?? []))
+            ->filter(fn ($a) => in_array($a['key'] ?? null, (array) ($data['custom_addons'] ?? []), true))
+            ->values()
+            ->all();
+        $customCost = 0;
+        foreach ($customChosen as $a) {
+            $customCost += (int) $a['price'] * (($a['unit'] ?? 'once') === 'per_event' ? max(1, $n) : 1);
+        }
         $upfront = ($package->payment_type === 'upfront' ? (int) $package->price : 0)
             + $subCost
             + ($addon ? (int) $package->assessment_addon_price : 0)
             + ($judge ? (int) $package->judge_addon_price : 0)
-            + ($cert ? (int) $package->certificate_addon_price : 0);
+            + ($cert ? (int) $package->certificate_addon_price : 0)
+            + $customCost;
 
         $activeMethods = array_values(array_filter([
             \App\Models\Setting::midtransOn() ? 'midtrans' : null,
@@ -396,7 +409,7 @@ class EventController extends Controller
                         && substr((string) $t['valid_date'], 0, 10) <= substr((string) $d['ends_at'], 0, 10))
                         ? json_encode([substr((string) $t['valid_date'], 0, 10)])
                         : null,
-                    'max_per_order' => (($t['audience'] ?? 'peserta') === 'umum') ? max(1, min(10, (int) ($t['max_per_order'] ?? 5))) : 1,
+                    'max_per_order' => (($t['audience'] ?? 'peserta') === 'umum') ? max(1, min(10, (int) ($t['max_per_order'] ?? 10))) : 1,
                     'participant_category_id' => ! empty($t['category'])
                         ? (\Illuminate\Support\Facades\DB::table('event_participant_categories')->where('event_id', $eventId)->where('name', trim((string) $t['category']))->value('id') ?: null)
                         : null,
@@ -407,7 +420,7 @@ class EventController extends Controller
             \Illuminate\Support\Facades\DB::table('events')->where('id', $eventId)->update(['ticket_sales_open' => true]);
         };
 
-        $mainEvent = \Illuminate\Support\Facades\DB::transaction(function () use ($institution, $package, $data, $subs, $subPosters, $subJuknis, $n, $series, $addon, $judge, $cert, $upfront, $payMethod, $payProof, $posterPath, $juknisPath, $detail, $saveCategories, $saveTickets) {
+        $mainEvent = \Illuminate\Support\Facades\DB::transaction(function () use ($institution, $package, $data, $subs, $subPosters, $subJuknis, $n, $series, $addon, $judge, $cert, $customChosen, $upfront, $payMethod, $payProof, $posterPath, $juknisPath, $detail, $saveCategories, $saveTickets) {
             $main = Event::create([
                 'institution_id' => $institution->id,
                 'package_id' => $package->id,
@@ -423,7 +436,7 @@ class EventController extends Controller
                 'status' => Event::PENDING,
                 'payment_status' => $payMethod === 'transfer_manual' ? 'menunggu_verifikasi' : ($payMethod === 'midtrans' ? 'menunggu_pembayaran' : null),
                 'package_snapshot' => $package->snapshot() + [
-                    'options' => ['sub_events' => $n, 'total_events' => max(1, $n), 'assessment_addon' => $addon, 'judge_addon' => $judge, 'certificate_addon' => $cert],
+                    'options' => ['sub_events' => $n, 'total_events' => max(1, $n), 'assessment_addon' => $addon, 'judge_addon' => $judge, 'certificate_addon' => $cert, 'custom_addons' => $customChosen],
                     'estimated_upfront' => $upfront,
                     'payment_method' => $payMethod,
                     'payment_proof' => $payProof,

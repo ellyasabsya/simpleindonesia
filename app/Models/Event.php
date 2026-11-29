@@ -126,12 +126,40 @@ class Event extends Model
     /** Matikan saklar penjualan tiket bila jendela pendaftaran sudah tutup. true = saklar baru saja dimatikan. */
     public function closeTicketSalesIfExpired(): bool
     {
-        if (! $this->ticket_sales_open || $this->registrationState() !== 'ditutup') {
+        if (! $this->ticket_sales_open || $this->ticketSalesState() !== 'ditutup') {
             return false;
         }
         \Illuminate\Support\Facades\DB::table('events')->where('id', $this->id)->update(['ticket_sales_open' => 0]);
 
         return true;
+    }
+
+    /** Status penjualan tiket pengunjung. Event transfer memakai jadwal jual sendiri (ticket_sale_start/end), bukan jadwal pendaftaran dari pengajuan event. Kosong = tanpa batas. */
+    public function ticketSalesState(): string
+    {
+        if ($this->registration_method !== 'transfer_manual') {
+            return $this->registrationState();
+        }
+        $tz = config('app.agenda_timezone', 'Asia/Jakarta');
+        $now = now($tz);
+        $start = $this->ticket_sale_start ? \Illuminate\Support\Carbon::parse((string) $this->ticket_sale_start, $tz)->startOfDay() : null;
+        $end = $this->ticket_sale_end ? \Illuminate\Support\Carbon::parse((string) $this->ticket_sale_end, $tz)->endOfDay() : null;
+        $win = $start && $now->lt($start) ? 'belum' : ($end && $now->gt($end) ? 'tutup' : 'buka');
+
+        $types = $this->ticketTypes;
+        if ($types->isEmpty()) {
+            return match ($win) {
+                'belum' => 'belum_dibuka',
+                'tutup' => 'ditutup',
+                default => 'buka',
+            };
+        }
+        $states = $types->map(fn ($t) => ($t->custom_sale && $t->valid_from && $t->valid_until) ? $this->ticketTypeState($t) : $win);
+        if ($states->contains('buka')) {
+            return 'buka';
+        }
+
+        return $states->contains('belum') ? 'belum_dibuka' : 'ditutup';
     }
 
     /** belum_dibuka | buka | ditutup. Jadwal jual panitia (custom_sale) per jenis tiket mengalahkan jendela event. */

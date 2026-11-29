@@ -8,18 +8,19 @@ type Props = {
     isTeam?: boolean;
     className?: string;
     children?: ReactNode;
+    footer?: ReactNode;
 };
 
-export default function RegistrationInfoCard({ fee, isTeam = false, className = '', children }: Props) {
+export default function RegistrationInfoCard({ fee, isTeam = false, className = '', children, footer }: Props) {
     const paid = !!fee && fee > 0;
     const Icon = paid ? Receipt : ClipboardList;
 
     return (
-        <div className={`${className} flex items-start gap-5 p-6`}>
+        <div className={`${className} flex flex-wrap items-start gap-5 p-6`}>
             <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/30">
                 <Icon className="size-6" strokeWidth={2} />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold">
                     {paid ? 'Pendaftaran lewat formulir dan bukti transfer' : 'Pendaftaran lewat formulir'}
                 </h2>
@@ -30,6 +31,7 @@ export default function RegistrationInfoCard({ fee, isTeam = false, className = 
                 </p>
                 {children}
             </div>
+            {footer && <div className="w-full basis-full space-y-5">{footer}</div>}
         </div>
     );
 }

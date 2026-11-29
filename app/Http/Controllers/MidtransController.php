@@ -140,6 +140,27 @@ class MidtransController extends Controller
         ];
     }
 
+    /** Total yang harus dibayar untuk satu order Midtrans paket: harga paket + biaya layanan yang dikunci saat order dibuat. */
+    private function packageTotal(\App\Models\Event $e, ?string $orderId): int
+    {
+        $snap = (array) ($e->package_snapshot ?? []);
+
+        return (int) ($snap['estimated_upfront'] ?? 0) + (int) ($snap['service_fees'][(string) $orderId] ?? 0);
+    }
+
+    /** Saat lunas: catat biaya layanan yang benar-benar dibayar (kosong untuk order lama tanpa biaya). */
+    private function paidSnapshot(\App\Models\Event $e, ?string $orderId): array
+    {
+        $snap = (array) ($e->package_snapshot ?? []);
+        $fee = (int) ($snap['service_fees'][(string) $orderId] ?? 0);
+        if ($fee <= 0) {
+            return [];
+        }
+        $snap['service_fee'] = $fee;
+
+        return ['package_snapshot' => json_encode($snap, JSON_UNESCAPED_UNICODE)];
+    }
+
     private function eventNotification(int $id, array $p, MidtransService $midtrans)
     {
         $e = \App\Models\Event::whereNull('parent_id')->find($id);
@@ -148,12 +169,12 @@ class MidtransController extends Controller
 
             return response('ok');
         }
-        if ((int) round((float) ($p['gross_amount'] ?? 0)) !== (int) ($e->package_snapshot['estimated_upfront'] ?? 0)) {
+        if ((int) round((float) ($p['gross_amount'] ?? 0)) !== $this->packageTotal($e, (string) ($p['order_id'] ?? ''))) {
             return response('amount mismatch', 400);
         }
         if ($midtrans->isPaid($p)) {
             $n = DB::table('events')->where('id', $e->id)->where('payment_status', 'menunggu_pembayaran')
-                ->update(['payment_status' => 'lunas', 'updated_at' => now()] + $this->mdr($p ?? []));
+                ->update(['payment_status' => 'lunas', 'updated_at' => now()] + $this->mdr($p ?? []) + $this->paidSnapshot($e, (string) ($p['order_id'] ?? $e->midtrans_order_id)));
             if ($n > 0) {
                 $this->publishPaidEvent($e);
             }
@@ -229,8 +250,10 @@ class MidtransController extends Controller
         $inst = $request->attributes->get('institution');
         abort_unless($inst, 403);
         $e = \App\Models\Event::whereNull('parent_id')->where('institution_id', $inst->id)->where('payment_status', 'menunggu_pembayaran')->findOrFail($id);
-        $amount = (int) (($e->package_snapshot['estimated_upfront'] ?? 0));
-        abort_unless($amount > 0, 422);
+        $price = (int) (($e->package_snapshot['estimated_upfront'] ?? 0));
+        abort_unless($price > 0, 422);
+        $fee = (int) round($price * \App\Models\Setting::serviceFeePercent() / 100); // semua pembayaran lewat Midtrans kena biaya layanan
+        $amount = $price + $fee;
 
         $orderId = 'PKT-'.$e->id.'-'.time();
         try {
@@ -238,17 +261,19 @@ class MidtransController extends Controller
                 'first_name' => $e->institution?->name ?? 'Lembaga',
             ], [[
                 'id' => 'PKT-'.$e->id,
-                'price' => $amount,
+                'price' => $price,
                 'quantity' => 1,
                 'name' => 'Paket event: '.\Illuminate\Support\Str::limit($e->title, 60, ''),
-            ]]);
+            ], ...($fee > 0 ? [['id' => 'FEE-'.$e->id, 'price' => $fee, 'quantity' => 1, 'name' => 'Biaya layanan']] : [])]);
         } catch (\Throwable $ex) {
             report($ex);
 
             return response()->json(['message' => 'Gagal membuat pembayaran. Coba lagi.'], 502);
         }
 
-        DB::table('events')->where('id', $e->id)->update(['midtrans_order_id' => $orderId, 'updated_at' => now()]);
+        $snap = (array) ($e->package_snapshot ?? []);
+        $snap['service_fees'][$orderId] = $fee;
+        DB::table('events')->where('id', $e->id)->update(['midtrans_order_id' => $orderId, 'package_snapshot' => json_encode($snap, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
 
         return response()->json(['token' => $token, 'client_key' => config('midtrans.client_key'), 'sandbox' => ! config('midtrans.is_production')]);
     }
@@ -261,10 +286,10 @@ class MidtransController extends Controller
 
         try {
             $p = $midtrans->status($e->midtrans_order_id);
-            $amount = (int) (($e->package_snapshot['estimated_upfront'] ?? 0));
+            $amount = $this->packageTotal($e, (string) $e->midtrans_order_id);
             if ((int) round((float) ($p['gross_amount'] ?? 0)) === $amount && $midtrans->isPaid($p)) {
                 $n = DB::table('events')->where('id', $e->id)->where('payment_status', 'menunggu_pembayaran')
-                    ->update(['payment_status' => 'lunas', 'updated_at' => now()] + $this->mdr($p ?? []));
+                    ->update(['payment_status' => 'lunas', 'updated_at' => now()] + $this->mdr($p ?? []) + $this->paidSnapshot($e, (string) ($p['order_id'] ?? $e->midtrans_order_id)));
                 if ($n > 0) {
                     $this->publishPaidEvent($e);
                 }

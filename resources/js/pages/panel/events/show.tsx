@@ -22,7 +22,7 @@ type Ev = {
 type Nav = { title: string; items: { key: string; label: string; href: string }[] };
 type Step = { label: string; done: boolean; href: string };
 type Prog = { steps: Step[]; done: number; total: number; next: { label: string; href: string } | null };
-type Sum = { total: number; lunas: number; menunggu: number; batal: number; revenue: number; tickets: number; hadir: number };
+type Sum = { total: number; lunas: number; menunggu: number; batal: number; revenue: number; tickets: number; hadir: number; visitors?: number; v_hadir?: number; pending_amt?: number };
 type SubStat = Sum & { id: number; title: string; method: string | null; quota: number };
 type Recent = { at: string | null; name: string; sub: string; kind: 'tiket' | 'formulir'; status: 'lunas' | 'menunggu' | 'batal'; note: string };
 type Stats = { isParent: boolean; sum: Sum; subs: SubStat[]; trend: { date: string; n: number; rev: number }[]; recent: Recent[] };
@@ -140,14 +140,25 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
     const hadirPct = s && s.tickets > 0 ? Math.round((s.hadir / s.tickets) * 100) : 0;
     const trend = stats?.trend ?? [];
     const maxN = Math.max(1, ...trend.map((t) => t.n));
-    const statCards = s
-        ? [
-              { label: 'Total peserta', value: String(s.total), sub: `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' },
-              { label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' },
-              { label: 'Kehadiran', value: s.tickets > 0 ? `${s.hadir}/${s.tickets}` : '-', sub: s.tickets > 0 ? `${hadirPct}% tiket sudah check-in` : 'belum ada tiket terjual', Icon: ScanLine, tone: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300', bar: s.tickets > 0 ? hadirPct : null },
-              { label: 'Menunggu bayar', value: String(s.menunggu), sub: s.batal > 0 ? `${s.batal} batal / kedaluwarsa` : 'tidak ada yang batal', Icon: Clock, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-          ]
-        : [];
+    type StatCard = { label: string; value: string; sub: string; Icon: typeof Users; tone: string; spark?: number[]; sparkTone?: string; bar?: number | null };
+    const vis = s?.visitors ?? 0;
+    const vHadir = s?.v_hadir ?? 0;
+    const pend = s?.pending_amt ?? 0;
+    // Kartu menyesuaikan isi event: peserta dan pendapatan selalu ada, sisanya hanya bila relevan.
+    const statCards: StatCard[] = [];
+    if (s) {
+        statCards.push({ label: 'Total peserta', value: String(s.total), sub: `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' });
+        statCards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' });
+        if (vis > 0) {
+            statCards.push({ label: 'Pengunjung', value: String(vis), sub: `${vHadir} sudah check-in · tiket pengunjung lunas`, Icon: Users, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', bar: Math.round((vHadir / vis) * 100) });
+        }
+        if (s.tickets > 0) {
+            statCards.push({ label: 'Kehadiran peserta', value: `${s.hadir}/${s.tickets}`, sub: `${hadirPct}% peserta sudah check-in`, Icon: ScanLine, tone: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300', bar: hadirPct });
+        }
+        if (s.menunggu > 0 || pend > 0) {
+            statCards.push({ label: 'Menunggu bayar', value: pend > 0 ? rp(pend) : String(s.menunggu), sub: `${s.menunggu} peserta menunggu${s.batal > 0 ? ` · ${s.batal} batal / kedaluwarsa` : ''}`, Icon: Clock, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' });
+        }
+    }
 
     return (
         <PanelLayout title="Dashboard Event">
@@ -251,7 +262,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
 
             {stats && (
                 <>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <section className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))' }}>
                         {statCards.map((c) => (
                             <div key={c.label} className={`${card} !p-5 transition hover:-translate-y-0.5 hover:shadow-lg`}>
                                 <div className="flex items-start justify-between gap-3">

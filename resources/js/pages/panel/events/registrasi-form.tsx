@@ -1,6 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
-import { Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import RegistrasiFormMobile from '@/components/mobile/pages/registrasi-form-mobile';
@@ -16,7 +16,7 @@ type Row = {
 };
 type Props = {
     eventId: number; fields: Field[]; message: string; quota: number | null; used: number; fee: number; isTeam: boolean;
-    rows: Row[]; link: string; published: boolean;
+    rows: Row[]; link: string; published: boolean; formChoice?: string | null;
 };
 
 const TYPES: { value: FieldType; label: string }[] = [
@@ -49,7 +49,7 @@ const pgNum = (on: boolean) => `inline-flex h-8 min-w-8 items-center justify-cen
 const PER_PAGE_OPTIONS = [10, 15, 25, 50];
 const iconBtn = 'rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10';
 
-export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTeam, rows, published }: Props) {
+export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTeam, rows, published, formChoice }: Props) {
     const [tab, setTab] = useState<'data' | 'form'>('data');
     const [items, setItems] = useState<Item[]>(() => toItems(fields));
     const [errors, setErrors] = useState<string[]>([]);
@@ -102,6 +102,31 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     };
 
 
+    // Pertama kali menyetujui peserta: tanya apakah panitia mau menambah data lewat Susun form.
+    const [ask, setAsk] = useState<Row | null>(null);
+    const [choosing, setChoosing] = useState(false);
+    const needsChoice = !formChoice && !fields.some((f) => !f.archived);
+    const reviewGuard: typeof review = (r, status) => {
+        if (status === 'terdaftar' && needsChoice) {
+            setAsk(r);
+            return;
+        }
+        review(r, status);
+    };
+    const pickFormChoice = (choice: 'none' | 'custom') => {
+        const target = ask;
+        setChoosing(true);
+        router.post(`/panel/event/${eventId}/registrasi/form/pilihan`, { choice }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setAsk(null);
+                if (choice === 'custom') setTab('form');
+                else if (target) review(target, 'terdaftar');
+            },
+            onFinish: () => setChoosing(false),
+        });
+    };
+
     const count = (s: string) => rows.filter((r) => r.status === s).length;
     const tix = rows.filter((r) => r.source === 'tiket').length;
     const incTransfer = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').reduce((a, r) => a + r.amount, 0);
@@ -146,6 +171,33 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
     return (
         <PanelLayout title="Registrasi">
+            {ask && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pilihan-form-judul" onClick={() => !choosing && setAsk(null)}>
+                    <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-7 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-start gap-4">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"><ClipboardList className="h-6 w-6" /></span>
+                            <div className="min-w-0">
+                                <h2 id="pilihan-form-judul" className="text-xl font-extrabold">Tambah data peserta lewat formulir?</h2>
+                                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">Sebelum menyetujui peserta pertama, tentukan apakah Anda butuh data tambahan seperti asal sekolah, ukuran kaos, atau berkas. Pertanyaan ini hanya muncul sekali.</p>
+                            </div>
+                        </div>
+                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                            <button type="button" disabled={choosing} onClick={() => pickFormChoice('none')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-60 dark:border-white/10 dark:hover:bg-emerald-500/10">
+                                <span className="flex items-center gap-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300"><Check className="h-5 w-5" />Tidak perlu</span>
+                                <span className="mt-1.5 block text-sm text-slate-600 dark:text-slate-300">Cukup data bawaan: nama, email, WhatsApp, dan bukti transfer. Persetujuan langsung dilanjutkan.</span>
+                            </button>
+                            <button type="button" disabled={choosing} onClick={() => pickFormChoice('custom')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50 disabled:opacity-60 dark:border-white/10 dark:hover:bg-indigo-500/10">
+                                <span className="flex items-center gap-2 text-base font-extrabold text-indigo-700 dark:text-indigo-300"><Plus className="h-5 w-5" />Ya, susun form</span>
+                                <span className="mt-1.5 block text-sm text-slate-600 dark:text-slate-300">Anda diarahkan ke tab Susun form. Jawaban peserta tampil di tabel dan ikut Ekspor CSV.</span>
+                            </button>
+                        </div>
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-slate-500">Bisa diubah kapan saja lewat tab Susun form.</p>
+                            <button type="button" disabled={choosing} onClick={() => setAsk(null)} className="rounded-xl px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10">Batal</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {phone && (
                 <RegistrasiFormMobile
                     eventId={eventId} fee={fee} isTeam={isTeam} published={published} quota={quota} used={used + (isTeam ? 0 : tix)}
@@ -153,7 +205,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                     hasAfter={fields.some((f) => !f.archived && f.stage === 'after')}
                     tab={tab} setTab={setTab} q={q} setQ={setQ} st={st} setSt={setSt} statusMap={STATUS}
                     list={list} view={view} pg={pg} pages={pages} setPage={setPage}
-                    shown={shown} answer={show} review={review}
+                    shown={shown} answer={show} review={reviewGuard}
                     onDelete={(r) => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}
                     items={items} types={TYPES} patch={patch} move={move} add={add} remove={remove}
                     save={save} saving={saving} saved={saved} errors={errors}
@@ -242,7 +294,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                                         <td className={`${td} whitespace-nowrap`}>{r.at}</td>
                                                         {shown.map((f) => <td key={f.key} className={td}>{show(r, f.key)}</td>)}
                                                         <td className={`${td} whitespace-nowrap`}>
-                                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
+                                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => reviewGuard(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
                                                             {r.source !== 'tiket' && r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
                                                             {r.source !== 'tiket' && <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>}
                                                         </td>

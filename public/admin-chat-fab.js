@@ -26,6 +26,9 @@
     var tag = document.currentScript || document.querySelector('script[src*="admin-chat-fab"]');
     var wa = tag && tag.getAttribute('data-wa');
     if (wa && /^[0-9]{9,15}$/.test(wa)) CONFIG.whatsapp = wa;
+    // Email dari Pengaturan admin (data-email). Kosong = tombol email disembunyikan.
+    var em = tag && tag.getAttribute('data-email');
+    CONFIG.email = em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? em : '';
   } catch (e) { /* pakai cadangan */ }
 
   var css = [
@@ -102,7 +105,7 @@
       '<p class="afab__title">Butuh bantuan?</p>' +
       '<p class="afab__text">Tanya soal event, pembayaran, atau akun Anda langsung ke admin.</p>' +
       '<a class="afab__link afab__link--wa" href="' + waHref + '" target="_blank" rel="noopener noreferrer">' + ICON_WA + 'Chat via WhatsApp</a>' +
-      '<a class="afab__link afab__link--mail" href="' + mailHref + '">' + ICON_MAIL + 'Kirim email</a>' +
+      (CONFIG.email ? '<a class="afab__link afab__link--mail" href="' + mailHref + '">' + ICON_MAIL + 'Kirim email</a>' : '') +
       '</div>';
     document.body.appendChild(root);
 

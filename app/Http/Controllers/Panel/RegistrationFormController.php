@@ -91,7 +91,24 @@ class RegistrationFormController extends Controller
         DB::table('events')->where('id', $event->id)->update([
             'registration_fields' => json_encode($out, JSON_UNESCAPED_UNICODE),
             'registration_message' => $d['message'] ?? null,
+            // Panitia yang sudah menyusun kolom form dianggap sudah memutuskan: modal tidak muncul lagi.
+            'registration_form_choice' => collect($out)->contains(fn ($f) => empty($f['archived'])) ? 'custom' : $event->registration_form_choice,
         ]);
+
+        return back();
+    }
+
+    /** Keputusan sekali di awal: pakai form tambahan (custom) atau tidak (none). */
+    public function choose(Request $request, Event $event): RedirectResponse
+    {
+        $this->own($request, $event);
+
+        $d = $request->validate(['choice' => ['required', Rule::in(['none', 'custom'])]]);
+        // Event yang sudah punya kolom form tidak boleh diturunkan ke "none".
+        if ($d['choice'] === 'none' && collect(\App\Support\FormFields::all($event))->contains(fn ($f) => empty($f['archived']))) {
+            $d['choice'] = 'custom';
+        }
+        DB::table('events')->where('id', $event->id)->update(['registration_form_choice' => $d['choice']]);
 
         return back();
     }

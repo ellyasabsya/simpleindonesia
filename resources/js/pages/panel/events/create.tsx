@@ -22,6 +22,7 @@ type Pkg = {
     assessment_addon_price: number | null;
     judge_addon_price: number | null;
     certificate_addon_price: number | null;
+    custom_addons?: { key: string; label: string; hint: string; price: number; unit: 'once' | 'per_event' }[];
     has_certificate: boolean;
     has_judging: boolean;
     features: string[];
@@ -62,19 +63,22 @@ const initialSubs = (p: Pkg | null | undefined) => (p && isSeriesPkg(p) ? blanks
 const canAddon = (p: Pkg) => p.assessment_addon_price !== null && !p.has_judging;
 const canJudge = (_p: Pkg) => false; // juri digabung ke add-on penilaian juri
 const canCert = (p: Pkg) => p.certificate_addon_price !== null && !p.has_certificate;
-const hasOptions = (p: Pkg) => p.extra_sub_event_price !== null || canAddon(p) || canJudge(p) || canCert(p);
+const hasOptions = (p: Pkg) => p.extra_sub_event_price !== null || canAddon(p) || canJudge(p) || canCert(p) || (p.custom_addons ?? []).length > 0;
 const maxCats = (p?: Pkg) => p?.max_participant_categories ?? 100;
 
 const freeEvents = (p: Pkg) => p.included_sub_events + (isSeriesPkg(p) ? 0 : 1);
 
-function cost(p: Pkg, subCount: number, addon: boolean, judge: boolean, cert = false) {
+function cost(p: Pkg, subCount: number, addon: boolean, judge: boolean, cert = false, custom: string[] = []) {
     const base = p.payment_type === 'upfront' ? (p.price ?? 0) : 0;
     const extra = subCount === 0 ? 0 : Math.max(0, subCount - freeEvents(p));
     const sub = p.extra_sub_event_price ? extra * p.extra_sub_event_price : 0;
     const ad = addon && canAddon(p) ? (p.assessment_addon_price ?? 0) : 0;
     const aj = judge && canJudge(p) ? (p.judge_addon_price ?? 0) : 0;
     const ac = cert && canCert(p) ? (p.certificate_addon_price ?? 0) : 0;
-    return { base, extra, sub, ad, aj, ac, total: base + sub + ad + aj + ac };
+    const cu = (p.custom_addons ?? [])
+        .filter((a) => custom.includes(a.key))
+        .reduce((s, a) => s + a.price * (a.unit === 'per_event' ? Math.max(1, subCount) : 1), 0);
+    return { base, extra, sub, ad, aj, ac, cu, total: base + sub + ad + aj + ac + cu };
 }
 
 /* ---------- validasi di browser (server tetap memeriksa ulang) ---------- */
@@ -694,7 +698,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                                                 set({
                                                     ticket_audience: v,
                                                     ticket_types: v === 'umum'
-                                                        ? [{ ...newTicket(), name: 'Reguler', max_per_order: '5', audience: 'umum', valid_from: saleStart((d as any).ends_at), valid_until: (d as any).ends_at ?? '' }]
+                                                        ? [{ ...newTicket(), name: 'Reguler', max_per_order: '10', audience: 'umum', valid_from: saleStart((d as any).ends_at), valid_until: (d as any).ends_at ?? '' }]
                                                         : [],
                                                 });
                                             }} />
@@ -737,21 +741,18 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                                         <input className={inp} inputMode="numeric" value={t.quota} onChange={(e) => up({ quota: e.target.value.replace(/\D/g, '').slice(0, 7) })} />
                                         <Err m={err(k + 'quota')} />
                                     </div>
+                                    {t.audience === 'umum' && (
                                     <div>
-                                        <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Maksimal tiket per pesanan{t.audience === 'umum' ? ' *' : ''}</label>
-                                        {t.audience === 'umum' ? (
+                                        <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Maksimal tiket per pesanan *</label>
+                                        {(
                                             <>
                                                 <input className={inp} inputMode="numeric" value={t.max_per_order} onChange={(e) => up({ max_per_order: e.target.value.replace(/\D/g, '').slice(0, 2) })} />
                                                 <p className="mt-1 text-[11px] text-slate-500 md:text-xs dark:text-slate-400">Satu akun bisa membeli sampai jumlah ini sekali beli (maksimal 10).</p>
                                                 <Err m={err(k + 'max_per_order')} />
                                             </>
-                                        ) : (
-                                            <>
-                                                <input className={inp + ' opacity-60'} value="1" readOnly disabled />
-                                                <p className="mt-1 text-[11px] text-slate-500 md:text-xs dark:text-slate-400">Tetap 1: mode peserta, satu akun satu tiket.</p>
-                                            </>
                                         )}
                                     </div>
+                                    )}
                                     <div>
                                         <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Mulai penjualan *</label>
                                         <input type="date" className={inp} value={t.valid_from} max={endOf(d) || undefined} onChange={(e) => { const v = e.target.value; up({ valid_from: endOf(d) && v > endOf(d) ? endOf(d) : v }); }} />
@@ -793,7 +794,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                     })}
                     <Err m={err(pre + 'ticket_types')} />
                     {(d.ticket_audience || (d as any).subs?.length > 0) && d.ticket_types.length < 10 && (
-                        <button type="button" onClick={() => set({ ticket_types: [...d.ticket_types, d.ticket_audience === 'umum' ? { ...newTicket(), name: 'Reguler', max_per_order: '5', audience: 'umum' } : newTicket()] })} className="rounded-xl border border-indigo-300 px-4 py-2 text-sm font-bold text-indigo-700 dark:text-indigo-200">+ Tambah jenis tiket</button>
+                        <button type="button" onClick={() => set({ ticket_types: [...d.ticket_types, d.ticket_audience === 'umum' ? { ...newTicket(), name: 'Reguler', max_per_order: '10', audience: 'umum' } : newTicket()] })} className="rounded-xl border border-indigo-300 px-4 py-2 text-sm font-bold text-indigo-700 dark:text-indigo-200">+ Tambah jenis tiket</button>
                     )}
                 </div>
             )}
@@ -1015,18 +1016,19 @@ async function payEvent(id: string) {
     }
 }
 
-export default function CreateEvent({ packages, categories, selected_package_id, payment_methods = [], platform_bank = null }: Props & { payment_methods?: string[]; platform_bank?: { bank_name: string; bank_account_number: string; bank_account_holder: string } | null }) {
+export default function CreateEvent({ packages, categories, selected_package_id, payment_methods = [], platform_bank = null, fee_percent = 0 }: Props & { payment_methods?: string[]; fee_percent?: number; platform_bank?: { bank_name: string; bank_account_number: string; bank_account_holder: string } | null }) {
     const initial = packages.find((p) => p.id === selected_package_id) ?? null;
     const [step, setStep] = useState(initial && !hasOptions(initial) ? 1 : 0);
     const [local, setLocal] = useState<Errs>({});
 
-    const { data, setData, post, processing, errors, transform } = useForm<Detail & { package_id: number | ''; assessment_addon: boolean; judge_addon: boolean; certificate_addon: boolean; payment_method: string; payment_proof: File | null; subs: Detail[]; agree_terms: boolean; agree_revenue: boolean }>({
+    const { data, setData, post, processing, errors, transform } = useForm<Detail & { package_id: number | ''; assessment_addon: boolean; judge_addon: boolean; certificate_addon: boolean; custom_addons: string[]; payment_method: string; payment_proof: File | null; subs: Detail[]; agree_terms: boolean; agree_revenue: boolean }>({
         agree_terms: false, agree_revenue: false,
         ...blank(),
         package_id: initial?.id ?? '',
         assessment_addon: false,
         judge_addon: false,
         certificate_addon: false,
+        custom_addons: [],
         payment_method: '',
         payment_proof: null,
         subs: initialSubs(initial),
@@ -1107,7 +1109,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         if (JSON.stringify(next) === JSON.stringify(old)) return;
         setData((d) => ({ ...d, ticket_types: next as any }));
     }, [series, data.registration_method, data.ticket_audience, data.ends_at, data.registration_fee, JSON.stringify(data.participant_categories)]);
-    const c = pkg ? cost(pkg, data.subs.length, data.assessment_addon, data.judge_addon, data.certificate_addon) : null;
+    const c = pkg ? cost(pkg, data.subs.length, data.assessment_addon, data.judge_addon, data.certificate_addon, data.custom_addons) : null;
     const cap = maxCats(pkg);
     const bounds: Bounds = { min: data.starts_at, max: data.ends_at };
 
@@ -1124,6 +1126,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         assessment_addon: false,
         judge_addon: false,
         certificate_addon: false,
+        custom_addons: [],
         participant_categories: d.participant_categories.slice(0, maxCats(p)),
         registration_method: d.registration_method === 'ticket' && !p.can_ticket ? '' : d.registration_method,
         competition_type: d.competition_type === 'team' && !p.can_team ? '' : d.competition_type,
@@ -1184,7 +1187,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
     const back = () => { setLocal({}); setStep(step - 1); };
 
     const stepOfField = (k: string) => {
-        if (k === 'subs' || k === 'package_id' || k === 'assessment_addon' || k === 'judge_addon' || k === 'certificate_addon') return 'paket';
+        if (k === 'subs' || k === 'package_id' || k === 'assessment_addon' || k === 'judge_addon' || k === 'certificate_addon' || k.startsWith('custom_addons')) return 'paket';
         const m = k.match(/^subs\.(\d+)\.(.*)$/);
         if (m) return regKey.test(m[2]) ? 'daftar' : `sub:${m[1]}`;
         if (series && k === 'registration_method') return 'daftar';
@@ -1353,6 +1356,17 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                         </span>
                                     </label>
                                 )}
+                                {(pkg.custom_addons ?? []).map((a) => (
+                                    <label key={a.key} className="mt-4 flex cursor-pointer items-start gap-3 border-t border-indigo-200 pt-4 text-sm dark:border-white/10">
+                                        <input type="checkbox" checked={data.custom_addons.includes(a.key)}
+                                            onChange={(e) => setData('custom_addons', e.target.checked ? [...data.custom_addons, a.key] : data.custom_addons.filter((x) => x !== a.key))}
+                                            className="mt-0.5 h-4 w-4 accent-indigo-700" />
+                                        <span>
+                                            <b>Tambah {a.label}</b> (+{rp(a.price)}{a.unit === 'per_event' ? ' / kegiatan' : ''})
+                                            {a.hint && <span className="block text-xs text-slate-500 dark:text-slate-400">{a.hint}</span>}
+                                        </span>
+                                    </label>
+                                ))}
                                 <Err m={err('subs')} />
                             </div>
                         )}
@@ -1500,6 +1514,16 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                     {c.ad > 0 && <div className="flex justify-between"><span>Add-on sistem penilaian</span><span>{rp(c.ad)}</span></div>}
                                     {c.aj > 0 && <div className="flex justify-between"><span>Add-on juri</span><span>{rp(c.aj)}</span></div>}
                                     <div className="mt-2 flex justify-between border-t border-indigo-200 pt-2 font-extrabold dark:border-white/10"><span>Total di muka</span><span>{c.total === 0 ? 'Gratis' : rp(c.total)}</span></div>
+                                    {/* rincian-fee-midtrans */}
+                                    {payMethod === 'midtrans' && fee_percent > 0 && c.total > 0 && (() => {
+                                        const feeAmt = Math.round((c.total * fee_percent) / 100);
+                                        return (
+                                            <>
+                                                <div className="flex justify-between"><span>Biaya layanan Midtrans ({fee_percent}%)</span><span>{rp(feeAmt)}</span></div>
+                                                <div className="mt-2 flex justify-between border-t border-indigo-200 pt-2 text-lg font-extrabold dark:border-white/10"><span>Total bayar via Midtrans</span><span>{rp(c.total + feeAmt)}</span></div>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             )}
                         </div>

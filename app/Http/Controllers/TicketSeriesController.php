@@ -74,7 +74,7 @@ class TicketSeriesController extends Controller
             ->with('ticketTypes')
             ->orderBy('starts_at')
             ->get()
-            ->filter(fn ($e) => $e->registrationState() === 'buka')
+            ->filter(fn ($e) => $e->ticketSalesState() === 'buka')
             ->values();
 
         $parents = Event::where('status', Event::PUBLISHED)

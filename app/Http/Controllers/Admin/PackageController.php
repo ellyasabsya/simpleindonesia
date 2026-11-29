@@ -75,6 +75,14 @@ class PackageController extends Controller
             'extra_sub_event_price' => ['nullable', 'integer', 'min:0'],
             'assessment_addon_price' => ['nullable', 'integer', 'min:0'],
             'certificate_addon_price' => ['nullable', 'integer', 'min:0'],
+            'custom_addons' => ['nullable', 'array', 'max:20'],
+            'custom_addons.*.key' => ['nullable', 'string', 'max:60'],
+            'custom_addons.*.label' => ['required', 'string', 'max:60'],
+            'custom_addons.*.hint' => ['nullable', 'string', 'max:160'],
+            'custom_addons.*.price' => ['required', 'integer', 'min:0'],
+            'custom_addons.*.unit' => ['required', 'in:once,per_event'],
+            'custom_addons.*.features' => ['nullable', 'array'],
+            'custom_addons.*.features.*' => ['in:'.implode(',', array_keys($catalog['features']))],
         ], [
             'name.required' => 'Nama paket wajib diisi.',
             'share_percent.required_if' => 'Persentase bagi hasil wajib diisi.',
@@ -96,6 +104,40 @@ class PackageController extends Controller
             }
         }
 
+        $custom = null;
+        if ($request->has('custom_addons')) {
+            $custom = [];
+            $used = [];
+            foreach ((array) ($data['custom_addons'] ?? []) as $a) {
+                $fx = array_values(array_unique((array) ($a['features'] ?? [])));
+                foreach ($fx as $f) {
+                    if (empty($catalog['features'][$f]['menu'])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'custom_addons' => "Add-on {$a['label']}: fitur $f belum terhubung ke menu.",
+                        ]);
+                    }
+                }
+                $key = (string) ($a['key'] ?? '');
+                if (! preg_match('/^x_[a-z0-9_]{1,40}$/', $key)) {
+                    $key = 'x_'.(Str::slug($a['label'], '_') ?: 'addon');
+                }
+                $base = $key;
+                $i = 2;
+                while (in_array($key, $used, true)) {
+                    $key = $base.'_'.$i++;
+                }
+                $used[] = $key;
+                $custom[] = [
+                    'key' => $key,
+                    'label' => trim($a['label']),
+                    'hint' => trim((string) ($a['hint'] ?? '')),
+                    'price' => (int) $a['price'],
+                    'unit' => $a['unit'],
+                    'features' => $fx,
+                ];
+            }
+        }
+
         $modules = array_values($data['modules'] ?? []);
 
         // Fitur grup non-umum hanya sah kalau modulnya dicentang
@@ -113,6 +155,7 @@ class PackageController extends Controller
             'features' => $features,
             'description' => $data['description'] ?? null,
             'is_active' => $data['is_active'] ?? true,
+            ...($custom !== null ? ['custom_addons' => $custom] : []),
             // hanya kolom add-on yang benar-benar dikirim form; yang tidak dikirim (misal form mobile) tidak disentuh
             ...array_intersect_key($data, array_flip(['extra_sub_event_price', 'assessment_addon_price', 'certificate_addon_price'])),
         ];

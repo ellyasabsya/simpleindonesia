@@ -228,6 +228,7 @@ Route::middleware([
         });
         Route::middleware(\App\Http\Middleware\EnsureEventMenuAccess::class.':registrasi')->group(function () {
         Route::put('event/{event}/registrasi/form', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'update'])->name('event.form');
+        Route::post('event/{event}/registrasi/form/pilihan', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'choose'])->name('event.form.choose');
         Route::get('event/{event}/registrasi/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'export'])->name('event.form.export');
         Route::delete('event/{event}/registrasi/pendaftar/{reg}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'destroy'])->whereNumber('reg')->name('event.form.destroy');
         Route::get('event/{event}/registrasi/berkas/{reg}/{key}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'berkas'])->whereNumber('reg')->where('key', 'f_[a-z0-9]+')->name('event.form.file');
@@ -284,6 +285,7 @@ Route::middleware([
         Route::get('event/{event}/{menu}', [\App\Http\Controllers\Panel\EventDashboardController::class, 'menu'])->name('event.menu');
         Route::middleware(\App\Http\Middleware\EnsureEventMenuAccess::class.':tiket')->group(function () {
         Route::post('event/{event}/tiket/jual', [\App\Http\Controllers\Panel\TicketSettingsController::class, 'toggle'])->whereNumber('event')->name('event.tiket.jual');
+        Route::post('event/{event}/tiket/jadwal', [\App\Http\Controllers\Panel\TicketSettingsController::class, 'jadwal'])->whereNumber('event')->name('event.tiket.jadwal');
         // patch-248: buka/tutup penjualan seluruh rangkaian
         Route::get('event/{event}/tiket/rangkaian', [\App\Http\Controllers\Panel\SeriesTicketController::class, 'status'])->whereNumber('event');
         Route::post('event/{event}/tiket/rangkaian', [\App\Http\Controllers\Panel\SeriesTicketController::class, 'toggle'])->whereNumber('event');

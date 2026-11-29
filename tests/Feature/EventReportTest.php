@@ -115,3 +115,21 @@ it('menampilkan tab sesuai menu paket', function () {
     actingAs($user)->get("/panel/event/{$event->id}/laporan")
         ->assertInertia(fn ($p) => $p->where('tabs', fn ($t) => collect($t)->all() === ['ringkasan', 'peserta', 'keuangan', 'tiket', 'aktivitas']));
 });
+
+it('menghitung kehadiran peserta formulir dari event_registrations', function () {
+    $user = User::factory()->create();
+    $event = reportEvent($user);
+    foreach ([[now(), 'terdaftar'], [null, 'terdaftar'], [null, 'menunggu'], [now(), 'ditolak']] as [$checked, $status]) {
+        DB::table('event_registrations')->insert([
+            'user_id' => User::factory()->create()->id, 'event_id' => $event->id, 'status' => $status,
+            'total_fee' => 0, 'checked_in_at' => $checked, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    actingAs($user)->get("/panel/event/{$event->id}/laporan")
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p
+            ->where('attendance.total', 2)
+            ->where('attendance.hadir', 1)
+            ->where('attendance.pct', 50));
+});

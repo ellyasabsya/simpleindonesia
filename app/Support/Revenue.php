@@ -73,6 +73,7 @@ class Revenue
         $packagePaid = 0;
         $packageCount = 0;
         $packageMdr = 0;
+        $packageFee = 0; // biaya layanan paket yang dibayar via Midtrans
         $packageRefunded = 0;
         $packageRefundedCount = 0;
 
@@ -88,6 +89,11 @@ class Revenue
                     $packageRefunded += $refAmt;
                     $packageRefundedCount++;
                 }
+            }
+
+            // biaya layanan paket (Midtrans) tetap hak platform, juga saat paket dikembalikan
+            if (in_array($e->payment_status, ['lunas', 'dikembalikan'], true) && (int) ($snap['estimated_upfront'] ?? 0) > 0) {
+                $packageFee += (int) ($snap['service_fee'] ?? 0);
             }
 
             if ($e->payment_status === 'lunas') {
@@ -146,7 +152,7 @@ class Revenue
 
         $rows = collect($rows)->sortByDesc('subtotal')->values();
 
-        $fee = (int) $rows->sum('fee');
+        $fee = (int) $rows->sum('fee') + $packageFee; // + biaya layanan paket (Midtrans)
         $share = (int) $rows->sum('share');
         $mdr = (int) $rows->sum('mdr') + $packageMdr;
 

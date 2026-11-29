@@ -136,6 +136,7 @@ class TransactionController extends Controller
                 if ($amt <= 0) {
                     continue;
                 }
+                $feePkt = in_array($e->payment_status, ['lunas', 'dikembalikan'], true) ? (int) ($snap['service_fee'] ?? 0) : 0; // biaya layanan paket via Midtrans
                 $rows->push([
                     'at' => Carbon::parse($e->payment_reviewed_at ?? $e->updated_at)->setTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->format('Y-m-d H:i'),
                     'code' => 'PKT-'.$e->id,
@@ -150,8 +151,8 @@ class TransactionController extends Controller
                         'dikembalikan' => 'dikembalikan',
                         default => 'gagal',
                     },
-                    'amount' => $amt,
-                    'fee' => 0,
+                    'amount' => $amt + $feePkt,
+                    'fee' => $feePkt,
                 ]);
             }
         }

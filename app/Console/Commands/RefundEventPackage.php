@@ -25,6 +25,12 @@ class RefundEventPackage extends Command
             return self::FAILURE;
         }
         $this->info("Event #{$e->id} ({$e->title}) ditandai dikembalikan. Transfer uangnya ke lembaga tetap manual.");
+        $snap = json_decode((string) $e->package_snapshot, true) ?: [];
+        $fee = (int) ($snap['service_fee'] ?? 0);
+        if ($fee > 0) {
+            $pkg = (int) ($snap['estimated_upfront'] ?? 0);
+            $this->warn('Kembalikan hanya Rp'.number_format($pkg, 0, ',', '.').' (harga paket). Biaya layanan Rp'.number_format($fee, 0, ',', '.').' tidak dikembalikan.');
+        }
         return self::SUCCESS;
     }
 }

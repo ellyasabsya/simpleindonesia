@@ -23,7 +23,12 @@ type Pkg = {
     features: string[];
     description: string | null;
     is_active: boolean;
+    custom_addons?: CustomAddon[] | null;
+    extra_sub_event_price?: number | null;
+    assessment_addon_price?: number | null;
+    certificate_addon_price?: number | null;
 };
+type CustomAddon = { key?: string; label: string; hint: string; price: string | number; unit: 'once' | 'per_event'; features: string[] };
 
 const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID');
 const INPUT = 'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-white/5';
@@ -38,6 +43,10 @@ const empty = {
     features: [] as string[],
     description: '',
     is_active: true,
+    custom_addons: [] as CustomAddon[],
+    extra_sub_event_price: '' as string | number,
+    assessment_addon_price: '' as string | number,
+    certificate_addon_price: '' as string | number,
 };
 
 function priceParts(p: Pkg): { main: string; note: string } {
@@ -83,6 +92,10 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
             features: p.features.filter((f) => catalog.features[f]),
             description: p.description ?? '',
             is_active: p.is_active,
+            custom_addons: p.custom_addons ?? [],
+            extra_sub_event_price: p.extra_sub_event_price ?? '',
+            assessment_addon_price: p.assessment_addon_price ?? '',
+            certificate_addon_price: p.certificate_addon_price ?? '',
         });
         form.clearErrors();
         setOpen(true);
@@ -118,6 +131,11 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
     const remove = (p: Pkg) => {
         if (confirm(`Hapus paket "${p.name}"?`)) router.delete(`/admin/paket/${p.id}`, { preserveScroll: true });
     };
+
+    const setAddon = (i: number, patch: Partial<CustomAddon>) =>
+        setData('custom_addons', data.custom_addons.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+    const addonFeatures = Object.entries(catalog.features).filter(([, f]) => f.menu);
+    const addonErr = (errors as Record<string, string | undefined>).custom_addons;
 
     const pct = Number(data.share_percent) || 0;
     const exShare = Math.round((1_000_000 * pct) / 100);
@@ -308,6 +326,74 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                         );
                                     })}
                                     <p className={'text-xs ' + MUTED}>Fitur yang tidak dicentang tidak termasuk dalam paket. Kelompok Ticketing, Voting, dan Lomba muncul mengikuti modul yang dicentang.</p>
+                                </div>
+
+                                <div className="space-y-3">
+                                    <div>
+                                        <label className={LABEL + ' !mb-0'}>Add-on bawaan</label>
+                                        <p className={'text-xs ' + MUTED}>Isi harga untuk mengaktifkan. Kosongkan jika tidak tersedia.</p>
+                                    </div>
+                                    {([
+                                        ['extra_sub_event_price', 'Sub-event tambahan', 'per kegiatan di luar kuota paket'],
+                                        ['assessment_addon_price', 'Sistem penilaian', 'sekali bayar'],
+                                        ['certificate_addon_price', 'Sertifikat otomatis', 'sekali bayar'],
+                                    ] as const).map(([k, title, hint]) => {
+                                        const v = data[k];
+                                        const on = v !== '' && v !== null;
+                                        return (
+                                            <div key={k} className={'rounded-2xl border p-3 ' + (on ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-500/20' : 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/5')}>
+                                                <div className="mb-2 flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-sm font-semibold">{title}</p>
+                                                        <p className={'text-xs ' + MUTED}>{hint}</p>
+                                                    </div>
+                                                    <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ' + (on ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                                                        {on ? 'Aktif' : 'Tidak tersedia'}
+                                                    </span>
+                                                </div>
+                                                <input className={INPUT} type="number" inputMode="numeric" min={0} step={1000} placeholder="Rp, kosong = tidak tersedia" value={v} onChange={(e) => setData(k, e.target.value)} />
+                                                {errors[k] && <p className="mt-1 text-xs text-rose-500">{errors[k]}</p>}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="space-y-3">
+                                    <div className="flex items-end justify-between gap-2">
+                                        <div>
+                                            <label className={LABEL + ' !mb-0'}>Add-on tambahan</label>
+                                            <p className={'text-xs ' + MUTED}>Tanpa fitur = layanan berbayar yang dikonfirmasi admin.</p>
+                                        </div>
+                                        <button type="button" onClick={() => setData('custom_addons', [...data.custom_addons, { label: '', hint: '', price: '', unit: 'once', features: [] }])} className="shrink-0 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">
+                                            + Add-on
+                                        </button>
+                                    </div>
+                                    {data.custom_addons.map((a, i) => (
+                                        <div key={a.key ?? i} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/5">
+                                            <input className={INPUT} placeholder="Nama add-on" value={a.label} onChange={(e) => setAddon(i, { label: e.target.value })} />
+                                            <input className={INPUT} placeholder="Keterangan singkat" value={a.hint} onChange={(e) => setAddon(i, { hint: e.target.value })} />
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <input className={INPUT} type="number" inputMode="numeric" min={0} step={1000} placeholder="Harga (Rp)" value={a.price} onChange={(e) => setAddon(i, { price: e.target.value })} />
+                                                <select className={INPUT} value={a.unit} onChange={(e) => setAddon(i, { unit: e.target.value as 'once' | 'per_event' })}>
+                                                    <option value="once">Sekali bayar</option>
+                                                    <option value="per_event">Per kegiatan</option>
+                                                </select>
+                                            </div>
+                                            <details>
+                                                <summary className="cursor-pointer text-xs font-semibold">Fitur yang dibuka ({a.features.length}), opsional</summary>
+                                                <div className="mt-2 space-y-1.5">
+                                                    {addonFeatures.map(([k, f]) => (
+                                                        <label key={k} className="flex items-center gap-2 text-[13px]">
+                                                            <input type="checkbox" className="h-4 w-4 accent-indigo-700" checked={a.features.includes(k)} onChange={(e) => setAddon(i, { features: e.target.checked ? [...a.features, k] : a.features.filter((x) => x !== k) })} />
+                                                            {f.label}
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </details>
+                                            <button type="button" onClick={() => setData('custom_addons', data.custom_addons.filter((_, j) => j !== i))} className="text-xs font-bold text-rose-600">Hapus add-on</button>
+                                        </div>
+                                    ))}
+                                    {addonErr && <p className="text-xs text-rose-500">{addonErr}</p>}
                                 </div>
 
                                 <div>

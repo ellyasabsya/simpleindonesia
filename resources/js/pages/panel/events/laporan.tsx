@@ -273,6 +273,7 @@ export default function Laporan(p: Props) {
         { label: 'Peserta terverifikasi', value: s.lunas.toLocaleString('id-ID'), Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600', d: <Delta cur={s.lunas} prev={prev?.lunas} /> },
         { label: 'Menunggu', value: s.menunggu.toLocaleString('id-ID'), Icon: Clock, tone: 'bg-amber-50 text-amber-600', d: <Delta cur={s.menunggu} prev={prev?.menunggu} upGood={false} /> },
         { label: 'Batal / kedaluwarsa', value: s.batal.toLocaleString('id-ID'), Icon: UserX, tone: 'bg-rose-50 text-rose-600', d: <Delta cur={s.batal} prev={prev?.batal} upGood={false} /> },
+        { label: 'Total pengunjung', value: ((s as { visitors?: number }).visitors ?? 0).toLocaleString('id-ID'), Icon: Users, tone: 'bg-violet-50 text-violet-600', d: <Delta cur={(s as { visitors?: number }).visitors ?? 0} prev={(prev as { visitors?: number } | null)?.visitors} /> },
         { label: 'Total pendapatan', value: rp(s.revenue), Icon: Wallet, tone: 'bg-teal-50 text-teal-600', d: <Delta cur={s.revenue} prev={prev?.revenue} /> },
         {
             label: 'Tingkat kehadiran', value: pct === null ? '-' : `${pct}%`, Icon: ScanLine, tone: 'bg-sky-50 text-sky-600',
@@ -319,12 +320,12 @@ export default function Laporan(p: Props) {
                     })}
                 </nav>
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                <div className="grid grid-flow-col auto-cols-[minmax(9.25rem,1fr)] gap-3 overflow-x-auto pb-1">
                     {stats.map(({ label, value, Icon, tone, d }) => (
-                        <div key={label} className={`${card} min-w-0 p-4`}>
-                            <span className={`flex size-9 items-center justify-center rounded-full ${tone}`}><Icon className="size-4.5" /></span>
-                            <div className="mt-3 text-[12px] font-semibold text-slate-500">{label}</div>
-                            <div className="mt-0.5 truncate text-xl font-extrabold tabular-nums md:text-2xl" style={{ color: NAVY }}><span className="dark:text-white">{value}</span></div>
+                        <div key={label} className={`${card} flex min-w-0 flex-col p-3.5`}>
+                            <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${tone}`}><Icon className="size-4" /></span>
+                            <div className="mt-2.5 min-h-[2rem] text-[11.5px] font-semibold leading-tight text-slate-500">{label}</div>
+                            <div className="mt-1 truncate text-lg font-extrabold tabular-nums xl:text-xl" style={{ color: NAVY }} title={value}><span className="dark:text-white">{value}</span></div>
                             {d}
                         </div>
                     ))}
@@ -377,9 +378,9 @@ export default function Laporan(p: Props) {
                                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                     {([
                                         ['Pendapatan', rp(finance.gross), 'tiket + transfer + voting'],
-                                        ['Biaya Midtrans', rp(finance.mdr_fee), 'mengurangi saldo'],
+                                        ['Biaya layanan', rp(finance.service_fee), 'dibayar pembeli, tidak mengurangi saldo'],
                                         ['Pengeluaran', rp(finance.expense), 'dicatat panitia'],
-                                        ['Saldo', rp(finance.balance), 'pendapatan dikurangi biaya dan pengeluaran'],
+                                        ['Saldo', rp(finance.balance), 'pendapatan bersih dikurangi pengeluaran'],
                                     ] as [string, string, string][]).map(([t, v, sub]) => (
                                         <div key={t} className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">
                                             <div className="text-xs font-bold text-slate-500">{t}</div>
@@ -396,7 +397,6 @@ export default function Laporan(p: Props) {
                                         </li>
                                     ))}
                                 </ul>
-                                {finance.service_fee > 0 && <p className="mt-3 text-xs text-slate-500">Biaya layanan SIMPLE {rp(finance.service_fee)} dibayar pembeli dan tidak termasuk pendapatan.</p>}
                             </Panel>
                         )}
                         <Panel title="Tren pendapatan" Icon={Wallet}>

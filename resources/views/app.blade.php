@@ -32,6 +32,6 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
-        <script src="/admin-chat-fab.js" data-wa="{{ \App\Models\Setting::adminWhatsapp() }}" defer></script>
+        <script src="/admin-chat-fab.js" data-wa="{{ \App\Models\Setting::adminWhatsapp() }}" data-email="{{ \App\Models\Setting::supportEmail() }}" defer></script>
 </body>
 </html>

@@ -74,6 +74,7 @@ class EventDashboardController extends EventScopedController
                 'id' => $e->id, 'title' => $e->title, 'method' => $e->registration_method,
                 'total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0,
                 'revenue' => 0, 'tickets' => 0, 'hadir' => 0, 'quota' => (int) ($quotas[$e->id] ?? 0),
+                'visitors' => 0, 'v_hadir' => 0, 'pending_amt' => 0,
             ];
         }
 
@@ -86,10 +87,21 @@ class EventDashboardController extends EventScopedController
         $recent = [];
 
         $orders = $db::table('ticket_orders')->whereIn('event_id', $ids)
-            ->get(['event_id', 'status', 'quantity', 'subtotal', 'created_at']);
+            ->selectRaw("event_id, status, quantity, subtotal, created_at, coalesce((select tt.audience from ticket_types tt where tt.id = ticket_orders.ticket_type_id), 'peserta') as aud")->get();
         foreach ($orders as $o) {
             $g = $grp((string) $o->status);
             $q = max(1, (int) $o->quantity);
+            if ($g === 'menunggu') {
+                $perSub[$o->event_id]['pending_amt'] += (int) $o->subtotal;
+            }
+            // Tiket audiens 'umum' = pengunjung/penonton: dihitung terpisah, bukan peserta.
+            if ($o->aud === 'umum') {
+                if ($g === 'lunas') {
+                    $perSub[$o->event_id]['visitors'] += $q;
+                }
+
+                continue;
+            }
             $perSub[$o->event_id][$g] += $q;
             if ($g !== 'batal' && $o->created_at) {
                 $k = $day($o->created_at);
@@ -104,6 +116,9 @@ class EventDashboardController extends EventScopedController
         foreach ($regs as $r) {
             $g = $grp((string) $r->status);
             $perSub[$r->event_id][$g] += 1;
+            if ($g === 'menunggu') {
+                $perSub[$r->event_id]['pending_amt'] += (int) $r->total_fee;
+            }
             if ($g !== 'batal' && $r->created_at) {
                 $k = $day($r->created_at);
                 if (isset($trend[$k])) {
@@ -127,9 +142,14 @@ class EventDashboardController extends EventScopedController
         $holders = $db::table('ticket_holders as h')
             ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
             ->whereIn('h.event_id', $ids)->where('o.status', 'lunas')
-            ->selectRaw('h.event_id as eid, count(*) as n, count(h.checked_in_at) as c')
-            ->groupBy('h.event_id')->get();
+            ->selectRaw("h.event_id as eid, coalesce((select tt.audience from ticket_types tt where tt.id = h.ticket_type_id), 'peserta') as aud, count(*) as n, count(h.checked_in_at) as c")
+            ->groupBy('h.event_id', 'aud')->get();
         foreach ($holders as $h) {
+            if ($h->aud === 'umum') {
+                $perSub[$h->eid]['v_hadir'] += (int) $h->c;
+
+                continue;
+            }
             $perSub[$h->eid]['tickets'] += (int) $h->n;
             $perSub[$h->eid]['hadir'] += (int) $h->c;
         }
@@ -138,7 +158,7 @@ class EventDashboardController extends EventScopedController
             $p['total'] = $p['lunas'] + $p['menunggu'];
         }
         unset($p);
-        $sum = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0];
+        $sum = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0, 'visitors' => 0, 'v_hadir' => 0, 'pending_amt' => 0];
         foreach ($perSub as $p) {
             foreach ($sum as $k => $_) {
                 $sum[$k] += $p[$k];
@@ -311,6 +331,11 @@ class EventDashboardController extends EventScopedController
             'eventId' => $event->id,
             'salesOpen' => (bool) $event->ticket_sales_open,
             'audienceChoice' => $event->registration_method === 'ticket',
+            'saleSchedule' => $event->registration_method === 'transfer_manual' ? [
+                'start' => $event->ticket_sale_start ? substr((string) $event->ticket_sale_start, 0, 10) : null,
+                'end' => $event->ticket_sale_end ? substr((string) $event->ticket_sale_end, 0, 10) : null,
+                'state' => $event->ticketSalesState(),
+            ] : null,
             'feePercent' => \App\Models\Setting::serviceFeePercent(),
             'types' => $types,
         ]);
@@ -804,6 +829,7 @@ class EventDashboardController extends EventScopedController
             'rows' => $rows,
             'link' => url('/events/'.$event->id.'/daftar'),
             'published' => $event->status === Event::PUBLISHED,
+            'formChoice' => $event->registration_form_choice,
         ]);
     }
 

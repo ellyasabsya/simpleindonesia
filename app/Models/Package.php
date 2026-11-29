@@ -10,13 +10,14 @@ class Package extends Model
         'name', 'slug', 'payment_type', 'share_percent', 'price',
         'event_type', 'included_sub_events', 'extra_sub_event_price',
         'assessment_addon_price', 'judge_addon_price', 'certificate_addon_price', 'max_participant_categories',
-        'modules', 'features', 'description', 'is_active', 'sort_order',
+        'modules', 'features', 'custom_addons', 'description', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
     {
         return [
             'modules' => 'array',
+            'custom_addons' => 'array',
             'features' => 'array',
             'is_active' => 'boolean',
             'share_percent' => 'float',
@@ -95,6 +96,7 @@ class Package extends Model
             'judge_addon_price' => $this->judge_addon_price,
             'certificate_addon_price' => $this->certificate_addon_price,
             'max_participant_categories' => $this->max_participant_categories,
+            'custom_addons' => $this->custom_addons,
             'modules' => $this->modules,
             'features' => $this->features,
         ];

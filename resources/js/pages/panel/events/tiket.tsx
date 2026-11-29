@@ -16,7 +16,7 @@ type T = {
     sub_id?: number; sub?: string; audience?: 'peserta' | 'umum';
 };
 type Sub = { id: number; title: string; open: boolean };
-type Props = { eventId: number; salesOpen: boolean; manual?: boolean; audienceChoice?: boolean; feePercent: number; types: T[]; subs?: Sub[]; isParent?: boolean };
+type Props = { eventId: number; salesOpen: boolean; manual?: boolean; audienceChoice?: boolean; feePercent: number; types: T[]; subs?: Sub[]; isParent?: boolean; saleSchedule?: SaleSchedule | null };
 
 const rp = (n: number) => `Rp${new Intl.NumberFormat('id-ID').format(n)}`;
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
@@ -124,7 +124,47 @@ function SupportEditor({ value, onChange }: { value: string; onChange: (v: strin
     );
 }
 
-export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feePercent, types, subs: subList, isParent: parentMode }: Props) {
+type SaleSchedule = { start: string | null; end: string | null; state: string };
+
+function SaleSettings({ base, s, salesOpen }: { base: string; s: SaleSchedule; salesOpen: boolean }) {
+    const [start, setStart] = useState(s.start ?? '');
+    const [end, setEnd] = useState(s.end ?? '');
+    const [saving, setSaving] = useState(false);
+    const dirty = start !== (s.start ?? '') || end !== (s.end ?? '');
+    const bad = !!start && !!end && end < start;
+    const status = s.state === 'buka' ? 'Sedang dalam jadwal penjualan.' : s.state === 'belum_dibuka' ? 'Belum waktunya buka.' : 'Jadwal penjualan sudah lewat.';
+    const field = 'mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-white/10 dark:bg-white/5';
+    return (
+        <div className="space-y-4">
+            <div>
+                <h2 className="text-xl font-bold">Jadwal penjualan tiket</h2>
+                <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+                    Atur kapan tiket untuk pengunjung mulai dan berhenti dijual. Kosongkan tanggal kalau tidak ingin dibatasi. Saklar Penjualan tiket tetap harus aktif.
+                </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-semibold">Tanggal buka
+                    <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
+                </label>
+                <label className="block text-sm font-semibold">Tanggal tutup
+                    <input type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} className={field} />
+                </label>
+            </div>
+            {bad && <p className="text-sm text-rose-500">Tanggal tutup tidak boleh sebelum tanggal buka.</p>}
+            <p className="text-xs text-slate-500">{salesOpen ? status : 'Saklar penjualan sedang mati, jadi tiket belum bisa dibeli.'}</p>
+            <button
+                type="button"
+                disabled={!dirty || bad || saving}
+                onClick={() => router.post(`${base}/jadwal`, { sale_start: start || null, sale_end: end || null }, { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) })}
+                className="rounded-2xl bg-indigo-900 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                {saving ? 'Menyimpan...' : 'Simpan jadwal'}
+            </button>
+        </div>
+    );
+}
+
+export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feePercent, types, subs: subList, isParent: parentMode, saleSchedule }: Props) {
     const pg = usePage().props as any;
     const evStart: string = pg.event?.starts_at ?? '';
     const evEnd: string = pg.event?.ends_at ?? '';
@@ -133,7 +173,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
     const dayList = (() => { const a = evStart.slice(0, 10); const b = evEnd.slice(0, 10); const out: string[] = []; if (!a || !b || b < a) return out; for (let x = new Date(a + 'T00:00:00Z'); out.length < 31 && x.toISOString().slice(0, 10) <= b; x = new Date(x.getTime() + 86400000)) out.push(x.toISOString().slice(0, 10)); return out; })();
     const dayName = (v: string) => new Date(v + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-    const blank = { audience: 'peserta' as 'peserta' | 'umum', name: '', price: '', quota: '', valid_days: String(span), valid_date: '', custom_sale: false, valid_from: today, valid_until: evEnd || today, require_holder_details: true, max_per_order: '1', support_enabled: false, support_options: '' };
+    const blank = { audience: 'peserta' as 'peserta' | 'umum', name: '', price: '', quota: '', valid_days: String(span), valid_date: '', custom_sale: false, valid_from: today, valid_until: evEnd || today, require_holder_details: true, max_per_order: '10', support_enabled: false, support_options: '' };
     const [editing, setEditing] = useState<T | 'new' | null>(null);
     const form = useForm<typeof blank>(blank);
     const phone = usePhone();
@@ -147,10 +187,10 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
     const subs = subList ?? [];
     const isParent = !!parentMode;
     const [filter, setFilter] = useState(0);
-    const [tab, setTab] = useState<'jenis' | 'transaksi'>('jenis');
+    const [tab, setTab] = useState<'jenis' | 'transaksi' | 'pengaturan'>('jenis');
     const tabBar = (
         <div className="flex gap-2">
-            {([['jenis', 'Jenis tiket'], ['transaksi', 'Transaksi']] as const).map(([k, label]) => (
+            {([['jenis', 'Jenis tiket'], ['transaksi', 'Transaksi'], ...(saleSchedule ? [['pengaturan', 'Pengaturan']] : [])] as ['jenis' | 'transaksi' | 'pengaturan', string][]).map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setTab(k)} className={`inline-flex items-center rounded-2xl px-4 py-2.5 text-sm font-extrabold transition ${tab === k ? 'bg-indigo-900 text-white shadow' : 'border border-slate-200 bg-white/80 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-200'}`}>{label}</button>
             ))}
         </div>
@@ -201,6 +241,9 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
             {phone && <div className="mb-3"><TiketRingkasan base={baseOf(eventId)} compact /></div>}
             {phone && <div className="mb-3">{tabBar}</div>}
             {phone && tab === 'transaksi' && <TiketTransaksi base={baseOf(eventId)} isParent={isParent} compact />}
+            {phone && tab === 'pengaturan' && saleSchedule && (
+                <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5"><SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} /></div>
+            )}
             {phone && tab === 'jenis' && (
                 <TiketPanelMobile
                     salesOpen={salesOpen} manual={!!manual} isParent={isParent} audienceChoice={audienceChoice !== false} feePercent={feePercent}
@@ -255,6 +298,12 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                     <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5">
                         <div className="mb-4">{tabBar}</div>
                         <TiketTransaksi base={baseOf(eventId)} isParent={isParent} />
+                    </div>
+                )}
+                {tab === 'pengaturan' && saleSchedule && (
+                    <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5">
+                        <div className="mb-4">{tabBar}</div>
+                        <SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} />
                     </div>
                 )}
                 {tab === 'jenis' && (<>
@@ -447,14 +496,14 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                                         <div><div className="text-sm font-semibold md:text-base md:font-extrabold">Wajibkan data diri pemegang tiket</div><p className="text-xs text-slate-500">Pembeli mengisi nama, email, dan telepon setiap pemegang tiket.</p></div>
                                         <Switch on={d.require_holder_details} onChange={(v) => form.setData('require_holder_details', v)} />
                                     </div>
-{d.audience !== 'peserta' && (
+{(audienceChoice === false || d.audience === 'umum') && (
                                     <div className="flex items-center justify-between gap-3 p-3 sm:gap-4 sm:p-4">
                                         <div><div className="text-sm font-semibold md:text-base md:font-extrabold">Maksimal tiket per pesanan</div><p className="text-xs text-slate-500">Batas 1 sampai 10 tiket.</p></div>
                                         <input type="number" inputMode="numeric" min={1} max={10} value={d.max_per_order} onChange={(e) => form.setData('max_per_order', e.target.value)} className={`${inp} !mt-0 w-24 text-center max-md:!h-10 max-md:!text-base`} />
                                     </div>
 )}
                                 </div>
-                                {d.audience !== 'peserta' && err('max_per_order')}
+                                {(audienceChoice === false || d.audience === 'umum') && err('max_per_order')}
                                 <div className="rounded-2xl border border-slate-200 p-3 sm:p-4 dark:border-white/10">
                                     <div className="flex items-center justify-between gap-4">
                                         <div><div className="text-sm font-semibold md:text-base md:font-extrabold">Aktifkan pilihan dukungan</div><p className="text-xs text-slate-500">Pembeli wajib memilih satu pilihan yang didukung. Cocok untuk event pendukung terbanyak.</p></div>

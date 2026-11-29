@@ -207,6 +207,25 @@ class TicketSettingsController extends Controller
             ],
         ]);
     }
+    public function jadwal(Request $request, Event $event): RedirectResponse
+    {
+        $this->guard($request, $event, true);
+        if ($event->registration_method !== 'transfer_manual') {
+            return back()->with('error', 'Jadwal penjualan hanya untuk event dengan pendaftaran transfer.');
+        }
+        $data = $request->validate([
+            'sale_start' => ['nullable', 'date'],
+            'sale_end' => array_values(array_filter(['nullable', 'date', $request->filled('sale_start') ? 'after_or_equal:sale_start' : null])),
+        ], ['sale_end.after_or_equal' => 'Tanggal tutup tidak boleh sebelum tanggal buka.']);
+
+        DB::table('events')->where('id', $event->id)->update([
+            'ticket_sale_start' => $data['sale_start'] ?? null,
+            'ticket_sale_end' => $data['sale_end'] ?? null,
+        ]);
+
+        return back()->with('success', 'Jadwal penjualan tiket disimpan.');
+    }
+
     public function toggle(Request $request, Event $event): RedirectResponse
     {
         $this->guard($request, $event, true);
@@ -216,8 +235,10 @@ class TicketSettingsController extends Controller
             return back()->with('error', 'Tambahkan minimal satu jenis tiket dulu.');
         }
 
-        if ($data['open'] && $event->registrationState() === 'ditutup') {
-            return back()->with('error', 'Jendela pendaftaran event sudah lewat. Atur ulang tanggal tutup pendaftaran untuk membuka kembali.');
+        if ($data['open'] && $event->ticketSalesState() === 'ditutup') {
+            return back()->with('error', $event->registration_method === 'transfer_manual'
+                ? 'Jadwal penjualan tiket sudah lewat. Atur ulang tanggal tutup di tab Pengaturan untuk membuka kembali.'
+                : 'Jendela pendaftaran event sudah lewat. Atur ulang tanggal tutup pendaftaran untuk membuka kembali.');
         }
 
         DB::table('events')->where('id', $event->id)->update(['ticket_sales_open' => $data['open'] ? 1 : 0]);

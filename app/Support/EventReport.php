@@ -108,7 +108,7 @@ class EventReport
 
     private function collect(array $ids, $titles, ?\Carbon\CarbonInterface $from, ?\Carbon\CarbonInterface $to): array
     {
-        $zero = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0];
+        $zero = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0, 'visitors' => 0];
         $perSub = [];
         foreach ($ids as $id) {
             $perSub[$id] = ['id' => $id, 'title' => $titles[$id] ?? '-'] + $zero;
@@ -117,6 +117,8 @@ class EventReport
         $grp = $this->grp();
         $oDate = 'coalesce(paid_at, created_at)';
         $qty = 'case when quantity < 1 then 1 else quantity end';
+        // Audiens jenis tiket: 'umum' = pengunjung/penonton, selain itu = peserta.
+        $aud = "coalesce((select tt.audience from ticket_types tt where tt.id = ticket_orders.ticket_type_id), 'peserta')";
         $between = fn ($q, string $col) => $q
             ->when($from, fn ($x) => $x->whereRaw("$col >= ?", [$from]))
             ->when($to, fn ($x) => $x->whereRaw("$col <= ?", [$to]));
@@ -127,10 +129,16 @@ class EventReport
 
         // Pesanan tiket per sub-event, jenis tiket, dan kelompok status.
         $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids), $oDate)
-            ->selectRaw("event_id, ticket_type_id, $grp as g, sum($qty) as q, sum(subtotal) as rev")
-            ->groupBy('event_id', 'ticket_type_id', 'g')->get();
+            ->selectRaw("event_id, ticket_type_id, $grp as g, $aud as aud, sum($qty) as q, sum(subtotal) as rev")
+            ->groupBy('event_id', 'ticket_type_id', 'g', 'aud')->get();
         foreach ($rows as $r) {
-            $perSub[$r->event_id][$r->g] += (int) $r->q;
+            if ($r->aud === 'umum') {
+                if ($r->g === 'lunas') {
+                    $perSub[$r->event_id]['visitors'] += (int) $r->q;
+                }
+            } else {
+                $perSub[$r->event_id][$r->g] += (int) $r->q;
+            }
             if ($r->g === 'lunas') {
                 $typeRev[$r->ticket_type_id] = ($typeRev[$r->ticket_type_id] ?? 0) + (int) $r->rev;
             }
@@ -138,7 +146,7 @@ class EventReport
 
         // Tren harian tiket lunas.
         $d = $this->day($oDate);
-        $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids)->whereIn('status', ['lunas', 'terdaftar']), $oDate)
+        $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids)->whereIn('status', ['lunas', 'terdaftar'])->whereRaw("$aud <> 'umum'"), $oDate)
             ->selectRaw("$d as d, sum($qty) as q, sum(subtotal) as rev")->groupBy('d')->get();
         foreach ($rows as $r) {
             if ($r->d === null) {
