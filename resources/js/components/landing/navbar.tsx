@@ -28,7 +28,8 @@ export default function Navbar() {
     const hasNews = (page.props.latestNews ?? []).length > 0;
     const onHome = path === '/';
     const pathActive = Object.entries(pageLinks).find(([, href]) => path === href || path.startsWith(href + '/'))?.[0] ?? null;
-    const hrefFor = (id: string) => (onHome ? `#${id}` : (pageLinks[id] ?? `/#${id}`));
+    const missing = (id: string) => onHome && ((id === 'voting' && !hasVoting) || (id === 'berita' && !hasNews));
+    const hrefFor = (id: string) => (onHome && !missing(id) ? `#${id}` : (pageLinks[id] ?? `/#${id}`));
     const go = (e: { preventDefault: () => void }, id: string) => {
         e.preventDefault();
         router.visit(id === 'hero' ? '/' : (pageLinks[id] ?? `/#${id}`));
@@ -56,7 +57,6 @@ export default function Navbar() {
     }, [onHome, hasVoting, hasNews]);
 
     const current = onHome ? active : pathActive;
-    const visibleLinks = links.filter((l) => !onHome || (l.id === 'voting' ? hasVoting : l.id === 'berita' ? hasNews : true));
 
     return (
         <>
@@ -77,10 +77,10 @@ export default function Navbar() {
                 </a>
 
                 <nav className="hidden rounded-full bg-white/60 p-1.5 shadow-sm backdrop-blur md:flex dark:bg-white/10">
-                    {visibleLinks.map((link) => (
+                    {links.map((link) => (
                         <a
                             key={link.id}
-                            href={hrefFor(link.id)} onClick={(e) => (onHome ? goTo(e, link.id) : go(e, link.id))}
+                            href={hrefFor(link.id)} onClick={(e) => (onHome && !missing(link.id) ? goTo(e, link.id) : go(e, link.id))}
                             className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
                                 current === link.id
                                     ? 'bg-white text-indigo-900 shadow dark:bg-indigo-500/30 dark:text-white'
