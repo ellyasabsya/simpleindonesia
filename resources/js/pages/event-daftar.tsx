@@ -242,11 +242,12 @@ export default function EventDaftar(p: Props) {
     const { event, isTeam, fee, bank, categories, fields, steps, activeStep, closed, registration, justSent, done, followup, user, backUrl } = p;
     const phone = usePhone();
     const single = categories.length === 1 ? String(categories[0].id) : '';
+    const lastReg = ((p as any).prefill ?? {}) as { phone?: string; school?: string };
     const form = useForm<FormData>({
         contact_name: user.name ?? '',
-        contact_phone: '',
+        contact_phone: lastReg.phone ?? '',
         contact_email: user.email ?? '',
-        school: '',
+        school: lastReg.school ?? '',
         participant_category_id: single,
         teams: [{ name: '', category_id: single }],
         answers: {},

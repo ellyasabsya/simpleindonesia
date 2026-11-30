@@ -97,6 +97,10 @@ class EventRegistrationFormController extends Controller
             }
         }
 
+        // Isi otomatis HP dan sekolah dari pendaftaran terakhir akun ini sendiri.
+        $prev = DB::table('event_registrations')->where('user_id', $user->id)->whereNotNull('contact_phone')
+            ->orderByDesc('id')->first(['contact_phone', 'school']);
+
         $poster = $event->poster_path
             ? (str_starts_with($event->poster_path, 'http') ? $event->poster_path : asset('storage/'.ltrim($event->poster_path, '/')))
             : null;
@@ -118,6 +122,7 @@ class EventRegistrationFormController extends Controller
             'done' => $done,
             'followup' => $followup,
             'user' => ['name' => (string) $user->name, 'email' => (string) $user->email],
+            'prefill' => ['phone' => (string) ($prev->contact_phone ?? ''), 'school' => (string) ($prev->school ?? '')],
             'backUrl' => '/events/'.($event->slug ?: $event->id),
         ]);
     }
