@@ -194,7 +194,7 @@ class EventDashboardController extends EventScopedController
             $r['at'] = $r['at'] !== '' ? \Illuminate\Support\Carbon::parse($r['at'])->toIso8601String() : null;
 
             return $r;
-        }, array_slice($recent, 0, 8));
+        }, array_slice($recent, 0, 25));
 
         $trendOut = [];
         foreach ($trend as $d => $v) {
@@ -203,6 +203,7 @@ class EventDashboardController extends EventScopedController
 
         return [
             'isParent' => $isParent,
+            'terms' => $this->terms($event),
             'sum' => $sum,
             'subs' => array_values($perSub),
             'trend' => $trendOut,
@@ -211,6 +212,31 @@ class EventDashboardController extends EventScopedController
     }
 
     /** Progres kelengkapan tiap menu, dipakai kartu di dashboard event. */
+    /** ATURAN ISTILAH BAKU: Peserta (perorangan), Tim (lomba tim), Pendaftar (campuran). Dashboard hanya membaca dari sini. */
+    private function terms(Event $event): array
+    {
+        $isParent = $event->parent_id === null && $event->children()->exists();
+        $events = $isParent ? $event->children()->get() : collect([$event]);
+        $teamEvents = $events->filter(fn ($e) => $e->competition_type === 'team');
+        $mode = $teamEvents->isEmpty() ? 'individual' : ($teamEvents->count() === $events->count() ? 'team' : 'mixed');
+
+        $teams = 0;
+        $members = 0;
+        if ($teamEvents->isNotEmpty()) {
+            $rows = \Illuminate\Support\Facades\DB::table('registration_teams as t')
+                ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                ->whereIn('r.event_id', $teamEvents->pluck('id')->all())
+                ->whereNotIn('r.status', ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'])
+                ->get(['t.members']);
+            $teams = $rows->count();
+            foreach ($rows as $row) {
+                $members += count((array) json_decode($row->members ?? '[]', true));
+            }
+        }
+
+        return ['mode' => $mode, 'teams' => $teams, 'members' => $members];
+    }
+
     private function progress(Event $event): array
     {
         $db = \Illuminate\Support\Facades\DB::class;
@@ -232,6 +258,8 @@ class EventDashboardController extends EventScopedController
         $regSet = (bool) ($event->registration_start && $event->registration_end);
         $prepSet = (bool) ($event->preparation_start && $event->preparation_end);
         $agendas = $db::table('event_agendas')->where('event_id', $event->id);
+        $rundown = $db::table('event_rundown_items')->where('event_id', $event->id);
+        $rundownRemind = \Illuminate\Support\Facades\Schema::hasColumn('event_rundown_items', 'remind_minutes');
         $orders = $db::table('ticket_orders')->where('event_id', $event->id);
         $types = $db::table('ticket_types')->where('event_id', $event->id);
         $vs = $db::table('voting_settings')->where('event_id', $event->id)->first();
@@ -243,8 +271,8 @@ class EventDashboardController extends EventScopedController
         $out['kalender'] = $make([
             $step('Atur periode pendaftaran', $regSet, "$base/kalender"),
             $step('Atur periode persiapan (opsional)', true, "$base/kalender"),
-            $step('Tambah minimal 1 agenda', (clone $agendas)->exists(), "$base/kalender"),
-            $step('Aktifkan pengingat pada agenda', (clone $agendas)->whereNotNull('remind_minutes')->exists(), "$base/kalender"),
+            $step('Susun rundown (minimal 1 sesi)', (clone $rundown)->exists() || (clone $agendas)->exists(), "$base/kalender?tab=rundown"),
+            $step('Aktifkan pengingat pada sesi', ($rundownRemind && (clone $rundown)->whereNotNull('remind_minutes')->exists()) || (clone $agendas)->whereNotNull('remind_minutes')->exists(), "$base/kalender?tab=rundown"),
         ]);
 
         $out['tiket'] = $make([
@@ -603,6 +631,7 @@ class EventDashboardController extends EventScopedController
                 'note' => $r->review_note,
                 'at' => $fmt($r->created_at),
                 'followup_done' => $r->completed_at !== null,
+                'verified' => ($r->verified_at ?? null) !== null,
                 'teams' => $teams->get($r->id, collect())->map(fn ($t) => ['name' => $t->name, 'category' => $cats->get($t->participant_category_id)])->values(),
                 'answers' => (object) array_merge(
                     (array) \App\Support\RegistrationForm::publicAnswers($r->answers),

@@ -1,10 +1,30 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Banknote, CalendarDays, Check, CheckCircle2, ChevronRight, ClipboardList, Clock, Layers, MapPin, ScanLine, Ticket, Users } from 'lucide-react';
-import { useId } from 'react';
+import { Children, useId, useState, type ReactNode } from 'react';
 import PanelLayout from '@/components/panel/panel-layout';
 import EventDashboardMobile from '@/components/mobile/pages/event-dashboard-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import { eventMenuIcons } from '@/data/event-menu-icons';
+
+function PagedList({ children, per = 5 }: { children: ReactNode; per?: number }) {
+    const items = Children.toArray(children);
+    const [page, setPage] = useState(0);
+    const pages = Math.max(1, Math.ceil(items.length / per));
+    const cur = Math.min(page, pages - 1);
+    const btn = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 disabled:opacity-40 dark:border-white/15 dark:text-slate-300';
+    return (
+        <div>
+            <ul className="mt-3 divide-y divide-slate-100 dark:divide-white/10">{items.slice(cur * per, cur * per + per)}</ul>
+            {pages > 1 && (
+                <div className="mt-3 flex items-center justify-between">
+                    <button type="button" disabled={cur === 0} onClick={() => setPage(cur - 1)} className={btn}>Sebelumnya</button>
+                    <span className="text-xs font-bold text-slate-500">{cur + 1}/{pages}</span>
+                    <button type="button" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)} className={btn}>Berikutnya</button>
+                </div>
+            )}
+        </div>
+    );
+}
 
 type Ev = {
     id: number;
@@ -25,7 +45,8 @@ type Prog = { steps: Step[]; done: number; total: number; next: { label: string;
 type Sum = { total: number; lunas: number; menunggu: number; batal: number; revenue: number; tickets: number; hadir: number; visitors?: number; v_hadir?: number; pending_amt?: number };
 type SubStat = Sum & { id: number; title: string; method: string | null; quota: number };
 type Recent = { at: string | null; name: string; sub: string; kind: 'tiket' | 'formulir'; status: 'lunas' | 'menunggu' | 'batal'; note: string };
-type Stats = { isParent: boolean; sum: Sum; subs: SubStat[]; trend: { date: string; n: number; rev: number }[]; recent: Recent[] };
+type Terms = { mode: 'individual' | 'team' | 'mixed'; teams: number; members: number };
+type Stats = { isParent: boolean; terms?: Terms; sum: Sum; subs: SubStat[]; trend: { date: string; n: number; rev: number }[]; recent: Recent[] };
 
 const fmt = (d: string) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 const pct = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
@@ -144,10 +165,11 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
     const vis = s?.visitors ?? 0;
     const vHadir = s?.v_hadir ?? 0;
     const pend = s?.pending_amt ?? 0;
+    const terms = stats?.terms;
     // Kartu menyesuaikan isi event: peserta dan pendapatan selalu ada, sisanya hanya bila relevan.
     const statCards: StatCard[] = [];
     if (s) {
-        statCards.push({ label: 'Total peserta', value: String(s.total), sub: `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' });
+        statCards.push({ label: terms?.mode === 'team' ? 'Total tim' : terms?.mode === 'mixed' ? 'Total pendaftar' : 'Total peserta', value: terms?.mode === 'team' ? String(terms.teams) : String(s.total), sub: terms?.mode === 'team' ? `${terms.members} anggota terdaftar` : `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' });
         statCards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' });
         if (vis > 0) {
             statCards.push({ label: 'Pengunjung', value: String(vis), sub: `${vHadir} sudah check-in · tiket pengunjung lunas`, Icon: Users, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', bar: Math.round((vHadir / vis) * 100) });
@@ -156,7 +178,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
             statCards.push({ label: 'Kehadiran peserta', value: `${s.hadir}/${s.tickets}`, sub: `${hadirPct}% peserta sudah check-in`, Icon: ScanLine, tone: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300', bar: hadirPct });
         }
         if (s.menunggu > 0 || pend > 0) {
-            statCards.push({ label: 'Menunggu bayar', value: pend > 0 ? rp(pend) : String(s.menunggu), sub: `${s.menunggu} peserta menunggu${s.batal > 0 ? ` · ${s.batal} batal / kedaluwarsa` : ''}`, Icon: Clock, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' });
+            statCards.push({ label: 'Menunggu bayar', value: pend > 0 ? rp(pend) : String(s.menunggu), sub: `${s.menunggu} ${terms?.mode === 'team' ? 'pendaftaran tim' : terms?.mode === 'mixed' ? 'pendaftar' : 'peserta'} menunggu${s.batal > 0 ? ` · ${s.batal} batal / kedaluwarsa` : ''}`, Icon: Clock, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' });
         }
     }
 
@@ -284,7 +306,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                     </section>
 
                     <section className="grid items-stretch gap-5 lg:grid-cols-2">
-                        <div className={card}>
+                        <div className={`${card} flex flex-col`}>
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-base font-bold">Tren pendaftaran</h3>
                                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">14 hari terakhir</span>
@@ -292,7 +314,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                             {trend.every((t) => t.n === 0) ? (
                                 <p className="py-12 text-center text-sm font-semibold text-slate-500">Belum ada pendaftaran dalam 14 hari terakhir.</p>
                             ) : (
-                                <div className="mt-5 flex h-44 items-end gap-1.5 overflow-x-auto">
+                                <div className="mt-5 flex min-h-44 flex-1 items-end gap-1.5 overflow-x-auto">
                                     {trend.map((t) => (
                                         <div key={t.date} className="flex h-full min-w-[30px] flex-1 flex-col items-center justify-end gap-1">
                                             <span className="text-[11px] font-bold">{t.n > 0 ? t.n : ''}</span>
@@ -309,7 +331,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                             {stats.recent.length === 0 ? (
                                 <p className="py-12 text-center text-sm font-semibold text-slate-500">Belum ada pendaftaran atau pesanan.</p>
                             ) : (
-                                <ul className="mt-3 divide-y divide-slate-100 dark:divide-white/10">
+                                <PagedList>
                                     {stats.recent.map((r, i) => (
                                         <li key={i} className="flex items-center gap-3 py-3">
                                             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${r.kind === 'tiket' ? 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300'}`}>
@@ -325,7 +347,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                                             </div>
                                         </li>
                                     ))}
-                                </ul>
+                                </PagedList>
                             )}
                         </div>
                     </section>
