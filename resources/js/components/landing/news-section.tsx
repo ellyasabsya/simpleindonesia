@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Newspaper } from 'lucide-react';
-import Section, { Placeholder } from './section';
+import Section from './section';
 
 type NewsCard = {
     id: number;
@@ -14,7 +14,6 @@ type NewsCard = {
 export default function NewsSection() {
     const props = usePage().props as unknown as { latestNews?: NewsCard[] };
     const items = (props.latestNews ?? []).slice(0, 3);
-    if (items.length === 0) return null;
 
     return (
         <Section
@@ -23,9 +22,13 @@ export default function NewsSection() {
             description="Kabar terbaru seputar event dan kegiatan di SIMPLE."
             href="/berita"
             linkLabel="Lihat Semua Berita"
+            compact
         >
             {items.length === 0 ? (
-                <Placeholder label="Belum ada berita." />
+                <div className="rounded-3xl border border-slate-200 bg-white/70 px-6 py-10 text-center backdrop-blur dark:border-white/10 dark:bg-white/5">
+                    <p className="text-lg font-extrabold text-slate-900 dark:text-white">Kabar terbaru akan hadir di sini</p>
+                    <p className="mx-auto mt-1 max-w-md text-sm text-slate-600 dark:text-slate-300">Pantau terus informasi dan kegiatan terbaru dari SIMPLE.</p>
+                </div>
             ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {items.map((n) => (
