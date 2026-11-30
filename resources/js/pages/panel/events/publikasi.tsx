@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Check, Clock, Eye, EyeOff, Loader2, Megaphone, MessageSquareWarning, Send, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { field } from '../../../lib/form-classes';
 
 type Crit = { name: string; description?: string; weight: number; subs?: { name: string; weight: number }[] };
 type Rules = {
@@ -22,7 +23,6 @@ type EventPub = {
 const solid = 'rounded-2xl bg-white md:rounded-3xl shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-white/10';
 const h = 'text-[17px] font-semibold text-slate-900 md:text-lg md:font-black dark:text-white';
 const sub = 'mt-0.5 text-[13px] leading-snug text-slate-600 md:text-sm dark:text-slate-300';
-const field = 'h-10 w-full rounded-2xl border border-slate-300 bg-white px-3 text-base font-semibold md:h-12 md:px-4 md:text-sm text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-white/15 dark:bg-slate-950 dark:text-white';
 
 function Row({ k, v }: { k: string; v: string }) {
     return (
@@ -129,7 +129,7 @@ function RulesCard({ pub, base, multi, onGoSettings }: { pub: Pub; base: string;
                 {pub.rules_sent && !pub.up_to_date && (
                     <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Catatan perubahan untuk peserta (opsional)" className={`${field} flex-1`} />
-                        <button type="button" disabled={busy} onClick={() => send(true)} className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-indigo-600 px-6 md:h-12 text-sm font-extrabold md:rounded-2xl text-white hover:bg-indigo-700 disabled:opacity-60"><Send className="h-4 w-4" /> Kirim perubahan</button>
+                        <button type="button" disabled={busy} onClick={() => send(true)} className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full bg-indigo-600 px-6 text-sm font-extrabold md:rounded-2xl text-white hover:bg-indigo-700 disabled:opacity-60"><Send className="h-4 w-4" /> Kirim perubahan</button>
                     </div>
                 )}
             </div>

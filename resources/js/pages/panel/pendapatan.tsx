@@ -31,8 +31,8 @@ const STATUS: Record<string, { label: string; style: string }> = {
 
 const panel = 'rounded-3xl border border-slate-200/70 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900/60';
 const label = 'text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300';
-const input = 'mt-1.5 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
-const btn = 'rounded-2xl bg-indigo-900 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60';
+const input = 'mt-1.5 h-[42px] w-full rounded-2xl border border-slate-200 bg-white px-4 text-base md:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const btn = 'inline-flex h-[42px] items-center justify-center rounded-2xl bg-indigo-900 px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function PanelPendapatan({ summary, balances, history, account, hold_until, has_pin, pin_locked_until, email_hint, institution_name, can_withdraw, min }: Props) {
     const [target, setTarget] = useState<Bal | null>(null);
@@ -302,7 +302,7 @@ export default function PanelPendapatan({ summary, balances, history, account, h
                                 {pinForm.errors.pin && <p className="mt-1 text-xs text-rose-600">{pinForm.errors.pin}</p>}
                             </label>
                             <div className="mt-5 flex items-center justify-between gap-3">
-                                <button type="button" onClick={closeModal} className="px-4 py-3 text-sm font-extrabold">Batal</button>
+                                <button type="button" onClick={closeModal} className="h-[42px] px-4 text-sm font-extrabold">Batal</button>
                                 <button type="submit" disabled={pinForm.processing} className={`${btn} flex-1`}>{pinForm.processing ? 'Menyimpan…' : 'Simpan PIN'}</button>
                             </div>
                         </form>
@@ -326,7 +326,7 @@ export default function PanelPendapatan({ summary, balances, history, account, h
                                     {wd.errors.pin && <p className="mt-1 text-xs text-rose-600">{wd.errors.pin}</p>}
                                 </label>
                                 <div className="mt-5 flex justify-end gap-2">
-                                    <button type="button" onClick={closeModal} className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-bold dark:border-white/10">Batal</button>
+                                    <button type="button" onClick={closeModal} className="h-[42px] rounded-2xl border border-slate-200 px-5 text-sm font-bold dark:border-white/10">Batal</button>
                                     <button type="submit" disabled={wd.processing} className={btn}>{wd.processing ? 'Mengirim…' : 'Ajukan penarikan'}</button>
                                 </div>
                             </form>
