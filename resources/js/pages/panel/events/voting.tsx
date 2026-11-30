@@ -1,6 +1,6 @@
 import { Receipt as StatReceipt, Users as StatUsers, Vote as StatVote, Wallet as StatWallet } from 'lucide-react';
-import PanelLayout from '@/components/panel/panel-layout';
-import { router, useForm, usePage } from '@inertiajs/react';
+import BasePanelLayout from '@/components/panel/panel-layout';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Camera, Check, Eye, Gift, Layers, Link2, MessageSquare, Pencil, Plus, Receipt, Trash2, Trophy, Users, Wallet, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import VotingPanelMobile from '@/components/mobile/pages/voting-panel-mobile';
@@ -192,7 +192,34 @@ function CategoryTable({ categories, participants, base, unassigned, maxEnd, onD
     );
 }
 
-export default function Voting({ eventId, eventEnd, settings, categories, participants, gifts }: Props) {
+type ParentBar = { base: string; current: number; subs: { id: number; title: string }[] };
+
+// Di menu induk (rangkaian): pemilih sub-event di atas halaman. Event tunggal tidak punya parentBar, jadi tampil seperti biasa.
+function PanelLayout(props: React.ComponentProps<typeof BasePanelLayout>) {
+    const pb = (usePage().props as any).parentBar as ParentBar | null | undefined;
+    if (!pb) return <BasePanelLayout {...props} />;
+    const chip = (on: boolean) =>
+        `shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${on ? 'border-indigo-900 bg-indigo-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-white/15 dark:bg-white/5 dark:text-slate-200'}`;
+    return (
+        <BasePanelLayout {...props}>
+            <div className="space-y-3 md:space-y-5">
+                <div className={`${card} flex items-center gap-2 overflow-x-auto px-3 py-2 md:flex-wrap md:px-4 md:py-3`}>
+                    <span className={`${lbl} mr-1 shrink-0`}>Sub-event</span>
+                    {pb.subs.map((s) => (
+                        <Link key={s.id} href={`${pb.base}?sub=${s.id}`} className={chip(pb.current === s.id)}>{s.title}</Link>
+                    ))}
+                </div>
+                {props.children}
+            </div>
+        </BasePanelLayout>
+    );
+}
+
+export default function Voting(props: Props) {
+    return <VotingInner key={props.eventId} {...props} />;
+}
+
+function VotingInner({ eventId, eventEnd, settings, categories, participants, gifts }: Props) {
     const base = `/panel/event/${eventId}/voting`;
     const phone = usePhone();
     const { stats, setStats } = useVotingStats(base);

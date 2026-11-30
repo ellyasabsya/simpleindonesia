@@ -42,6 +42,27 @@ class VotingSettingsController extends Controller
     public function index(Request $request, Event $event)
     {
         $this->guard($request, $event);
+
+        // Sub-event tidak punya halaman sendiri: arahkan ke induk dengan ?sub=ID (pola sama dengan Penilaian).
+        if ($event->parent_id !== null) {
+            return redirect('/panel/event/'.$event->parent_id.'/voting?'.http_build_query(['sub' => $event->id] + $request->query()));
+        }
+
+        // Induk menampilkan halaman Voting lengkap milik sub-event terpilih (?sub=ID).
+        $parent = $event;
+        $bar = null;
+        if ($event->children()->exists()) {
+            $kids = $event->children()->orderBy('id')->get();
+            $current = (int) (optional($kids->firstWhere('id', (int) $request->input('sub', '')))->id ?? $kids->first()->id);
+            $bar = [
+                'base' => "/panel/event/{$event->id}/voting",
+                'current' => $current,
+                'subs' => $kids->map(fn ($k) => ['id' => (int) $k->id, 'title' => $k->title])->values()->all(),
+            ];
+            $event = $kids->firstWhere('id', $current);
+            $this->guard($request, $event);
+        }
+
         $s = $this->settings($event->id);
 
         $props = [
@@ -70,7 +91,7 @@ class VotingSettingsController extends Controller
 
         $dash = app(\App\Http\Controllers\Panel\EventDashboardController::class);
 
-        return \Closure::bind(fn () => $this->render('panel/events/voting', $event, $props), $dash, \App\Http\Controllers\Panel\EventDashboardController::class)();
+        return \Closure::bind(fn () => $this->render('panel/events/voting', $parent, $props + ['parentBar' => $bar]), $dash, \App\Http\Controllers\Panel\EventDashboardController::class)();
     }
 
     private function dtLocal($v): ?string
