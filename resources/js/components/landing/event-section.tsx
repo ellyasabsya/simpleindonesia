@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, Dumbbell, Layers, MapPin, PartyPopper, Presentation, Store, Tag, Trophy, User } from 'lucide-react';
+import { ArrowRight, CalendarDays, Dumbbell, Layers, MapPin, PartyPopper, Presentation, Store, Tag, Trophy, User } from 'lucide-react';
 import type { ComponentType } from 'react';
-import Section, { Placeholder } from './section';
+import { useAuth } from '@/lib/auth';
+import Section from './section';
+import { waLink } from '@/lib/contact';
 
 type StatusKey = 'selesai' | 'segera' | 'berlangsung';
 
@@ -146,6 +148,7 @@ export function Card({ event }: { event: EventCard }) {
 
 export default function EventSection() {
     const { events = [] } = usePage<{ events?: EventCard[] }>().props;
+    const { user, dashboardUrl } = useAuth();
 
     return (
         <Section
@@ -156,7 +159,26 @@ export default function EventSection() {
             linkLabel="Lihat Semua Event"
         >
             {events.length === 0 ? (
-                <Placeholder label="Belum ada event" />
+                <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-white/70 p-8 text-center backdrop-blur dark:border-white/10 dark:bg-white/5">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
+                        <CalendarDays className="h-7 w-7" />
+                    </span>
+                    <div>
+                        <p className="text-xl font-extrabold text-slate-900 dark:text-white">Event pertama akan segera hadir</p>
+                        <p className="mx-auto mt-1 max-w-md text-sm text-slate-600 dark:text-slate-300">
+                            Punya acara? Buat dan publikasikan di SIMPLE, lengkap dengan pendaftaran, tiket, penilaian juri, dan voting.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-3">
+                        <Link
+                            href={user ? dashboardUrl : '/register'}
+                            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-900 to-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-blue-600/30 transition hover:opacity-90"
+                        >
+                            {user ? 'Buka Dashboard' : 'Buat event'} <ArrowRight className="h-5 w-5" />
+                        </Link>
+                        <a href={waLink('Halo SIMPLE, saya ingin bertanya tentang membuat event.')} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-white px-6 py-3 font-bold text-slate-900 shadow transition hover:bg-slate-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/20">Tanya via WhatsApp</a>
+                    </div>
+                </div>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {events.slice(0, 4).map((e) => (

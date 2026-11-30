@@ -9,6 +9,7 @@ export default function TicketSection() {
             description="Kelola tiket event Anda dengan mudah, aman, dan tercetak otomatis."
             href="/tickets"
             linkLabel="Lihat Semua Tiket"
+            compact
         >
             <TicketShowcase />
         </Section>

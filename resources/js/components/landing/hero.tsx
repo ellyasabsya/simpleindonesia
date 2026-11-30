@@ -3,7 +3,6 @@ import { Link, usePage } from '@inertiajs/react';
 import { goTo } from '@/lib/scroll';
 import { ArrowRight, CalendarDays, MapPin, Megaphone, Star, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { events as sampleEvents } from '@/data/events';
 
 function FloatingCard({
     icon: Icon,
@@ -65,14 +64,29 @@ function PhoneCarousel() {
               location: e.location ?? '',
               date: slideDate(e.starts_at, e.ends_at),
           }))
-        : sampleEvents;
+        : [];
     const [paused, setPaused] = useState(false);
 
     useEffect(() => {
-        if (paused) return;
+        if (paused || events.length < 2) return;
         const timer = setInterval(() => setIndex((i) => (i + 1) % events.length), 4000);
         return () => clearInterval(timer);
     }, [paused, events.length]);
+
+    if (events.length === 0) {
+        return (
+            <div className="relative w-[270px] overflow-hidden rounded-[2.8rem] border-[10px] border-slate-900 bg-white shadow-2xl shadow-indigo-900/30 dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" />
+                <div className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-b from-indigo-900 via-blue-700 to-purple-600 px-6 text-center text-sm font-semibold text-white/90">
+                    Event akan tampil di sini
+                </div>
+                <div className="space-y-1.5 px-4 pb-4 pt-3 text-center">
+                    <p className="text-base font-black leading-tight text-slate-900 dark:text-white">Belum ada event</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Event yang dipublikasikan akan muncul di sini.</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div
@@ -177,16 +191,13 @@ export default function Hero() {
                             {user ? "Buka Dashboard" : "Mulai Sekarang"} <ArrowRight className="h-5 w-5" />
                         </Link>
                         <a
-                            href="#event" onClick={(e) => goTo(e, "event")}
+                            href="#paket" onClick={(e) => goTo(e, "paket")}
                             className="rounded-2xl bg-white px-8 py-4 font-bold text-slate-900 shadow transition hover:bg-slate-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                         >
                             Pelajari Fitur
                         </a>
                     </div>
 
-                    <p className="mt-10 inline-block rounded-full bg-white px-6 py-3 text-slate-700 shadow-sm dark:bg-white/10 dark:text-slate-200">
-                        Dipercaya oleh <b>500+</b> Organizer
-                    </p>
                 </div>
 
                 {/* Sisi kanan: HP di tengah, kartu di kiri dan kanan agar tidak menutupi poster */}

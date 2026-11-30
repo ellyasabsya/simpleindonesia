@@ -14,6 +14,7 @@ type NewsCard = {
 export default function NewsSection() {
     const props = usePage().props as unknown as { latestNews?: NewsCard[] };
     const items = (props.latestNews ?? []).slice(0, 3);
+    if (items.length === 0) return null;
 
     return (
         <Section

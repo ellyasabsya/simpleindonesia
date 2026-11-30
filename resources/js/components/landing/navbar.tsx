@@ -22,7 +22,10 @@ export default function Navbar() {
     const [active, setActive] = useState('hero');
     const { dark, toggle } = useTheme();
     const { user, dashboardUrl } = useAuth();
-    const path = usePage().url.split('?')[0].split('#')[0];
+    const page = usePage<{ votings?: unknown[]; latestNews?: unknown[] }>();
+    const path = page.url.split('?')[0].split('#')[0];
+    const hasVoting = (page.props.votings ?? []).length > 0;
+    const hasNews = (page.props.latestNews ?? []).length > 0;
     const onHome = path === '/';
     const pathActive = Object.entries(pageLinks).find(([, href]) => path === href || path.startsWith(href + '/'))?.[0] ?? null;
     const hrefFor = (id: string) => (onHome ? `#${id}` : (pageLinks[id] ?? `/#${id}`));
@@ -50,9 +53,10 @@ export default function Navbar() {
             if (el) observer.observe(el);
         });
         return () => observer.disconnect();
-    }, [onHome]);
+    }, [onHome, hasVoting, hasNews]);
 
     const current = onHome ? active : pathActive;
+    const visibleLinks = links.filter((l) => !onHome || (l.id === 'voting' ? hasVoting : l.id === 'berita' ? hasNews : true));
 
     return (
         <>
@@ -73,7 +77,7 @@ export default function Navbar() {
                 </a>
 
                 <nav className="hidden rounded-full bg-white/60 p-1.5 shadow-sm backdrop-blur md:flex dark:bg-white/10">
-                    {links.map((link) => (
+                    {visibleLinks.map((link) => (
                         <a
                             key={link.id}
                             href={hrefFor(link.id)} onClick={(e) => (onHome ? goTo(e, link.id) : go(e, link.id))}

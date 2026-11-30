@@ -4,6 +4,7 @@ import Section, { Placeholder } from './section';
 
 export default function VotingSection() {
     const { votings = [] } = usePage<{ votings?: EventCard[] }>().props;
+    if (votings.length === 0) return null;
 
     return (
         <Section

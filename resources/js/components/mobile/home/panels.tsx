@@ -1,3 +1,4 @@
+import { waLink } from '@/lib/contact';
 import { Link } from '@inertiajs/react';
 import { CalendarDays, Check, ChevronDown, Layers, MapPin, Newspaper, Ticket, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -94,8 +95,7 @@ function Cover({ e, big, priority }: { e: EventCard; big?: boolean; priority?: b
         <div className={'relative overflow-hidden bg-slate-200 dark:bg-neutral-800 ' + 'aspect-[4/5]'}>
             {e.poster ? (
                 <>
-                    <img src={e.poster} alt="" aria-hidden loading="lazy" className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-2xl" />
-                    <img src={e.poster} alt={e.title} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" className="relative size-full object-contain" />
+                    <img src={e.poster} alt={e.title} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" className="absolute inset-0 size-full object-cover" />
                 </>
             ) : (
                 <div className={'absolute inset-0 flex items-center justify-center bg-gradient-to-br ' + pal.bg}>
@@ -112,7 +112,7 @@ function Cover({ e, big, priority }: { e: EventCard; big?: boolean; priority?: b
                 </div>
             )}
 
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                 <span className={'size-1.5 rounded-full ' + DOT[e.status.key]} />
                 {e.status.label}
             </span>
@@ -229,7 +229,20 @@ function FeaturedCarousel({ list }: { list: EventCard[] }) {
 /** Event: satu sorotan lanskap, rak geser "Segera dimulai", lalu daftar baris. */
 export function EventPanel({ events }: { events: EventCard[] }) {
     const [hero, ...others] = events;
-    if (!hero) return <Empty icon={<CalendarDays className="size-6" strokeWidth={1.5} />} text="Belum ada event" />;
+    if (!hero)
+        return (
+            <div className={'flex flex-col items-center gap-3 rounded-3xl px-5 py-12 text-center ' + FIELD}>
+                <CalendarDays className="size-7" strokeWidth={1.5} />
+                <p className="text-base font-semibold">Event pertama akan segera hadir</p>
+                <p className={'text-sm ' + MUTED}>Punya acara? Buat dan publikasikan di SIMPLE.</p>
+                <a href="/register" className="mt-1 flex h-11 items-center rounded-full bg-indigo-600 px-6 text-sm font-semibold text-white dark:bg-indigo-500">
+                    Mulai buat event
+                </a>
+                <a href={waLink('Halo SIMPLE, saya ingin bertanya tentang membuat event.')} target="_blank" rel="noopener noreferrer" className={'text-sm font-medium underline-offset-2 hover:underline ' + MUTED}>
+                    Atau tanya via WhatsApp
+                </a>
+            </div>
+        );
 
     const soon = others.filter((e) => e.status.key === 'segera').slice(0, 4);
     const rest = others.filter((e) => !soon.includes(e)).slice(0, 3);

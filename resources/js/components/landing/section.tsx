@@ -7,11 +7,12 @@ type Props = {
     href?: string;
     linkLabel?: string;
     children?: ReactNode;
+    compact?: boolean;
 };
 
-export default function Section({ id, title, description, href, linkLabel, children }: Props) {
+export default function Section({ id, title, description, href, linkLabel, children, compact }: Props) {
     return (
-        <section id={id} className="relative flex min-h-[calc(100svh-5rem)] scroll-mt-20 flex-col justify-start pt-24 pb-12">
+        <section id={id} className={`relative flex scroll-mt-20 flex-col justify-start pt-24 ${compact ? 'pb-0' : 'pb-12 min-h-[calc(100svh-5rem)]'}`}>
             <div className="mx-auto w-full max-w-7xl px-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>

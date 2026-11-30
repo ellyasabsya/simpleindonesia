@@ -16,7 +16,13 @@ export default function TicketShowcase() {
     }, []);
 
     if (rows === null) return <p className="py-10 text-center text-sm text-neutral-400">Memuat tiket...</p>;
-    if (rows.length === 0) return <p className="py-10 text-center text-sm text-neutral-500">Belum ada event dengan tiket yang dibuka.</p>;
+    if (rows.length === 0)
+        return (
+            <div className="rounded-3xl border border-slate-200 bg-white/70 px-6 py-10 text-center backdrop-blur dark:border-white/10 dark:bg-white/5">
+                <p className="text-lg font-extrabold text-slate-900 dark:text-white">Belum ada tiket yang dijual</p>
+                <p className="mx-auto mt-1 max-w-md text-sm text-slate-600 dark:text-slate-300">Tiket event akan muncul di sini begitu penyelenggara membukanya.</p>
+            </div>
+        );
 
     return (
         <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-5">
