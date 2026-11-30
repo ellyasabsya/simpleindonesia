@@ -159,8 +159,13 @@ const vDaftar = (d: Detail & { subs: Detail[] }): Errs => {
     if (!d.registration_method) { e.registration_method = 'Pilih cara pendaftaran peserta untuk rangkaian ini.'; return e; }
     d.subs.forEach((s, i) => {
         const x = vPeserta({ ...s, registration_method: d.registration_method }, `subs.${i}.`);
-        Object.entries(x).forEach(([k, v]) => { if (regKey.test(k) && !/valid_(from|until)$/.test(k)) e[k] = v; });
+        Object.entries(x).forEach(([k, v]) => { if (regKey.test(k) && !/valid_(from|until)$/.test(k) && !/bank_/.test(k)) e[k] = v; });
     });
+    if (d.registration_method === 'transfer_manual') {
+        if (!String((d as any).bank_name ?? '').trim()) e.bank_name = 'Nama bank wajib diisi.';
+        if (!/^[0-9 -]{5,}$/.test(String((d as any).bank_account_number ?? '').trim())) e.bank_account_number = 'Isi nomor rekening yang valid.';
+        if (!String((d as any).bank_account_name ?? '').trim()) e.bank_account_name = 'Nama pemilik rekening wajib diisi.';
+    }
     return e;
 };
 const vPj = (d: Detail, pre: string): Errs => {
@@ -825,6 +830,29 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
     );
 }
 
+function SeriesBank({ d, setData, err }: { d: any; setData: any; err: (k: string) => any }) {
+    return (
+        <div className={`${box} mb-4 space-y-4 p-4`}>
+            <div>
+                <b className="block text-sm">Rekening tujuan pembayaran (berlaku untuk semua event dalam rangkaian)</b>
+                <p className={help}>Cukup diisi sekali. Peserta transfer ke rekening ini untuk kegiatan mana pun di rangkaian.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+                {([['bank_name', 'Nama bank', 'Contoh: BCA, Mandiri, BRI'], ['bank_account_number', 'Nomor rekening', 'Hanya angka'], ['bank_account_name', 'Atas nama', 'Nama pemilik rekening']] as const).map(([k, t, ph]) => (
+                    <div key={k}>
+                        <label className={label}>{t} *</label>
+                        <input className="h-11 w-full rounded-xl border border-slate-200 bg-white/90 px-3 text-base outline-none md:text-[15px] focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800"
+                            inputMode={k === 'bank_account_number' ? 'numeric' : 'text'} maxLength={k === 'bank_account_number' ? 40 : 100}
+                            value={d[k] ?? ''} placeholder={ph}
+                            onChange={(ev) => setData((x: any) => ({ ...x, [k]: k === 'bank_account_number' ? ev.target.value.replace(/[^0-9 -]/g, '') : ev.target.value }))} />
+                        <Err m={err(k)} />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function RegistrasiBlocks({ d, set, pre, err }: Sec) {
     const inp = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base md:text-sm dark:border-white/10 dark:bg-white/5';
     if (d.registration_method === 'ticket') {
@@ -861,6 +889,9 @@ function RegistrasiBlocks({ d, set, pre, err }: Sec) {
         );
     }
     if (d.registration_method === 'transfer_manual') {
+        return <p className="text-sm text-slate-500 dark:text-slate-400">Rekening pembayaran mengikuti Event Utama.</p>;
+    }
+    if (false as boolean) {
         return (
             <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -1076,6 +1107,13 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         if (JSON.stringify(next) === JSON.stringify(data.subs)) return;
         setData((d) => ({ ...d, subs: next as any }));
     }, [series, data.registration_method, data.subs.length, JSON.stringify(data.subs.map((x: any) => [x.participant_categories, x.ends_at, x.registration_fee]))]);
+    // Rangkaian: rekening induk disalin ke semua sub-event.
+    useEffect(() => {
+        if (!series) return;
+        const b = { bank_name: (data as any).bank_name ?? '', bank_account_number: (data as any).bank_account_number ?? '', bank_account_name: (data as any).bank_account_name ?? '' };
+        if (data.subs.every((x: any) => x.bank_name === b.bank_name && x.bank_account_number === b.bank_account_number && x.bank_account_name === b.bank_account_name)) return;
+        setData((d) => ({ ...d, subs: d.subs.map((x: any) => ({ ...x, ...b })) as any }));
+    }, [series, (data as any).bank_name, (data as any).bank_account_number, (data as any).bank_account_name, data.subs.length]);
     // AUTO-TIKET-TUNGGAL: event tunggal ikut pola rangkaian (tiket per kategori, tanggal jual otomatis)
     useEffect(() => {
         if (series || data.registration_method !== 'ticket' || data.ticket_audience !== 'peserta') return;
@@ -1421,12 +1459,13 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                 </p>
                             </div>
                             <div><h3 className={h3}>Informasi Event</h3><InfoSection d={s} set={set} pre={pre} err={err} categories={categories} bounds={bounds} /></div>
-                            <div className="border-t border-slate-200/70 pt-6 dark:border-white/10"><h3 className={h3}>Peserta & Pendaftaran</h3><PesertaSection d={s} set={set} pre={pre} err={err} max={cap} hideRegistration ticketOnly={!!pkg && pkg.payment_type === 'revenue_share'} canTicket={pkg ? pkg.can_ticket : true} canTeam={pkg ? pkg.can_team : true} /></div>
+                            <div className="border-t border-slate-200/70 pt-6 dark:border-white/10"><h3 className={h3}>Peserta & Kuota</h3><PesertaSection d={s} set={set} pre={pre} err={err} max={cap} hideRegistration ticketOnly={!!pkg && pkg.payment_type === 'revenue_share'} canTicket={pkg ? pkg.can_ticket : true} canTeam={pkg ? pkg.can_team : true} /></div>
                             <div className="border-t border-slate-200/70 pt-6 dark:border-white/10"><h3 className={h3}>Penanggung Jawab</h3><PjSection d={s} set={set} pre={pre} err={err} /></div>
                         </div>
                     );
                 })()}
 
+                {cur === 'daftar' && data.registration_method === 'transfer_manual' && <SeriesBank d={data} setData={setData} err={err} />}
                 {cur === 'daftar' && (() => {
                     const forced = !!pkg && pkg.payment_type === 'revenue_share';
                     const canTicket = pkg ? pkg.can_ticket : true;

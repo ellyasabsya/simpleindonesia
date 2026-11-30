@@ -139,6 +139,9 @@ class EventController extends Controller
                 'subs.*.poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:30720'],
                 'subs.*.juknis' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
                 'registration_method' => ['required', Rule::in(['transfer_manual', 'ticket'])],
+                'bank_name' => ['required_if:registration_method,transfer_manual', 'nullable', 'string', 'max:60'],
+                'bank_account_number' => ['required_if:registration_method,transfer_manual', 'nullable', 'string', 'max:40', 'regex:/^[0-9 \-]+$/'],
+                'bank_account_name' => ['required_if:registration_method,transfer_manual', 'nullable', 'string', 'max:100'],
             ] + $this->detailRules('subs.*.', $maxCats);
         } else {
             $rules += $this->detailRules('', $maxCats);
@@ -199,6 +202,9 @@ class EventController extends Controller
             if (in_array($in['registration_method'] ?? null, ['transfer_manual', 'ticket'], true)) {
                 foreach (array_keys((array) ($in['subs'] ?? [])) as $k) {
                     $in['subs'][$k]['registration_method'] = $in['registration_method'];
+                    $in['subs'][$k]['bank_name'] = $in['bank_name'] ?? null;
+                    $in['subs'][$k]['bank_account_number'] = $in['bank_account_number'] ?? null;
+                    $in['subs'][$k]['bank_account_name'] = $in['bank_account_name'] ?? null;
                 }
                 $request->merge($in);
             }
@@ -441,7 +447,12 @@ class EventController extends Controller
                     'payment_method' => $payMethod,
                     'payment_proof' => $payProof,
                 ],
-            ] + ($series ? ['registration_method' => $data['registration_method']] : $detail($data)));
+            ] + ($series ? [
+                'registration_method' => $data['registration_method'],
+                'bank_name' => $data['registration_method'] === 'transfer_manual' ? ($data['bank_name'] ?? null) : null,
+                'bank_account_number' => $data['registration_method'] === 'transfer_manual' ? ($data['bank_account_number'] ?? null) : null,
+                'bank_account_name' => $data['registration_method'] === 'transfer_manual' ? ($data['bank_account_name'] ?? null) : null,
+            ] : $detail($data)));
 
             if (! $series) {
                 $saveCategories($main->id, $data['participant_categories'], in_array($data['category'] ?? '', ['perlombaan', 'olahraga'], true));

@@ -102,6 +102,24 @@ class Event extends Model
         return $query->whereNull('parent_id');
     }
 
+    /** Rekening tujuan pembayaran. Sub-event memakai rekening event utama bila ada. */
+    public function paymentAccount(): array
+    {
+        $src = $this;
+        if ($this->parent_id) {
+            $parent = static::find($this->parent_id);
+            if ($parent && $parent->bank_account_number) {
+                $src = $parent;
+            }
+        }
+
+        return [
+            'bank_name' => $src->bank_name,
+            'bank_account_number' => $src->bank_account_number,
+            'bank_account_name' => $src->bank_account_name,
+        ];
+    }
+
     /** Jendela pendaftaran [mulai, tutup]. Sub-event mewarisi kalender event utama. */
     public function registrationWindow(): array
     {

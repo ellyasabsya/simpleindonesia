@@ -418,12 +418,12 @@ function KegiatanTab({ event }: { event: Detail }) {
                         const daftar = !c.ticket_open && c.registration_method === 'transfer_manual';
                         return (
                             <article key={c.id} className="flex items-center gap-4 rounded-2xl border border-white/70 bg-white/70 p-3 shadow-sm backdrop-blur md:gap-5 md:p-4 dark:border-white/10 dark:bg-slate-900/50">
-                                <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 md:h-28 md:w-24">
+                                <Link href={`/events/${c.slug}`} aria-label={c.title} className="block h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 md:h-28 md:w-24">
                                     {c.poster && <img src={c.poster} alt={c.title} className="h-full w-full object-cover object-top" />}
-                                </div>
+                                </Link>
                                 <div className="min-w-0 flex-1">
                                     {c.category && <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">{c.category}</span>}
-                                    <h3 className="mt-1 text-lg font-bold">{c.title}</h3>
+                                    <h3 className="mt-1 text-lg font-bold"><Link href={`/events/${c.slug}`} className="hover:text-indigo-700 dark:hover:text-indigo-300">{c.title}</Link></h3>
                                     {c.description && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{c.description}</p>}
                                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-600 dark:text-slate-300">
                                         {c.starts_at && (
