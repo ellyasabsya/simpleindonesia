@@ -2,7 +2,8 @@ import PanelLayout from '@/components/panel/panel-layout';
 import RegistrasiIndukMobile from '@/components/mobile/pages/registrasi-induk-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, Layers, Paperclip, ScanLine, Plus, Search, Ticket, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, Layers, Paperclip, ScanLine, Plus, Search, Ticket, Trash2, Users, Wallet, X } from 'lucide-react';
+import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import { useMemo, useState } from 'react';
 
 type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date' | 'file';
@@ -203,43 +204,57 @@ export default function RegistrasiInduk({ subs, rows }: Props) {
                     />
                 )}
                 <div className={phone ? 'hidden' : 'space-y-5'}>
-                <div className={`${card} flex flex-wrap items-center justify-between gap-4 p-6`}>
-                    <div className="flex items-start gap-4">
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
-                            {mode === 'ticket' ? <Ticket className="h-6 w-6" /> : <Layers className="h-6 w-6" />}
-                        </span>
-                        <div>
-                            <h2 className="text-xl font-bold">
-                                {mode === 'all' && 'Registrasi semua sub-event'}
-                                {mode === 'ticket' && `Pendaftaran lewat pembelian tiket · ${cur?.title}`}
-                                {mode === 'form' && `Pendaftaran transfer manual · ${cur?.title}`}
-                            </h2>
-                            <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-300">
-                                {mode === 'all' && 'Pendaftar dari seluruh sub-event. Pilih satu sub-event di bawah untuk mengelolanya sesuai metode pendaftarannya: tiket atau transfer manual.'}
-                                {mode === 'ticket' && 'Pada sub-event ini peserta tidak mengisi formulir. Mereka terdaftar saat membeli tiket, dan setiap pemegang tiket di bawah adalah peserta.'}
-                                {mode === 'form' && (cur && cur.fee > 0 ? `Biaya pendaftaran ${rupiah(cur.fee)}. Peserta mengisi formulir dan mengunggah bukti transfer, lalu panitia memverifikasi.` : 'Peserta mengisi formulir pendaftaran, lalu panitia memverifikasi.')}
-                            </p>
-                            {mode === 'form' && cur && !cur.published && <p className="mt-2 text-xs font-semibold text-amber-700">Sub-event belum terbit, jadi form publik belum bisa dibuka.</p>}
-                            {mode === 'all' && unpublished.length > 0 && <p className="mt-2 text-xs font-semibold text-amber-700">Belum terbit: {unpublished.map((s) => s.title).join(', ')}.</p>}
+                {mode === 'form' && cur ? (
+                    <RegistrationInfoCard fee={cur.fee} isTeam={cur.isTeam} className={card}>
+                        {!cur.published && <p className="mt-2 text-xs font-semibold text-amber-700">Sub-event belum terbit, jadi form publik belum bisa dibuka.</p>}
+                    </RegistrationInfoCard>
+                ) : (
+                    <div className={`${card} flex flex-wrap items-start justify-between gap-4 p-6`}>
+                        <div className="flex items-start gap-4">
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/30">
+                                {mode === 'ticket' ? <Ticket className="size-6" /> : <Layers className="size-6" />}
+                            </span>
+                            <div>
+                                <h2 className="text-xl font-bold">{mode === 'ticket' ? `Pendaftaran lewat pembelian tiket · ${cur?.title}` : 'Registrasi semua sub-event'}</h2>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    {mode === 'ticket' ? 'Peserta terdaftar saat membeli tiket, dan setiap pemegang tiket adalah peserta.' : 'Pendaftar dari seluruh sub-event. Pilih sub-event di filter untuk mengelolanya.'}
+                                </p>
+                                {mode === 'all' && unpublished.length > 0 && <p className="mt-2 text-xs font-semibold text-amber-700">Belum terbit: {unpublished.map((x) => x.title).join(', ')}.</p>}
+                            </div>
                         </div>
-                    </div>
-                    {mode === 'ticket' && cur && (
-                        <Link href={`/panel/event/${cur.id}/tiket`} className="rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800">Atur jenis & harga tiket</Link>
-                    )}
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-3">
-                    {mode === 'all' && <>{stat('Pendaftar', String(open(scoped)), 'dari semua sub-event')}{stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau')}{stat('Terdaftar', String(count('terdaftar')), 'sudah terdaftar')}</>}
-                    {mode === 'ticket' && cur && <>{stat('Pesanan', String(cur.summary.orders), 'Total pesanan tiket')}{stat('Tiket terjual', String(cur.summary.sold), 'Pembayaran lunas')}{stat('Menunggu verifikasi', String(cur.summary.pending), 'Belum disetujui admin')}</>}
-                    {mode === 'form' && cur && <>{stat(cur.isTeam ? 'Tim terdaftar' : 'Pendaftar', String(cur.count), cur.quota ? `dari kuota ${cur.quota}` : 'tanpa batas kuota')}{stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau')}{stat('Disetujui', String(count('terdaftar')), 'sudah terdaftar')}</>}
-                </div>
-
-                {mode === 'form' && (
-                    <div className="flex gap-2">
-                        <button type="button" onClick={() => setTab('data')} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === 'data' ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>Pendaftar ({scoped.length})</button>
-                        <button type="button" onClick={() => setTab('form')} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === 'form' ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>Susun form</button>
+                        {mode === 'ticket' && cur && (
+                            <Link href={`/panel/event/${cur.id}/tiket`} className="rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800">Atur jenis & harga tiket</Link>
+                        )}
                     </div>
                 )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+                    {([
+                        [cur?.isTeam ? 'Tim terdaftar' : 'Pendaftar', String(open(scoped)), cur?.quota ? `dari kuota ${cur.quota}` : sub ? 'sub-event ini' : 'dari semua sub-event', Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300'],
+                        ['Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300'],
+                        ['Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300'],
+                        ['Total pendapatan', rupiah(scoped.filter((r) => r.kind === 'form' && r.status === 'terdaftar').reduce((t, r) => t + r.amount, 0)), 'transfer terverifikasi (tiket belum termasuk)', Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300'],
+                    ] as const).map(([label, value, note, Icon, bg, fg]) => (
+                        <div key={label} className={`${card} flex items-center gap-4 p-5`}>
+                            <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${bg} ${fg}`}><Icon className="size-5" /></span>
+                            <div className="min-w-0">
+                                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">{label}</div>
+                                <div className="text-2xl font-extrabold">{value}</div>
+                                <div className="text-xs text-slate-500">{note}</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="flex gap-2">
+                    {([['data', `Pendaftar (${open(scoped)})`], ['form', 'Susun form']] as const).map(([k, t]) => {
+                        const off = k === 'form' && mode !== 'form';
+                        return (
+                            <button key={k} type="button" disabled={off} title={off ? 'Pilih satu sub-event berformulir di filter' : undefined} onClick={() => setTab(k)}
+                                className={`rounded-xl px-4 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 ${tab === k ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>{t}</button>
+                        );
+                    })}
+                </div>
 
                 {(mode !== 'form' || tab === 'data') && (
                     <div className={`${card} overflow-hidden`}>
@@ -250,6 +265,10 @@ export default function RegistrasiInduk({ subs, rows }: Props) {
                                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                     <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={mode === 'ticket' ? 'Cari ID, nama, pembeli, kode' : 'Cari ID, nama, sekolah, sub-event'} className={`${field} w-full pl-9`} />
                                 </div>
+                                <select value={sub} onChange={(e) => pickSub(e.target.value)} aria-label="Filter sub-event" className={field}>
+                                    <option value="">Semua sub-event · {open(rows)}</option>
+                                    {subs.map((c) => <option key={c.id} value={String(c.id)}>{c.title} · {c.count}</option>)}
+                                </select>
                                 {mode === 'ticket' && (
                                     <select value={tp} onChange={(e) => { setTp(e.target.value); setPage(1); }} className={field}>
                                         <option value="">Semua jenis tiket</option>
@@ -264,12 +283,6 @@ export default function RegistrasiInduk({ subs, rows }: Props) {
                                     <a href={`/panel/event/${cur.id}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor CSV</a>
                                 )}
                                 <a href={`/panel/event/${scanId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={() => pickSub('')} className={chip(sub === '')}>Semua sub-event · {open(rows)}</button>
-                                {subs.map((c) => (
-                                    <button key={c.id} type="button" onClick={() => pickSub(String(c.id))} className={chip(sub === String(c.id))}>{c.title} · {c.count}</button>
-                                ))}
                             </div>
                             {cats.length > 1 && (
                                 <div className="flex flex-wrap items-center gap-2">
