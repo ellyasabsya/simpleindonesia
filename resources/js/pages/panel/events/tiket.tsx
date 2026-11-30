@@ -21,8 +21,8 @@ type Props = { eventId: number; salesOpen: boolean; manual?: boolean; audienceCh
 const rp = (n: number) => `Rp${new Intl.NumberFormat('id-ID').format(n)}`;
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const lbl = 'text-[11px] font-extrabold uppercase tracking-wider sm:text-xs text-slate-600 dark:text-slate-300';
-const inp = 'mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 sm:mt-1.5 sm:rounded-2xl text-base sm:px-4 sm:py-2.5 sm:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:bg-slate-100 disabled:text-slate-500 dark:border-white/10 dark:bg-white/5';
-const btn = 'rounded-2xl bg-indigo-900 px-4 py-2.5 sm:px-5 sm:py-3 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
+const inp = 'mt-1 h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 sm:mt-1.5 sm:rounded-2xl text-base sm:px-4 sm:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:bg-slate-100 disabled:text-slate-500 dark:border-white/10 dark:bg-white/5';
+const btn = 'h-[42px] rounded-2xl bg-indigo-900 px-4 sm:px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
 
 const SHEET_CSS = `
 @media (max-width:767px){
@@ -133,7 +133,7 @@ function SaleSettings({ base, s, salesOpen }: { base: string; s: SaleSchedule; s
     const dirty = start !== (s.start ?? '') || end !== (s.end ?? '');
     const bad = !!start && !!end && end < start;
     const status = s.state === 'buka' ? 'Sedang dalam jadwal penjualan.' : s.state === 'belum_dibuka' ? 'Belum waktunya buka.' : 'Jadwal penjualan sudah lewat.';
-    const field = 'mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-white/10 dark:bg-white/5';
+    const field = 'mt-1 h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-sm dark:border-white/10 dark:bg-white/5';
     return (
         <div className="space-y-4">
             <div>
@@ -156,7 +156,7 @@ function SaleSettings({ base, s, salesOpen }: { base: string; s: SaleSchedule; s
                 type="button"
                 disabled={!dirty || bad || saving}
                 onClick={() => router.post(`${base}/jadwal`, { sale_start: start || null, sale_end: end || null }, { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) })}
-                className="rounded-2xl bg-indigo-900 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-[42px] rounded-2xl bg-indigo-900 px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 {saving ? 'Menyimpan...' : 'Simpan jadwal'}
             </button>
@@ -311,7 +311,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                 <div className={`${card} p-6`}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         {tabBar}
-                        <button type="button" onClick={openNew} className={`${btn} inline-flex items-center gap-2 !py-2.5`}><Plus className="h-4 w-4" /> Tambah jenis</button>
+                        <button type="button" onClick={openNew} className={`${btn} inline-flex items-center gap-2`}><Plus className="h-4 w-4" /> Tambah jenis</button>
                     </div>
                     {isParent && (
                         <div className="mt-4 flex flex-wrap gap-2">
@@ -409,7 +409,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                                 <Step n={1} t="Dasar tiket" />
                                 {isParent && (
                                     <label className="block"><span className={lbl}>Sub-event</span>
-                                        <select value={targetSub} disabled={editing !== 'new'} onChange={(e) => setTargetSub(Number(e.target.value))} className={`${inp} max-md:!h-10 max-md:!text-base`}>
+                                        <select value={targetSub} disabled={editing !== 'new'} onChange={(e) => setTargetSub(Number(e.target.value))} className={`${inp} max-md:!h-[42px] max-md:!text-base`}>
                                             {subs.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
                                         </select>
                                         <span className="mt-1 block text-[11px] text-slate-500 sm:text-xs">{editing === 'new' ? 'Tiket akan dibuat untuk sub-event ini.' : 'Sub-event tidak bisa dipindah.'}</span>
@@ -417,15 +417,15 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                                 )}
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                                     <label className="col-span-2 block sm:col-span-1"><span className={lbl}>Nama jenis tiket</span>
-                                        <input value={d.name} onChange={(e) => form.setData('name', e.target.value)} placeholder="Reguler, VIP, Early Bird" className={`${inp} max-md:!h-10 max-md:!text-base`} />
+                                        <input value={d.name} onChange={(e) => form.setData('name', e.target.value)} placeholder="Reguler, VIP, Early Bird" className={`${inp} max-md:!h-[42px] max-md:!text-base`} />
                                         <span className="mt-1 block text-[11px] text-slate-500 sm:text-xs">Nama yang dilihat pembeli.</span>{err('name')}
                                     </label>
                                     <label className="block"><span className={lbl}>Harga tiket (Rp)</span>
-                                        <input type="number" inputMode="numeric" min={0} disabled={locked} value={d.price} onChange={(e) => form.setData('price', e.target.value)} placeholder="0 untuk gratis" className={`${inp} max-md:!h-10 max-md:!text-base`} />
+                                        <input type="number" inputMode="numeric" min={0} disabled={locked} value={d.price} onChange={(e) => form.setData('price', e.target.value)} placeholder="0 untuk gratis" className={`${inp} max-md:!h-[42px] max-md:!text-base`} />
                                         <span className="mt-1 block text-[11px] text-slate-500 sm:text-xs">{locked ? 'Terkunci, sudah ada pesanan.' : 'Isi 0 untuk tiket gratis.'}</span>{err('price')}
                                     </label>
                                     <label className="block"><span className={lbl}>Kuota tiket</span>
-                                        <input type="number" inputMode="numeric" min={1} value={d.quota} onChange={(e) => form.setData('quota', e.target.value)} placeholder="100" className={`${inp} max-md:!h-10 max-md:!text-base`} />
+                                        <input type="number" inputMode="numeric" min={1} value={d.quota} onChange={(e) => form.setData('quota', e.target.value)} placeholder="100" className={`${inp} max-md:!h-[42px] max-md:!text-base`} />
                                         <span className="mt-1 block text-[11px] text-slate-500 sm:text-xs">Jumlah maksimum tiket yang bisa terjual.</span>{err('quota')}
                                     </label>
                                 </div>
@@ -456,14 +456,14 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                                     <div className="rounded-2xl border border-slate-200 p-3 sm:p-4 dark:border-white/10">
                                         <div className="text-sm font-semibold md:text-base md:font-extrabold">Masa berlaku tiket</div>
                                         <div className="relative mt-2">
-                                            <input type="number" inputMode="numeric" min={1} max={365} disabled={!!d.valid_date} value={d.valid_days} onChange={(e) => form.setData('valid_days', e.target.value)} className={`${inp} !mt-0 pr-14 max-md:!h-10 max-md:!text-base`} />
+                                            <input type="number" inputMode="numeric" min={1} max={365} disabled={!!d.valid_date} value={d.valid_days} onChange={(e) => form.setData('valid_days', e.target.value)} className={`${inp} !mt-0 pr-14 max-md:!h-[42px] max-md:!text-base`} />
                                             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">hari</span>
                                         </div>
                                         <p className="mt-1 text-xs text-slate-500">{d.valid_date ? 'Otomatis 1 hari, sesuai hari yang dipilih.' : 'Dihitung sejak tanggal event.'}</p>{err('valid_days')}
                                         {!parentMode && dayList.length > 1 && (audienceChoice === false || d.audience === 'umum') && (
                                             <div className="mt-3 border-t border-slate-100 pt-3 dark:border-white/10">
                                                 <span className={lbl}>Berlaku pada hari</span>
-                                                <select value={d.valid_date} disabled={locked} onChange={(e) => { const v = e.target.value; form.setData((p: any) => ({ ...p, valid_date: v, valid_days: v ? '1' : String(span), ...(v && p.custom_sale && p.valid_until > v ? { valid_until: v } : {}) })); }} className={`${inp} max-md:!h-10 max-md:!text-base`}>
+                                                <select value={d.valid_date} disabled={locked} onChange={(e) => { const v = e.target.value; form.setData((p: any) => ({ ...p, valid_date: v, valid_days: v ? '1' : String(span), ...(v && p.custom_sale && p.valid_until > v ? { valid_until: v } : {}) })); }} className={`${inp} max-md:!h-[42px] max-md:!text-base`}>
                                                     <option value="">Semua hari kegiatan</option>
                                                     {dayList.map((x, n) => <option key={x} value={x}>{`Hari ${n + 1}: ${dayName(x)}`}</option>)}
                                                 </select>
@@ -481,8 +481,8 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                                         </div>
                                         {d.custom_sale && (
                                             <div className="mt-3 grid gap-2">
-                                                <label className="block"><span className={lbl}>Mulai jual</span><input type="date" value={d.valid_from} onChange={(e) => form.setData('valid_from', e.target.value)} className={`${inp} max-md:!h-10 max-md:!text-base`} />{err('valid_from')}</label>
-                                                <label className="block"><span className={lbl}>Akhir jual</span><input type="date" value={d.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} className={`${inp} max-md:!h-10 max-md:!text-base`} />{err('valid_until')}</label>
+                                                <label className="block"><span className={lbl}>Mulai jual</span><input type="date" value={d.valid_from} onChange={(e) => form.setData('valid_from', e.target.value)} className={`${inp} max-md:!h-[42px] max-md:!text-base`} />{err('valid_from')}</label>
+                                                <label className="block"><span className={lbl}>Akhir jual</span><input type="date" value={d.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} className={`${inp} max-md:!h-[42px] max-md:!text-base`} />{err('valid_until')}</label>
                                             </div>
                                         )}
                                     </div>
@@ -499,7 +499,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
 {(audienceChoice === false || d.audience === 'umum') && (
                                     <div className="flex items-center justify-between gap-3 p-3 sm:gap-4 sm:p-4">
                                         <div><div className="text-sm font-semibold md:text-base md:font-extrabold">Maksimal tiket per pesanan</div><p className="text-xs text-slate-500">Batas 1 sampai 10 tiket.</p></div>
-                                        <input type="number" inputMode="numeric" min={1} max={10} value={d.max_per_order} onChange={(e) => form.setData('max_per_order', e.target.value)} className={`${inp} !mt-0 w-24 text-center max-md:!h-10 max-md:!text-base`} />
+                                        <input type="number" inputMode="numeric" min={1} max={10} value={d.max_per_order} onChange={(e) => form.setData('max_per_order', e.target.value)} className={`${inp} !mt-0 w-24 text-center max-md:!h-[42px] max-md:!text-base`} />
                                     </div>
 )}
                                 </div>
@@ -521,8 +521,8 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
 
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 py-3 pl-4 pr-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 dark:border-white/10">
                             <div className="flex gap-2">
-                                <button type="submit" disabled={!complete || form.processing} className={`${btn} max-md:!h-10 max-md:!py-0`}>{form.processing ? 'Menyimpan…' : editing === 'new' ? 'Tambahkan jenis tiket' : 'Simpan perubahan'}</button>
-                                <button type="button" onClick={close} className="rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold max-md:h-10 max-md:py-0 sm:px-5 sm:py-3 dark:border-white/10">Batal</button>
+                                <button type="submit" disabled={!complete || form.processing} className={`${btn}`}>{form.processing ? 'Menyimpan…' : editing === 'new' ? 'Tambahkan jenis tiket' : 'Simpan perubahan'}</button>
+                                <button type="button" onClick={close} className="h-[42px] rounded-2xl border border-slate-200 px-4 text-sm font-bold sm:px-5 dark:border-white/10">Batal</button>
                             </div>
                             {!complete && <p className="max-w-xs text-xs text-slate-500">Lengkapi dulu: nama tiket, harga (isi 0 untuk gratis), kuota, dan masa berlaku.</p>}
                         </div>

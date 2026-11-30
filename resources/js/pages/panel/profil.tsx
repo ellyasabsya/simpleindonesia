@@ -20,8 +20,8 @@ type Institution = {
 
 const card = 'rounded-3xl border border-white/70 bg-white/80 p-6 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const eyebrow = 'text-[11px] font-extrabold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-300';
-const ghost = 'inline-flex items-center gap-2 rounded-xl bg-white/90 px-5 py-3 text-sm font-bold shadow-sm transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20';
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/90 py-3 pl-11 pr-4 text-[15px] outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-800 dark:focus:ring-blue-500/20';
+const ghost = 'inline-flex h-[42px] items-center gap-2 rounded-xl bg-white/90 px-5 text-sm font-bold shadow-sm transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/90 py-3 pl-11 pr-4 text-base md:text-[15px] outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-800 dark:focus:ring-blue-500/20';
 
 function Field({ label, icon: Icon, optional, error, hint, ...props }: { label: string; icon: LucideIcon; optional?: boolean; error?: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
     return (
@@ -31,7 +31,7 @@ function Field({ label, icon: Icon, optional, error, hint, ...props }: { label: 
             </label>
             <div className="relative">
                 <Icon className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
-                <input {...props} className={inputCls} />
+                <input {...props} className={`${inputCls} !h-[42px] !py-0`} />
             </div>
             {error ? <p className="mt-1.5 text-sm font-semibold text-rose-500">{error}</p> : hint ? <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{hint}</p> : null}
         </div>
@@ -204,7 +204,7 @@ function ProfilDesktop({ institution, stats }: { institution: Institution; stats
                                 value={data.description}
                                 onChange={(e) => setData('description', e.target.value)}
                                 placeholder="Contoh: Komunitas seni di Batam yang rutin menggelar lomba vokal dan festival musik."
-                                className="w-full rounded-xl border border-slate-200 bg-white/90 p-4 text-[15px] outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-800 dark:focus:ring-blue-500/20"
+                                className="w-full rounded-xl border border-slate-200 bg-white/90 p-4 text-base md:text-[15px] outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-800 dark:focus:ring-blue-500/20"
                             />
                             <div className="mt-1 flex justify-between text-xs text-slate-500">
                                 <span className="text-rose-500">{errors.description}</span>
@@ -222,7 +222,7 @@ function ProfilDesktop({ institution, stats }: { institution: Institution; stats
                                     'Semua perubahan tersimpan.'
                                 )}
                             </span>
-                            <button disabled={processing || !isDirty} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-7 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-500/25 transition disabled:opacity-50">
+                            <button disabled={processing || !isDirty} className="flex items-center gap-2 h-[42px] rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-7 text-sm font-extrabold text-white shadow-md shadow-blue-500/25 transition disabled:opacity-50">
                                 {processing && <Loader2 className="h-4 w-4 animate-spin" />} Simpan perubahan
                             </button>
                         </div>

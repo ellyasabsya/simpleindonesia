@@ -10,7 +10,7 @@ type Props = { eventId: number; rows: Row[]; subs?: string[] };
 
 const PER_PAGE_OPTIONS = [10, 15, 25, 50];
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
-const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base md:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
 
 function xsrf() {
     const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
@@ -187,15 +187,15 @@ export default function Checkin({ eventId, rows: initial, subs: subList }: Props
                     <div className="space-y-4 p-4">
                         <div className="flex flex-wrap items-center gap-3">
                             <h3 className="mr-auto text-lg font-bold">Daftar peserta <span className="text-sm font-semibold text-slate-500">({list.length})</span></h3>
-                            <div className="flex gap-1 rounded-xl border border-slate-200 p-1 dark:border-white/10">
+                            <div className="flex h-[42px] items-center gap-1 rounded-xl border border-slate-200 p-1 dark:border-white/10">
                                 {tabBtn('semua', 'Semua')}{tabBtn('hadir', 'Sudah hadir')}{tabBtn('belum', 'Belum hadir')}
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Cari ID, nama, pembeli, kode" className={`${field} w-64 pl-9`} />
+                                <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Cari ID, nama, pembeli, kode" className={`${field} h-[42px] w-64 pl-9`} />
                             </div>
                             {types.length > 1 && (
-                                <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={field}>
+                                <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={`${field} h-[42px]`}>
                                     <option value="">Semua jenis tiket</option>
                                     {types.map((t) => <option key={t} value={t}>{t}</option>)}
                                 </select>
@@ -275,7 +275,7 @@ export default function Checkin({ eventId, rows: initial, subs: subList }: Props
                                 ))}
                                 <button type="button" className={pgIcon} disabled={cur >= pages} onClick={() => setPage(cur + 1)} aria-label="Berikutnya"><ChevronRight className="h-4 w-4" /></button>
                                 <button type="button" className={pgIcon} disabled={cur >= pages} onClick={() => setPage(pages)} aria-label="Halaman terakhir"><ChevronsRight className="h-4 w-4" /></button>
-                                <select value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }} className={`${field} ml-2 py-1.5`} aria-label="Baris per halaman">
+                                <select value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }} className={`${field} ml-2 h-[42px]`} aria-label="Baris per halaman">
                                     {PER_PAGE_OPTIONS.map((n) => <option key={n} value={n}>{n} per halaman</option>)}
                                 </select>
                             </div>

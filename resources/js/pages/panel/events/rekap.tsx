@@ -25,7 +25,7 @@ type Recap = {
 
 const solid = 'rounded-2xl bg-white md:rounded-3xl shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-white/10';
 const h = 'text-[17px] font-semibold text-slate-900 md:text-lg md:font-black dark:text-white';
-const field = 'h-10 w-full rounded-2xl border border-slate-300 bg-white px-3 text-base font-semibold md:h-11 md:px-4 md:text-sm text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-white/15 dark:bg-slate-950 dark:text-white';
+const field = 'h-[42px] w-full rounded-2xl border border-slate-300 bg-white px-3 text-base font-semibold md:px-4 md:text-sm text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-white/15 dark:bg-slate-950 dark:text-white';
 const area = 'w-full rounded-2xl border border-slate-300 bg-white px-3 py-2 text-base font-semibold md:px-4 md:py-3 md:text-sm text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-white/15 dark:bg-slate-950 dark:text-white';
 const num = (v: number | null) => (v === null || v === undefined ? '-' : new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(v));
 const TYPES = ['Teguran', 'Peringatan resmi', 'Pengurangan nilai', 'Konsekuensi khusus', 'Pembatalan hasil', 'Diskualifikasi'];
@@ -177,7 +177,7 @@ function CouncilCard({ c, rec, base }: { c: Council; rec: Recap; base: string })
                             {c.ids.map((id, i) => (
                                 <label key={id} className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                                     <span className="font-mono text-xs">{c.codes[i]}</span>
-                                    <input type="number" min={1} max={c.ids.length} value={ranks[id] ?? ''} onChange={(e) => setRanks({ ...ranks, [id]: e.target.value })} placeholder="urutan" className="h-10 w-24 rounded-xl border border-slate-300 bg-white px-3 text-base font-semibold md:text-sm text-slate-900" />
+                                    <input type="number" min={1} max={c.ids.length} value={ranks[id] ?? ''} onChange={(e) => setRanks({ ...ranks, [id]: e.target.value })} placeholder="urutan" className="h-[42px] w-24 rounded-xl border border-slate-300 bg-white px-3 text-base font-semibold md:text-sm text-slate-900" />
                                 </label>
                             ))}
                         </div>
@@ -605,11 +605,11 @@ export default function Rekap() {
                 </div>
 
                 <div className="mt-3 flex items-center gap-2 border-b border-slate-100 pb-3 md:mt-5 md:pb-5 dark:border-white/10">
-                    <button type="button" onClick={() => go(i - 1)} disabled={recaps.length < 2} aria-label="Sebelumnya" className="flex h-10 w-9 items-center justify-center rounded-2xl border border-slate-200 text-slate-600 md:h-11 md:w-11 hover:bg-slate-50 disabled:opacity-40 dark:border-white/10"><ChevronLeft className="h-4 w-4" /></button>
-                    <select value={i} onChange={(e) => setIdx(Number(e.target.value))} className={`${field} min-w-0 flex-1 !h-10 !px-2 !text-sm font-extrabold md:!h-11 md:!px-4`}>
+                    <button type="button" onClick={() => go(i - 1)} disabled={recaps.length < 2} aria-label="Sebelumnya" className="flex h-[42px] w-9 items-center justify-center rounded-2xl border border-slate-200 text-slate-600 md:w-[42px] hover:bg-slate-50 disabled:opacity-40 dark:border-white/10"><ChevronLeft className="h-4 w-4" /></button>
+                    <select value={i} onChange={(e) => setIdx(Number(e.target.value))} className={`${field} min-w-0 flex-1 !h-[42px] !px-2 !text-base font-extrabold md:!px-4 md:!text-sm`}>
                         {recaps.map((r, k) => <option key={r.category.id} value={k}>{r.locked ? '🔒 ' : r.saved ? '✔ ' : r.enabled ? '● ' : '○ '}{r.category.name} ({r.locked ? 'ditetapkan' : r.saved ? 'tersimpan' : r.enabled ? 'disahkan' : 'belum disahkan'})</option>)}
                     </select>
-                    <button type="button" onClick={() => go(i + 1)} disabled={recaps.length < 2} aria-label="Berikutnya" className="flex h-10 w-9 items-center justify-center rounded-2xl border border-slate-200 text-slate-600 md:h-11 md:w-11 hover:bg-slate-50 disabled:opacity-40 dark:border-white/10"><ChevronRight className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => go(i + 1)} disabled={recaps.length < 2} aria-label="Berikutnya" className="flex h-[42px] w-9 items-center justify-center rounded-2xl border border-slate-200 text-slate-600 md:w-[42px] hover:bg-slate-50 disabled:opacity-40 dark:border-white/10"><ChevronRight className="h-4 w-4" /></button>
                     <span className="w-9 text-right text-xs font-extrabold text-slate-500 md:w-12 md:text-sm">{i + 1}/{recaps.length}</span>
                 </div>
 

@@ -19,8 +19,8 @@ type Props = { eventId: number; eventEnd: string; settings: Settings; categories
 const rp = (n: number) => `Rp${new Intl.NumberFormat('id-ID').format(n)}`;
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const lbl = 'text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300';
-const inp = 'mt-1.5 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-base sm:px-4 sm:py-2.5 sm:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:bg-slate-100 dark:border-white/10 dark:bg-white/5';
-const btn = 'rounded-2xl bg-indigo-900 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
+const inp = 'mt-1.5 h-[42px] w-full rounded-2xl border border-slate-200 bg-white px-3 text-base sm:px-4 sm:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:bg-slate-100 dark:border-white/10 dark:bg-white/5';
+const btn = 'h-[42px] rounded-2xl bg-indigo-900 px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
 const EMOJIS = ['🔥', '🐻', '🚀', '🦁', '💎', '👑', '⭐', '❤️', '🎉', '🏆', '⚡', '🌟'];
 
 function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
@@ -117,7 +117,7 @@ function catStatus(c: Sched, _maxEnd: string) {
     return { label: 'Dibuka', cls: 'bg-emerald-100 text-emerald-800' };
 }
 
-const inpSm = 'w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const inpSm = 'w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-base sm:text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
 const ROW = 'items-center gap-2 md:grid-cols-[minmax(0,1.3fr)_8.5rem_minmax(0,1fr)_minmax(0,1fr)_2rem]';
 const tiny = 'mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 md:hidden';
 
@@ -359,7 +359,7 @@ export default function Voting({ eventId, eventEnd, settings, categories, partic
                                 <h3 className="flex items-center gap-2 text-xl font-bold"><Trophy className="h-5 w-5 text-indigo-600" /> Peserta voting</h3>
                                 <div className="flex flex-wrap gap-2">
                                     <button type="button" onClick={copyAll} disabled={participants.length === 0} className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold transition hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:bg-white/5">{copied === 'all' ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />} {copied === 'all' ? 'Tersalin' : 'Salin semua link foto'}</button>
-                                    <button type="button" onClick={openNewP} className={`${btn} inline-flex items-center gap-2 !py-2.5`}><Plus className="h-4 w-4" /> Tambah peserta</button>
+                                    <button type="button" onClick={openNewP} className={`${btn} inline-flex items-center gap-2`}><Plus className="h-4 w-4" /> Tambah peserta</button>
                                 </div>
                             </div>
                             <div className="mt-4 flex flex-wrap gap-2">
@@ -418,7 +418,7 @@ export default function Voting({ eventId, eventEnd, settings, categories, partic
                                     <h3 className="flex items-center gap-2 text-xl font-bold"><Gift className="h-5 w-5 text-indigo-600" /> Gift power-up</h3>
                                     <p className="mt-1 max-w-xl text-sm text-slate-600 dark:text-slate-300">Paket vote siap pilih. Pembeli cukup tap gift untuk mengisi jumlah otomatis. Gift tersimpan langsung, tanpa tombol Simpan pengaturan.</p>
                                 </div>
-                                <button type="button" onClick={openNewG} className={`${btn} inline-flex items-center gap-2 !py-2.5`}><Plus className="h-4 w-4" /> Tambah gift</button>
+                                <button type="button" onClick={openNewG} className={`${btn} inline-flex items-center gap-2`}><Plus className="h-4 w-4" /> Tambah gift</button>
                             </div>
                             {gifts.length === 0 ? (
                                 <div className="mt-4 rounded-2xl border-2 border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-white/10">Belum ada gift. Tambahkan paket seperti +10, +50, atau +100 vote.</div>
