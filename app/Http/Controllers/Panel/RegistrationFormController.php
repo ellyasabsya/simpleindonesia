@@ -73,7 +73,7 @@ class RegistrationFormController extends Controller
                 'label' => trim($f['label']),
                 'type' => $type,
                 'required' => (bool) ($f['required'] ?? false),
-                'stage' => (($f['stage'] ?? 'register') === 'after') ? 'after' : 'register',
+                'stage' => (($f['stage'] ?? 'after') === 'register' ? 'register' : 'after'),
                 'options' => $options,
                 'archived' => false,
             ];
@@ -125,8 +125,25 @@ class RegistrationFormController extends Controller
             throw ValidationException::withMessages(['note' => 'Alasan penolakan wajib diisi.']);
         }
 
+        // Pilihan form belum diambil dan belum ada kolom: panitia wajib memilih dulu (berlaku juga untuk halaman lama).
+        if ($d['status'] === 'terdaftar') {
+            $choice = DB::table('events')->where('id', $event->id)->value('registration_form_choice');
+            $hasCols = collect(\App\Support\FormFields::all($event))->contains(fn ($f) => empty($f['archived']));
+            if ($choice !== 'none' && ! $hasCols) {
+                throw ValidationException::withMessages(['choice' => 'Pilih dulu apakah pendaftaran memakai form tambahan.']);
+            }
+        }
+
+        // Event dengan kolom form: verifikasi belum menyetujui, peserta harus mengisi form dulu.
+        $hold = false;
+        if ($d['status'] === 'terdaftar' && $event->competition_type !== 'team' && count(\App\Support\FormFields::active($event, 'after')) > 0) {
+            $cur = DB::table('event_registrations')->where('event_id', $event->id)->where('id', $reg)->first();
+            $hold = $cur && $cur->completed_at === null;
+        }
+
         $n = DB::table('event_registrations')->where('event_id', $event->id)->where('id', $reg)->update([
-            'status' => $d['status'],
+            'status' => $hold ? 'menunggu' : $d['status'],
+            'verified_at' => $hold ? now() : null,
             'review_note' => $d['status'] === 'ditolak' ? trim($d['note']) : null,
             'reviewed_at' => now(),
             'updated_at' => now(),
@@ -141,9 +158,11 @@ class RegistrationFormController extends Controller
                     $ok = $d['status'] === 'terdaftar';
                     $needMore = $ok && $event->competition_type !== 'team' && count(\App\Support\FormFields::active($event, 'after')) > 0;
                     $to->notify(new \App\Notifications\AdminAlert(
-                        $ok ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak',
+                        $ok ? ($hold ? 'Lengkapi data pendaftaran' : 'Pendaftaran disetujui') : 'Pendaftaran ditolak',
                         $ok
-                            ? 'Pendaftaran Anda di "'.$event->title.'" disetujui.'.($needMore ? ' Panitia meminta data tambahan, silakan dilengkapi.' : '')
+                            ? ($hold
+                                ? 'Pendaftaran Anda di "'.$event->title.'" sudah diverifikasi. Lengkapi form data agar pendaftaran disetujui.'
+                                : 'Pendaftaran Anda di "'.$event->title.'" disetujui.')
                             : 'Pendaftaran Anda di "'.$event->title.'" ditolak. Alasan: '.trim($d['note']),
                         '/events/'.$event->id.'/daftar'
                     ));

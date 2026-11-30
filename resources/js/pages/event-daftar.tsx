@@ -313,7 +313,7 @@ export default function EventDaftar(p: Props) {
             ? { Icon: CheckCircle2, color: 'text-emerald-600', title: done ? 'Pendaftaran selesai' : 'Pendaftaran disetujui', text: isTeam ? 'Panitia sudah menyetujui pendaftaran Anda. Data anggota tiap tim akan diminta pada tahap berikutnya.' : (followup ? (followup.completed ? 'Data Anda sudah lengkap. Sampai jumpa di acara!' : 'Anda sudah terdaftar. Panitia meminta data tambahan, silakan lengkapi di bawah ini.') : 'Anda sudah terdaftar. Sampai jumpa di acara!') }
             : r.status === 'ditolak'
                 ? { Icon: XCircle, color: 'text-rose-600', title: 'Pendaftaran ditolak', text: r.note ? `Alasan dari panitia: ${r.note}` : 'Hubungi panitia untuk informasi lebih lanjut.' }
-                : { Icon: Clock, color: 'text-amber-500', title: justSent ? 'Pendaftaran terkirim' : 'Menunggu verifikasi panitia', text: 'Panitia akan memeriksa data' + (fee > 0 ? ' dan bukti transfer' : '') + ' Anda. Buka halaman ini lagi untuk melihat statusnya.' };
+                : { Icon: Clock, color: 'text-amber-500', title: followup ? 'Lengkapi data Anda' : justSent ? 'Pendaftaran terkirim' : 'Menunggu verifikasi panitia', text: followup ? 'Data Anda sudah diverifikasi panitia. Lengkapi form di bawah agar pendaftaran disetujui.' : 'Panitia akan memeriksa data' + (fee > 0 ? ' dan bukti transfer' : '') + ' Anda. Buka halaman ini lagi untuk melihat statusnya.' };
         return (
             <div className={`${card} p-8 text-center`}>
                 <ui.Icon className={`mx-auto h-14 w-14 ${ui.color}`} />
@@ -339,7 +339,7 @@ export default function EventDaftar(p: Props) {
     const statusFull = status ? (
         <div className="space-y-6">
             {status}
-            {followup && registration?.status === 'terdaftar' ? <FollowupForm eventId={event.id} n={steps.length} followup={followup} /> : null}
+            {followup ? <FollowupForm eventId={event.id} n={steps.length} followup={followup} /> : null}
         </div>
     ) : null;
 

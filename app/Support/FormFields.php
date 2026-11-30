@@ -25,7 +25,7 @@ class FormFields
                 'required' => (bool) ($f['required'] ?? false),
                 'options' => array_values((array) ($f['options'] ?? [])),
                 'archived' => (bool) ($f['archived'] ?? false),
-                'stage' => (($f['stage'] ?? 'register') === 'after') ? 'after' : 'register',
+                'stage' => (($f['stage'] ?? 'after') === 'register' ? 'register' : 'after'), // register = saat daftar, after = setelah disetujui (default)
             ];
         }
 

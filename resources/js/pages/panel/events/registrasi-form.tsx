@@ -11,7 +11,7 @@ type Field = { key: string; label: string; type: FieldType; required: boolean; o
 type Item = { key?: string; label: string; type: FieldType; required: boolean; optionsText: string; stage: 'register' | 'after' };
 type Row = {
     id: number; source?: 'tiket'; participant_code: string | null; name: string; email: string; phone: string | null; school: string | null; category: string | null;
-    status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean;
+    status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean; verified?: boolean;
     teams: { name: string; category: string | null }[]; answers: Record<string, unknown>;
 };
 type Props = {
@@ -41,6 +41,7 @@ const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
 
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 dark:border-white/10 dark:bg-white/5';
+const selectArrow = { backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.75rem center', backgroundSize: '1rem' } as const;
 const selH = { height: 42, paddingTop: 0, paddingBottom: 0 } as const;
 const th = 'border-b border-r border-slate-200 px-3 py-2.5 text-xs font-extrabold text-slate-700 last:border-r-0 dark:border-white/10 dark:text-slate-200';
 const td = 'border-b border-r border-slate-100 px-3 py-2.5 align-middle last:border-r-0 dark:border-white/10';
@@ -98,14 +99,17 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
             if (note === null) return;
             if (!note.trim()) { window.alert('Alasan penolakan wajib diisi.'); return; }
         }
-        router.patch(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}/status`, { status, note }, { preserveScroll: true });
+        router.patch(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}/status`, { status, note }, {
+            preserveScroll: true,
+            onError: (e) => { if (e.choice) setAsk(r); },
+        });
     };
 
 
     // Pertama kali menyetujui peserta: tanya apakah panitia mau menambah data lewat Susun form.
     const [ask, setAsk] = useState<Row | null>(null);
     const [choosing, setChoosing] = useState(false);
-    const needsChoice = !formChoice && !fields.some((f) => !f.archived);
+    const needsChoice = formChoice !== 'none' && !fields.some((f) => !f.archived);
     const reviewGuard: typeof review = (r, status) => {
         if (status === 'terdaftar' && needsChoice) {
             setAsk(r);
@@ -288,6 +292,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                                         )}
                                                         <td className={td}>
                                                             <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${s.style}`}>{s.label}</span>
+                                                            {r.status === 'menunggu' && r.verified && <div className="mt-1 text-xs text-slate-500">Menunggu data peserta</div>}
                                                             {r.status === 'ditolak' && r.note && <div className="mt-1 max-w-[200px] text-xs text-slate-500">{r.note}</div>}
                                                             {r.status === 'terdaftar' && !isTeam && fields.some((f) => !f.archived && f.stage === 'after') && <div className="mt-1 text-xs text-slate-500">{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</div>}
                                                         </td>
@@ -332,22 +337,17 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                         {items.map((f, i) => (
                             <div key={f.key ?? `new-${i}`} className={`${card} space-y-3 p-5`}>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} placeholder="Label kolom, misalnya Nama sekolah" maxLength={120} className={`${field} min-w-0 flex-1`} />
-                                    <select value={f.type} onChange={(e) => patch(i, { type: e.target.value as FieldType })} className={field}>
+                                    <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} placeholder="Label kolom, misalnya Nama sekolah" maxLength={120} className={`${field} h-11 min-w-0 flex-1`} />
+                                    <select value={f.type} onChange={(e) => patch(i, { type: e.target.value as FieldType })} className={`${field} h-11 appearance-none pr-9`} style={selectArrow}>
                                         {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                                     </select>
-                                    {!isTeam && (
-                                        <select value={f.stage} onChange={(e) => patch(i, { stage: e.target.value as 'register' | 'after' })} className={field}>
-                                            <option value="register">Diisi saat daftar</option>
-                                            <option value="after">Diisi setelah disetujui</option>
-                                        </select>
-                                    )}
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
+                                    
+                                    <label className="flex h-11 items-center gap-2 text-sm font-semibold">
                                         <input type="checkbox" checked={f.required} onChange={(e) => patch(i, { required: e.target.checked })} /> Wajib
                                     </label>
-                                    <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(i, -1)} aria-label="Naik"><ArrowUp className="h-4 w-4" /></button>
-                                    <button type="button" className={iconBtn} disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Turun"><ArrowDown className="h-4 w-4" /></button>
-                                    <button type="button" className={`${iconBtn} text-rose-600`} onClick={() => remove(i)} aria-label="Hapus"><Trash2 className="h-4 w-4" /></button>
+                                    <button type="button" className={`${iconBtn} !h-11 !w-11`} disabled={i === 0} onClick={() => move(i, -1)} aria-label="Naik"><ArrowUp className="h-4 w-4" /></button>
+                                    <button type="button" className={`${iconBtn} !h-11 !w-11`} disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Turun"><ArrowDown className="h-4 w-4" /></button>
+                                    <button type="button" className={`${iconBtn} !h-11 !w-11 text-rose-600`} onClick={() => remove(i)} aria-label="Hapus"><Trash2 className="h-4 w-4" /></button>
                                 </div>
                                 {needsOptions(f.type) && (
                                     <textarea value={f.optionsText} onChange={(e) => patch(i, { optionsText: e.target.value })} rows={3} placeholder={'Satu pilihan per baris\nContoh:\nSD\nSMP\nSMA'} className={`${field} w-full`} />

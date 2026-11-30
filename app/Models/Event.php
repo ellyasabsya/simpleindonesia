@@ -165,6 +165,11 @@ class Event extends Model
     /** belum_dibuka | buka | ditutup. Jadwal jual panitia (custom_sale) per jenis tiket mengalahkan jendela event. */
     public function registrationState(): string
     {
+        // Event transfer: status ini juga dipakai form pendaftaran peserta. Tiket pengunjung memakai ticketSalesState() dan tidak ikut.
+        if ($this->registration_method === 'transfer_manual' && $this->participantRegistrationLocked()) {
+            return 'ditutup';
+        }
+
         if (in_array($this->registration_method, ['ticket', 'transfer_manual'], true)) {
             $types = $this->ticketTypes;
             if ($types->isNotEmpty()) {
@@ -198,6 +203,13 @@ class Event extends Model
             'ditutup' => 'tutup',
             default => 'buka',
         };
+    }
+
+    /** Saklar form penilaian juri menyala di salah satu kategori: pendaftaran peserta ditutup otomatis. Penjualan tiket pengunjung tidak ikut. */
+    public function participantRegistrationLocked(): bool
+    {
+        return \Illuminate\Support\Facades\DB::table('judging_settings')
+            ->where('event_id', $this->id)->where('judging_open', 1)->exists();
     }
 
     private function windowState(): string

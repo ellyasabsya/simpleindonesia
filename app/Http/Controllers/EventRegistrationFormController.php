@@ -81,7 +81,8 @@ class EventRegistrationFormController extends Controller
         $done = false;
         $followup = null;
         if ($mine) {
-            if ($mine->status === 'terdaftar') {
+            $needForm = $hasAfter && ! $isTeam && $mine->status === 'menunggu' && ($mine->verified_at ?? null) !== null;
+            if ($mine->status === 'terdaftar' || $needForm) {
                 $active = $last;
                 $done = ! $isTeam && (! $hasAfter || $mine->completed_at !== null);
                 if ($hasAfter) {
@@ -307,7 +308,7 @@ class EventRegistrationFormController extends Controller
         $user = $request->user();
 
         $mine = DB::table('event_registrations')->where('event_id', $event->id)->where('user_id', $user->id)->first();
-        abort_unless($mine && $mine->status === 'terdaftar', 404);
+        abort_unless($mine && ($mine->status === 'terdaftar' || ($mine->status === 'menunggu' && ($mine->verified_at ?? null) !== null)), 404);
 
         $fields = FormFields::active($event, 'after');
         abort_if(! $fields, 404);
@@ -346,6 +347,7 @@ class EventRegistrationFormController extends Controller
                 DB::table('event_registrations')->where('id', $mine->id)->update([
                     'followup_answers' => $answers ? json_encode($answers, JSON_UNESCAPED_UNICODE) : null,
                     'completed_at' => $mine->completed_at ?? now(),
+                    'status' => 'terdaftar',
                     'updated_at' => now(),
                 ]);
             });
@@ -435,6 +437,9 @@ class EventRegistrationFormController extends Controller
 
     private function closedReason(Event $event, bool $isTeam): ?string
     {
+        if ($event->participantRegistrationLocked()) {
+            return 'Pendaftaran peserta ditutup karena penilaian sudah dimulai.';
+        }
         $state = $event->registrationState();
         if ($state === 'belum_dibuka') {
             return 'Pendaftaran belum dibuka.';
