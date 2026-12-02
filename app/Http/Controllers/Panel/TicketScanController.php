@@ -43,12 +43,25 @@ class TicketScanController extends Controller
             return $this->byTicket($h, $scope, $by);
         }
 
+        // 1a. ID anggota tim: satu peserta, satu check-in
+        if (preg_match('/-p\d+$/i', $code)) {
+            $mb = $this->findMember($scope, $lc);
+            if (! $mb) {
+                \App\Support\TeamMemberCodes::ensureScope($scope);
+                $mb = $this->findMember($scope, $lc);
+            }
+            if ($mb) {
+                return $this->byMember($mb, 'kode', $by);
+            }
+        }
+
         // 1b. ID tim (pendaftaran tim)
         if (\App\Support\TeamCodes::ready()) {
             $tm = DB::table('registration_teams as t')
                 ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
                 ->whereIn('r.event_id', $scope)
                 ->whereRaw('LOWER(t.team_code) = ?', [$lc])
+                ->whereIn('t.status', ['terdaftar', 'disetujui', 'lunas'])
                 ->first(['t.*']);
             if ($tm) {
                 return $this->byTeam($tm, 'kode', $by);
@@ -69,6 +82,17 @@ class TicketScanController extends Controller
         // 3. QR akun (/u/username atau /u/id): panitia harus mengonfirmasi dulu
         $user = $this->findUser($code);
         if ($user) {
+            \App\Support\TeamMemberCodes::ensureScope($scope);
+            $mem = $this->findMember($scope, null, (int) $user->id);
+            if ($mem) {
+                $doneToday = $this->isToday($mem->checked_in_at)
+                    || DB::table('daily_checkins')->where('holder_type', 'member')->where('holder_id', $mem->id)->where('visit_date', $this->today())->exists();
+                if (! $doneToday && ! $confirm) {
+                    return response()->json($this->memberInfo($mem) + ['status' => 'konfirmasi']);
+                }
+
+                return $this->byMember($mem, 'qr_akun', $by);
+            }
             $regs = DB::table('event_registrations')->whereIn('event_id', $scope)->where('user_id', $user->id)->get();
             if ($regs->isEmpty()) {
                 return response()->json(['status' => 'bukan_peserta', 'code' => $code, 'name' => $user->name]);
@@ -110,7 +134,7 @@ class TicketScanController extends Controller
         // Tiket dengan tanggal kunjungan hanya sah di tanggal itu.
         $vdate = $h->visit_date ?? DB::table('ticket_holders')->where('id', $h->id)->value('visit_date');
         if ($vdate && substr((string) $vdate, 0, 10) !== now(config('app.agenda_timezone', 'Asia/Jakarta'))->toDateString()) {
-            return response()->json($info + ['status' => 'salah_tanggal', 'visit_date' => substr((string) $vdate, 0, 10)]);
+            return response()->json($info + ['status' => 'salah_tanggal', 'alasan' => substr((string) $vdate, 0, 10) > $this->today() ? 'belum_mulai' : 'sudah_lewat', 'visit_date' => substr((string) $vdate, 0, 10), 'valid_to' => substr((string) $vdate, 0, 10), 'today' => $this->today()]);
         }
 
         // Check-in harian: sekali per hari. Tiket tanpa tanggal kunjungan hanya sah di dalam masa berlakunya.
@@ -160,7 +184,7 @@ class TicketScanController extends Controller
             return null;
         }
         \App\Support\TeamCodes::ensure([$r->id]);
-        $rows = DB::table('registration_teams')->where('event_registration_id', $r->id)->orderBy('id')->get();
+        $rows = DB::table('registration_teams')->where('event_registration_id', $r->id)->whereIn('status', ['terdaftar', 'disetujui', 'lunas'])->orderBy('id')->get();
 
         return $rows->isEmpty() ? null : $rows;
     }
@@ -168,9 +192,12 @@ class TicketScanController extends Controller
     /** Pendaftar membawa satu atau beberapa tim: satu tim langsung, beberapa tim minta konfirmasi lalu semuanya masuk. Check-in harian. */
     private function byTeams(object $r, $teams, string $method, ?int $by, bool $confirm, array $info): JsonResponse
     {
-        if ($teams->count() === 1) {
-            return $this->byTeam($teams->first(), $method, $by);
-        }
+        // Pendaftar bukan peserta: tampilkan anggota, check-in dilakukan per anggota.
+        return response()->json(array_merge($info, [
+            'type' => $teams->count().' tim',
+            'status' => 'pilih_anggota',
+            'members' => $this->membersOf($teams->pluck('id')->all()),
+        ]));
         if ($bad = $this->outOfSpan($this->eventSpan((int) $r->event_id))) {
             return response()->json(array_merge($info, ['type' => $teams->count().' tim'], $bad));
         }
@@ -201,12 +228,100 @@ class TicketScanController extends Controller
         return response()->json(array_merge($info, ['type' => $label, 'status' => 'ok', 'at' => $this->fmt(now()), 'codes' => $codes]));
     }
 
+    private function memberQuery(array $scope)
+    {
+        return DB::table('team_invitations as i')
+            ->join('registration_teams as t', 't.id', '=', 'i.registration_team_id')
+            ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+            ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+            ->whereIn('r.event_id', $scope)->where('i.status', 'diterima');
+    }
+
+    private function findMember(array $scope, ?string $lc, ?int $userId = null): ?object
+    {
+        if (! Schema::hasColumn('team_invitations', 'participant_code')) {
+            return null;
+        }
+        $q = $this->memberQuery($scope);
+        if ($lc !== null) {
+            $q->whereRaw('LOWER(i.participant_code) = ?', [$lc]);
+        } else {
+            $ph = implode(',', array_fill(0, count(self::APPROVED), '?'));
+            $q->where('i.user_id', $userId)
+                ->orderByRaw("CASE WHEN t.status IN ($ph) AND r.status IN ($ph) THEN 0 ELSE 1 END", array_merge(self::APPROVED, self::APPROVED))
+                ->orderBy('i.id');
+        }
+
+        return $q->first(['i.id', 'i.participant_code', 'i.email', 'i.slot', 'i.checked_in_at', 't.id as team_id', 't.name as team', 't.status as team_status', 't.participant_category_id', 'r.event_id', 'r.status as reg_status', 'r.school', 'u.name as uname']);
+    }
+
+    private function memberInfo(object $m): array
+    {
+        $cat = $m->participant_category_id ? DB::table('event_participant_categories')->where('id', $m->participant_category_id)->value('name') : null;
+
+        return [
+            'kind' => 'peserta',
+            'code' => (string) $m->participant_code,
+            'reg_id' => $m->participant_code,
+            'name' => $m->uname ?: $m->email,
+            'type' => $cat,
+            'school' => $m->school,
+            'buyer' => 'Tim '.$m->team,
+        ];
+    }
+
+    private function byMember(object $m, string $method, ?int $by): JsonResponse
+    {
+        $info = $this->memberInfo($m);
+        if (! in_array($m->reg_status, self::APPROVED, true) || ! in_array($m->team_status, self::APPROVED, true)) {
+            return response()->json($info + ['status' => 'belum_disetujui', 'order_status' => $m->team_status]);
+        }
+        if ($bad = $this->outOfSpan($this->eventSpan((int) $m->event_id))) {
+            return response()->json($info + $bad);
+        }
+
+        [$st, $at] = $this->claimDaily('member', 'team_invitations', (int) $m->id, $by);
+        if ($st === 'ok') {
+            $this->logSafe($m->event_id, 'peserta', 'member', $m->id, $method, $by);
+
+            return response()->json($info + ['status' => 'ok', 'at' => $this->fmt($at)]);
+        }
+
+        return response()->json($info + ['status' => 'duplikat', 'at' => $this->fmt($at)]);
+    }
+
+    /** Anggota (undangan diterima) dari tim-tim ini, dengan status hadir hari ini. */
+    private function membersOf(array $teamIds): array
+    {
+        \App\Support\TeamMemberCodes::ensureTeams($teamIds);
+        $rows = DB::table('team_invitations as i')
+            ->join('registration_teams as t', 't.id', '=', 'i.registration_team_id')
+            ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+            ->whereIn('i.registration_team_id', $teamIds)->where('i.status', 'diterima')
+            ->orderBy('t.id')->orderBy('i.slot')
+            ->get(['i.id', 'i.participant_code', 'i.email', 't.name as team', 'u.name as uname']);
+        $done = DB::table('daily_checkins')->where('holder_type', 'member')->where('visit_date', $this->today())
+            ->whereIn('holder_id', $rows->pluck('id')->all())->pluck('holder_id')->all();
+
+        return $rows->map(fn ($r) => [
+            'code' => $r->participant_code,
+            'name' => $r->uname ?: $r->email,
+            'team' => $r->team,
+            'done' => in_array($r->id, $done),
+        ])->values()->all();
+    }
+
     private function byTeam(object $t, string $method, ?int $by): JsonResponse
     {
         $r = DB::table('event_registrations')->where('id', $t->event_registration_id)->first();
         $cat = $t->participant_category_id ? DB::table('event_participant_categories')->where('id', $t->participant_category_id)->value('name') : null;
         $base = $this->infoReg($r);
         $info = array_merge($base, ['code' => $t->team_code, 'reg_id' => $t->team_code, 'name' => $t->name, 'type' => $cat ?: ($base['type'] ?? null)]);
+
+        // Check-in per anggota: kode tim hanya menampilkan anggotanya.
+        if (in_array($r->status, self::APPROVED, true)) {
+            return response()->json($info + ['status' => 'pilih_anggota', 'members' => $this->membersOf([(int) $t->id])]);
+        }
 
         if (! in_array($r->status, self::APPROVED, true)) {
             return response()->json($info + ['status' => 'belum_disetujui', 'order_status' => $r->status]);
@@ -336,7 +451,7 @@ class TicketScanController extends Controller
             return null;
         }
 
-        return ['status' => 'salah_tanggal', 'visit_date' => $span[0], 'valid_to' => $span[1]];
+        return ['status' => 'salah_tanggal', 'alasan' => $t < $span[0] ? 'belum_mulai' : 'sudah_lewat', 'visit_date' => $span[0], 'valid_to' => $span[1], 'today' => $t];
     }
 
     private function infoReg(object $r): array

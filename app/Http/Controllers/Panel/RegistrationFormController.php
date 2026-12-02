@@ -80,7 +80,7 @@ class RegistrationFormController extends Controller
         }
 
         // Kolom yang dihapus tapi sudah punya jawaban diarsipkan, supaya jawaban lama tidak hilang.
-        if (DB::table('event_registrations')->where('event_id', $event->id)->where(fn ($q) => $q->whereNotNull('answers')->orWhereNotNull('followup_answers'))->exists()) {
+        if (DB::table('event_registrations')->whereIn('event_id', \App\Models\Event::where('parent_id', $event->id)->pluck('id')->push($event->id)->all())->where(fn ($q) => $q->whereNotNull('answers')->orWhereNotNull('followup_answers'))->exists()) {
             foreach ($existing as $key => $f) {
                 if (! isset($seen[$key])) {
                     $out[] = ['archived' => true] + $f;
@@ -91,24 +91,115 @@ class RegistrationFormController extends Controller
         DB::table('events')->where('id', $event->id)->update([
             'registration_fields' => json_encode($out, JSON_UNESCAPED_UNICODE),
             'registration_message' => $d['message'] ?? null,
-            // Panitia yang sudah menyusun kolom form dianggap sudah memutuskan: modal tidak muncul lagi.
-            'registration_form_choice' => collect($out)->contains(fn ($f) => empty($f['archived'])) ? 'custom' : $event->registration_form_choice,
         ]);
 
         return back();
     }
 
-    /** Keputusan sekali di awal: pakai form tambahan (custom) atau tidak (none). */
-    public function choose(Request $request, Event $event): RedirectResponse
+    private function statusUrl(Event $event): string
+    {
+        return $event->parent_id ? '/events/'.$event->parent_id.'/daftar-rangkaian' : '/events/'.$event->id.'/daftar';
+    }
+
+    private function formSent(Event $event): bool
+    {
+        return DB::table('events')->where('id', $event->parent_id ?: $event->id)->value('form_sent_at') !== null;
+    }
+
+    /** Kirim form tambahan ke peserta yang sudah disetujui lewat notifikasi lonceng. */
+    public function send(Request $request, Event $event): RedirectResponse
+    {
+        $this->own($request, $event);
+        abort_if($event->parent_id, 404);
+
+        $active = collect(\App\Support\FormFields::all($event))->filter(fn ($f) => empty($f['archived']));
+        if ($active->isEmpty()) {
+            throw ValidationException::withMessages(['form' => 'Simpan minimal satu kolom form dulu sebelum mengirim.']);
+        }
+
+        $ids = \App\Models\Event::where('parent_id', $event->id)->pluck('id')->push($event->id)->all();
+        $first = DB::table('events')->where('id', $event->id)->value('form_sent_at') === null;
+        $teamIds = \App\Models\Event::whereIn('id', $ids)->where('competition_type', 'team')->pluck('id')->all();
+        // Perorangan: pendaftar yang disetujui. Tim: setiap anggota yang sudah menerima undangan mengisi datanya sendiri.
+        $soloUsers = DB::table('event_registrations as r')
+            ->whereIn('r.event_id', $ids)->whereNotIn('r.event_id', $teamIds)
+            ->where('r.status', 'terdaftar')
+            ->when(! $first, fn ($q) => $q->whereNull('r.completed_at'))
+            ->pluck('r.user_id');
+        $memberUsers = DB::table('team_invitations')
+            ->whereIn('event_id', $teamIds)->where('status', 'diterima')->whereNotNull('user_id')
+            ->when(! $first, fn ($q) => $q->whereNull('completed_at'))
+            ->pluck('user_id');
+        $userIds = $soloUsers->merge($memberUsers)->unique()->values()->all();
+
+        DB::table('events')->where('id', $event->id)->update(['form_sent_at' => now()]);
+
+        foreach (\App\Models\User::whereIn('id', $userIds)->get() as $u) {
+            try {
+                $u->notify(new \App\Notifications\AdminAlert(
+                    'Lengkapi data pendaftaran',
+                    'Panitia "'.$event->title.'" meminta Anda mengisi form data tambahan.',
+                    $this->statusUrl($event)
+                ));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back();
+    }
+
+    public function reviewTeam(Request $request, Event $event, int $team): RedirectResponse
     {
         $this->own($request, $event);
 
-        $d = $request->validate(['choice' => ['required', Rule::in(['none', 'custom'])]]);
-        // Event yang sudah punya kolom form tidak boleh diturunkan ke "none".
-        if ($d['choice'] === 'none' && collect(\App\Support\FormFields::all($event))->contains(fn ($f) => empty($f['archived']))) {
-            $d['choice'] = 'custom';
+        $d = $request->validate([
+            'status' => ['required', Rule::in(['menunggu', 'terdaftar', 'ditolak'])],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        if ($d['status'] === 'ditolak' && blank($d['note'] ?? null)) {
+            throw ValidationException::withMessages(['note' => 'Alasan penolakan wajib diisi.']);
         }
-        DB::table('events')->where('id', $event->id)->update(['registration_form_choice' => $d['choice']]);
+
+        $t = DB::table('registration_teams as t')
+            ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+            ->where('t.id', $team)->where('r.event_id', $event->id)
+            ->first(['t.id', 't.name', 't.event_registration_id as reg_id', 'r.user_id']);
+        abort_unless($t, 404);
+
+        $closed = ['ditolak', 'dibatalkan', 'batal', 'kedaluwarsa'];
+        DB::transaction(function () use ($d, $t, $closed) {
+            DB::table('registration_teams')->where('id', $t->id)->update([
+                'status' => $d['status'],
+                'review_note' => $d['status'] === 'ditolak' ? trim((string) ($d['note'] ?? '')) : null,
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $live = DB::table('registration_teams')->where('event_registration_id', $t->reg_id)->pluck('status')
+                ->reject(fn ($s) => in_array($s, $closed, true));
+            $parent = $live->isEmpty() ? 'ditolak' : ($live->every(fn ($s) => $s === 'terdaftar') ? 'terdaftar' : 'menunggu');
+            DB::table('event_registrations')->where('id', $t->reg_id)->update([
+                'status' => $parent,
+                'review_note' => $parent === 'ditolak' ? trim((string) ($d['note'] ?? '')) : null,
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        if ($d['status'] !== 'menunggu') {
+            try {
+                $to = \App\Models\User::find($t->user_id);
+                $ok = $d['status'] === 'terdaftar';
+                $extra = ($ok && $this->formSent($event)) ? ' Lengkapi data anggota dan data tambahan dari panitia.' : '';
+                $to?->notify(new \App\Notifications\AdminAlert(
+                    $ok ? 'Tim disetujui' : 'Tim ditolak',
+                    $ok ? 'Tim "'.$t->name.'" di "'.$event->title.'" disetujui panitia.'.$extra : 'Tim "'.$t->name.'" di "'.$event->title.'" ditolak: '.trim((string) ($d['note'] ?? '')),
+                    $this->statusUrl($event)
+                ));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return back();
     }
@@ -124,31 +215,22 @@ class RegistrationFormController extends Controller
         if ($d['status'] === 'ditolak' && blank($d['note'] ?? null)) {
             throw ValidationException::withMessages(['note' => 'Alasan penolakan wajib diisi.']);
         }
-
-        // Pilihan form belum diambil dan belum ada kolom: panitia wajib memilih dulu (berlaku juga untuk halaman lama).
-        if ($d['status'] === 'terdaftar') {
-            $choice = DB::table('events')->where('id', $event->id)->value('registration_form_choice');
-            $hasCols = collect(\App\Support\FormFields::all($event))->contains(fn ($f) => empty($f['archived']));
-            if ($choice !== 'none' && ! $hasCols) {
-                throw ValidationException::withMessages(['choice' => 'Pilih dulu apakah pendaftaran memakai form tambahan.']);
-            }
-        }
-
-        // Event dengan kolom form: verifikasi belum menyetujui, peserta harus mengisi form dulu.
-        $hold = false;
-        if ($d['status'] === 'terdaftar' && $event->competition_type !== 'team' && count(\App\Support\FormFields::active($event, 'after')) > 0) {
-            $cur = DB::table('event_registrations')->where('event_id', $event->id)->where('id', $reg)->first();
-            $hold = $cur && $cur->completed_at === null;
-        }
+        $note = $d['status'] === 'ditolak' ? trim((string) ($d['note'] ?? '')) : null;
 
         $n = DB::table('event_registrations')->where('event_id', $event->id)->where('id', $reg)->update([
-            'status' => $hold ? 'menunggu' : $d['status'],
-            'verified_at' => $hold ? now() : null,
-            'review_note' => $d['status'] === 'ditolak' ? trim($d['note']) : null,
+            'status' => $d['status'],
+            'verified_at' => null,
+            'review_note' => $note,
             'reviewed_at' => now(),
             'updated_at' => now(),
         ]);
         abort_unless($n, 404);
+        DB::table('registration_teams')->where('event_registration_id', $reg)->update([
+            'status' => $d['status'],
+            'review_note' => $note,
+            'reviewed_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         if ($d['status'] !== 'menunggu') {
             try {
@@ -156,15 +238,13 @@ class RegistrationFormController extends Controller
                 $to = $row ? \App\Models\User::find($row->user_id) : null;
                 if ($to) {
                     $ok = $d['status'] === 'terdaftar';
-                    $needMore = $ok && $event->competition_type !== 'team' && count(\App\Support\FormFields::active($event, 'after')) > 0;
+                    $extra = ($ok && $this->formSent($event)) ? ' Lengkapi form data dari panitia.' : '';
                     $to->notify(new \App\Notifications\AdminAlert(
-                        $ok ? ($hold ? 'Lengkapi data pendaftaran' : 'Pendaftaran disetujui') : 'Pendaftaran ditolak',
+                        $ok ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak',
                         $ok
-                            ? ($hold
-                                ? 'Pendaftaran Anda di "'.$event->title.'" sudah diverifikasi. Lengkapi form data agar pendaftaran disetujui.'
-                                : 'Pendaftaran Anda di "'.$event->title.'" disetujui.')
-                            : 'Pendaftaran Anda di "'.$event->title.'" ditolak. Alasan: '.trim($d['note']),
-                        '/events/'.$event->id.'/daftar'
+                            ? 'Pendaftaran Anda di "'.$event->title.'" disetujui.'.$extra
+                            : 'Pendaftaran Anda di "'.$event->title.'" ditolak. Alasan: '.$note,
+                        $this->statusUrl($event)
                     ));
                 }
             } catch (\Throwable $e) {

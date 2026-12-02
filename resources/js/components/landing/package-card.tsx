@@ -7,7 +7,10 @@ export type PackageCard = {
     name: string;
     slug: string;
     tagline: string | null;
-    price: { main: string; note: string };
+    badge?: string;
+    description?: string | null;
+    theme?: string;
+    price: { main: string; note: string; prefix?: string | null };
     specs: [string, string][];
     extends: string | null;
     features: string[];
@@ -98,7 +101,7 @@ export const cardCss = `
 `;
 
 export default function PackageCardView({ p, index, show = true, maxFeatures = Infinity }: { p: PackageCard; index: number; show?: boolean; maxFeatures?: number }) {
-    const t = themes[p.slug] ?? themes.ticketing;
+    const t = themes[p.theme ?? p.slug] ?? themes.ticketing;
     const Icon = t.icon;
 
     return (
@@ -119,7 +122,7 @@ export default function PackageCardView({ p, index, show = true, maxFeatures = I
                     <Icon className="h-4 w-4" />
                 </span>
                 <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] ring-1 ${t.pill} ${p.featured ? 'mr-10' : ''}`}>
-                    {t.badge}
+                    {p.badge || t.badge}
                 </span>
             </div>
 
@@ -129,11 +132,12 @@ export default function PackageCardView({ p, index, show = true, maxFeatures = I
             <div className="mt-2 flex gap-3">
                 <span className={`w-1 shrink-0 rounded-full ${t.bar}`} />
                 <div>
+                    {p.price.prefix && <span className="mb-0.5 block text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase dark:text-slate-400">{p.price.prefix}</span>}
                     <p className="flex items-baseline gap-2">
                         <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{p.price.main}</span>
                         {p.price.note && <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{p.price.note}</span>}
                     </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{t.desc}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{p.description || t.desc}</p>
                 </div>
             </div>
 

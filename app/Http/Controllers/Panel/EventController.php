@@ -216,7 +216,7 @@ class EventController extends Controller
         $n = count($subs);
         $fail = fn (string $key, string $msg) => throw \Illuminate\Validation\ValidationException::withMessages([$key => $msg]);
 
-        if ($n > 0 && $package->extra_sub_event_price === null) {
+        if ($n > 0 && $package->extra_sub_event_price === null && ! ($isSeriesPkg && $n <= (int) $package->included_sub_events)) {
             $fail('subs', 'Paket ini tidak menyediakan event tambahan.');
         }
         if ($isSeriesPkg && $n < 1) {
@@ -228,7 +228,10 @@ class EventController extends Controller
 
         $canTicket = in_array('tiket_multi', $package->features ?? [], true);
         $canTeam = in_array('manajemen_tim', $package->features ?? [], true);
-        $checkPkg = function (array $d, string $pre) use ($canTicket, $canTeam, $fail) {
+        $checkPkg = function (array $d, string $pre) use ($canTicket, $canTeam, $fail, $package) {
+            if (($d['competition_type'] ?? null) === 'team' && ($d['registration_method'] ?? null) === 'ticket') {
+                $fail($pre.'registration_method', $package->payment_type === 'revenue_share' ? 'Paket bagi hasil hanya mendukung pendaftaran lewat tiket, jadi perlombaan tim tidak tersedia di paket ini.' : 'Perlombaan tim harus memakai pendaftaran Transfer Manual, tidak bisa lewat tiket.');
+            }
             if (($d['registration_method'] ?? null) === 'ticket' && ! $canTicket) {
                 $fail($pre.'registration_method', 'Paket ini tidak menyediakan pendaftaran lewat tiket.');
             }
@@ -396,7 +399,24 @@ class EventController extends Controller
             );
         };
 
-        $saveTickets = function (int $eventId, array $d) {
+        $saveTickets = function (int $eventId, array $d, bool $isMain = false) {
+            $endDay = substr((string) ($d['ends_at'] ?? ''), 0, 10);
+            $regFrom = substr((string) ($d['registration_start'] ?? now()->toDateString()), 0, 10);
+            $regTo = isset($d['starts_at'])
+                ? substr((string) ($d['registration_end'] ?? \Illuminate\Support\Carbon::parse($d['starts_at'])->subDay()->max(now()->startOfDay())->toDateString()), 0, 10)
+                : '';
+            $win = function (array $t) use ($isMain, $endDay, $regFrom, $regTo): array {
+                $from = substr((string) $t['valid_from'], 0, 10);
+                $until = substr((string) $t['valid_until'], 0, 10);
+                if ($endDay !== '' && $until > $endDay) {
+                    $until = $endDay;
+                }
+                if ($from > $until) {
+                    $from = $until;
+                }
+
+                return [$from, $until, ($isMain && ($from !== $regFrom || $until !== $regTo)) ? 1 : 0];
+            };
             if (($d['registration_method'] ?? null) !== 'ticket') {
                 return;
             }
@@ -407,8 +427,9 @@ class EventController extends Controller
                     'name' => trim($t['name']),
                     'price' => (int) $t['price'],
                     'quota' => (int) $t['quota'],
-                    'valid_from' => $t['valid_from'],
-                    'valid_until' => $t['valid_until'],
+                    'valid_from' => $win($t)[0],
+                    'valid_until' => $win($t)[1],
+                    'custom_sale' => $win($t)[2],
                     'audience' => (($t['audience'] ?? 'peserta') === 'umum') ? 'umum' : 'peserta',
                     'valid_dates' => (($t['audience'] ?? 'peserta') === 'umum' && ! empty($t['valid_date'])
                         && substr((string) $t['valid_date'], 0, 10) >= substr((string) $d['starts_at'], 0, 10)
@@ -456,7 +477,7 @@ class EventController extends Controller
 
             if (! $series) {
                 $saveCategories($main->id, $data['participant_categories'], in_array($data['category'] ?? '', ['perlombaan', 'olahraga'], true));
-                $saveTickets($main->id, $data);
+                $saveTickets($main->id, $data, true);
                 \App\Support\TicketCategories::split($main->id);
             }
 

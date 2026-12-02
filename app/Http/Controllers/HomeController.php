@@ -48,7 +48,7 @@ class HomeController extends Controller
             $own = array_values(array_diff($p->features, $parent?->features ?? []));
 
             $price = match ($p->payment_type) {
-                'upfront' => ['main' => $rp((int) $p->price), 'note' => 'bayar di muka'],
+                'upfront' => ['main' => $rp((int) $p->price), 'note' => 'bayar di muka', 'prefix' => (int) $p->price > 0 && \App\Models\Setting::onlineFeeApplies() ? 'Mulai dari' : null],
                 'revenue_share' => ['main' => rtrim(rtrim(number_format((float) $p->share_percent, 1), '0'), '.').'%', 'note' => 'bagi hasil'],
                 default => ['main' => 'Gratis', 'note' => ''],
             };
@@ -70,12 +70,20 @@ class HomeController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'slug' => $p->slug,
-                'tagline' => $taglines[$p->slug] ?? null,
+                'tagline' => $p->kicker ?: ($taglines[$p->slug] ?? null),
+                'badge' => $p->badge ?: $p->name,
+                'description' => $p->description,
+                'theme' => match (true) {
+                    in_array('professional', (array) $p->modules, true) => 'professional',
+                    in_array('starter', (array) $p->modules, true) => 'starter',
+                    in_array('ticketing', (array) $p->modules, true) || in_array('voting', (array) $p->modules, true) => 'ticketing',
+                    default => 'iklan',
+                },
                 'price' => $price,
                 'specs' => $specs,
                 'extends' => $parent?->name,
                 'features' => array_map(fn ($k) => $labels[$k]['label'] ?? $k, $own),
-                'featured' => $p->slug === 'professional',
+                'featured' => (bool) $p->is_featured,
                 'join_url' => $createUrl.'?paket='.$p->slug,
             ];
         })->values();

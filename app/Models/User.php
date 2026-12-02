@@ -9,6 +9,12 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
+
+    /** Email selalu disimpan huruf kecil tanpa spasi: satu orang, satu akun. */
+    public function setEmailAttribute($value): void
+    {
+        $this->attributes['email'] = is_string($value) ? mb_strtolower(trim($value)) : $value;
+    }
     use HasFactory, Notifiable;
 
     /** Admin utama: selalu akses penuh dan satu-satunya yang boleh mengelola admin lain. */

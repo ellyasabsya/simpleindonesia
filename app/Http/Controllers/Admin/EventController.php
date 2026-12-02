@@ -183,7 +183,7 @@ class EventController extends Controller
         $data = $request->validate($rules, $messages, $attributes);
 
         $comp = ['perlombaan', 'olahraga'];
-        $check = function (array $d, string $pre) use ($comp) {
+        $check = function (array $d, string $pre, ?string $method) use ($comp, $event) {
             $n = array_map(fn ($c) => mb_strtolower(trim($c['name'])), $d['participant_categories']);
             if (count($n) !== count(array_unique($n))) {
                 $this->bad($pre.'participant_categories', 'Ada kategori peserta yang sama.');
@@ -193,6 +193,9 @@ class EventController extends Controller
                     $this->bad($pre.'competition_type', 'Pilih perlombaan perorangan atau tim.');
                 }
                 if (($d['competition_type'] ?? null) === 'team') {
+                    if ($method === 'ticket') {
+                        $this->bad($pre.'competition_type', $event->package?->payment_type === 'revenue_share' ? 'Paket bagi hasil hanya mendukung pendaftaran lewat tiket, jadi perlombaan tim tidak tersedia di paket ini.' : 'Perlombaan tim harus memakai pendaftaran Transfer Manual, tidak bisa lewat tiket.');
+                    }
                     if ((int) ($d['team_size'] ?? 0) < 2) {
                         $this->bad($pre.'team_size', 'Jumlah anggota per tim minimal 2.');
                     }
@@ -204,7 +207,7 @@ class EventController extends Controller
         };
         if ($series) {
             foreach ($data['subs'] as $i => $s) {
-                $check($s, "subs.$i.");
+                $check($s, "subs.$i.", $children->get((int) $s['id'])?->registration_method);
                 if ($s['starts_at'] < $data['starts_at']) {
                     $this->bad("subs.$i.starts_at", 'Tanggal tidak boleh sebelum event utama dimulai.');
                 }
@@ -213,7 +216,7 @@ class EventController extends Controller
                 }
             }
         } else {
-            $check($data, '');
+            $check($data, '', $event->registration_method);
         }
 
         $trash = \Illuminate\Support\Facades\DB::transaction(function () use ($event, $children, $series, $data, $request, $claim) {
@@ -439,8 +442,8 @@ class EventController extends Controller
                 'name' => trim($t['name']),
                 'price' => (int) $t['price'],
                 'quota' => (int) $t['quota'],
-                'valid_from' => $t['valid_from'],
-                'valid_until' => $t['valid_until'],
+                'valid_from' => min(substr((string) $t['valid_from'], 0, 10), substr((string) $e->ends_at, 0, 10)),
+                'valid_until' => min(substr((string) $t['valid_until'], 0, 10), substr((string) $e->ends_at, 0, 10)),
                 'max_per_order' => (($ex = $existing->get((int) ($t['id'] ?? 0))) && ($ex->audience ?? 'peserta') === 'umum') ? max(1, min(10, (int) ($t['max_per_order'] ?? $ex->max_per_order ?? 5))) : 1,
                 'updated_at' => $now,
             ];

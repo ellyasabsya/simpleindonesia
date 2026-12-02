@@ -13,7 +13,7 @@
   // ====== UBAH BAGIAN INI ======
   var CONFIG = {
     whatsapp: '6281277700335',            // nomor admin, format internasional tanpa + atau 0 di depan
-    email: 'admin@gmail.com',    // email admin
+    email: '',    // email admin
     message: 'Halo Admin SIMPLE, saya butuh bantuan.',
     storageKey: 'simple-admin-fab-v2',
     size: 60,

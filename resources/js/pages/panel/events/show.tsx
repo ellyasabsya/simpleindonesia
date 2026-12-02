@@ -358,6 +358,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                             <div className="grid items-stretch gap-5 lg:grid-cols-2">
                                 {stats.subs.map((c) => {
                                     const ticket = c.method === 'ticket';
+                                    const own = !!(c as any).own;
                                     const fill = ticket && c.quota > 0 ? Math.min(100, Math.round((c.tickets / c.quota) * 100)) : null;
                                     return (
                                         <div key={c.id} className={`${card} flex flex-col transition hover:-translate-y-0.5 hover:shadow-lg`}>
@@ -365,11 +366,11 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                                                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30"><Layers className="h-5 w-5" /></span>
                                                 <div className="min-w-0 flex-1">
                                                     <div className="truncate text-base font-bold">{c.title}</div>
-                                                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{ticket ? 'Tiket' : 'Formulir pendaftaran'}</div>
+                                                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{own ? 'Tiket pengunjung' : ticket ? 'Tiket' : 'Formulir pendaftaran'}</div>
                                                 </div>
                                             </div>
-                                            <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                                                {[['Lunas', c.lunas], ['Menunggu', c.menunggu], ['Batal', c.batal]].map(([l, v]) => (
+                                            <div className={`mt-5 grid ${own ? 'grid-cols-2' : 'grid-cols-3'} gap-2 text-center`}>
+                                                {(own ? [['Pengunjung', (c as any).visitors], ['Hadir', (c as any).v_hadir]] : [['Lunas', c.lunas], ['Menunggu', c.menunggu], ['Batal', c.batal]]).map(([l, v]) => (
                                                     <div key={String(l)} className="rounded-xl bg-slate-50 py-2.5 dark:bg-white/5"><div className="text-base font-bold">{v}</div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{l}</div></div>
                                                 ))}
                                             </div>
@@ -380,7 +381,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
                                                     <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500" style={{ width: `${fill}%` }} /></div>
                                                 </div>
                                             )}
-                                            <Link href={`/panel/event/${c.id}`} className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">Kelola<ChevronRight className="h-4 w-4" /></Link>
+                                            <Link href={`/panel/event/${c.id}${own ? '/tiket' : ''}`} className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-800">Kelola<ChevronRight className="h-4 w-4" /></Link>
                                         </div>
                                     );
                                 })}

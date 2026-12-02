@@ -76,6 +76,8 @@ class TicketPurchaseController extends Controller
         $types = $event->ticketTypes()
             ->get()
             ->filter(fn ($t) => $event->ticketTypeState($t) === 'buka')
+            ->filter(fn ($t) => ! ($event->registration_method === 'ticket' && $event->participantRegistrationLocked() && (($t->audience ?? 'peserta') === 'peserta' || str_starts_with((string) $t->name, 'Pendaftaran'))))
+            ->filter(fn ($t) => ! ($event->competition_type === 'team' && (($t->audience ?? 'peserta') === 'peserta' || str_starts_with((string) $t->name, 'Pendaftaran'))))
             ->map(fn ($t) => [
                 'id' => $t->id,
                 'name' => $t->name.((($vdn = json_decode((string) ($t->valid_dates ?? ''), true)) && count($vdn) === 1) ? ' · '.$this->id(\Carbon\Carbon::parse($vdn[0])) : ''),
@@ -116,6 +118,12 @@ class TicketPurchaseController extends Controller
 
         // Tiket pendaftaran peserta: wajib login, email pembeli selalu diambil dari akun (kunci anti-ganda).
         $isPeserta = $tt !== null && (($tt->audience ?? 'peserta') === 'peserta' || str_starts_with((string) $tt->name, 'Pendaftaran'));
+        if ($isPeserta && $event->competition_type === 'team') {
+            throw ValidationException::withMessages(['ticket_type_id' => 'Pendaftaran lomba tim memakai formulir dan transfer manual, bukan tiket.']);
+        }
+        if ($isPeserta && $event->registration_method === 'ticket' && $event->participantRegistrationLocked()) {
+            throw ValidationException::withMessages(['ticket_type_id' => 'Pendaftaran peserta ditutup karena penilaian sudah dimulai.']);
+        }
         if ($isPeserta) {
             if (! $request->user()) {
                 return redirect('/login');
@@ -182,6 +190,13 @@ class TicketPurchaseController extends Controller
                 $fail('quantity', 'Sisa tiket tidak cukup.');
             }
 
+            if (($type->audience ?? 'peserta') !== 'umum') {
+                foreach (array_merge([(string) $data['buyer_email']], array_map('strval', (array) ($data['holder_emails'] ?? []))) as $em) {
+                    if (trim($em) !== '') {
+                        \App\Support\ParticipantRules::assertEmailNotJudge((int) $event->id, $em, 'holders');
+                    }
+                }
+            }
             if ($dup = \App\Support\RegistrationCode::duplicateTicketHolder((int) $event->id, (string) $data['buyer_email'], $data['holders'], $type->audience ?? null)) {
                 $fail('holders', 'Peserta '.$dup.' sudah terdaftar di kegiatan ini. Satu peserta hanya boleh punya satu tiket per kegiatan.');
             }

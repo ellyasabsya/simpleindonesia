@@ -49,6 +49,8 @@ type Detail = {
     status: { key: StatusKey; label: string };
     description: string | null;
     registration_fee: number;
+    registration_state?: 'belum_dibuka' | 'buka' | 'ditutup';
+    registration_opens?: string | null;
     registration_fee_min?: number;
     registration_fee_max?: number;
     registration_method: 'ticket' | 'transfer_manual' | null;
@@ -184,6 +186,40 @@ function Avatar({ name, size = 'size-10' }: { name: string; size?: string }) {
 
 const PER_PAGE = 8;
 
+function SubEventMobile({ event }: { event: Detail }) {
+    const kids = event.children as any[];
+    const fromHash = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+    const [sel, setSel] = useState<string>(kids.some((k) => k.slug === fromHash) ? fromHash : kids[0]?.slug);
+    const c: any = kids.find((k) => k.slug === sel) ?? kids[0];
+    if (!c) return null;
+    const rp = (n: number) => (n > 0 ? `Rp${new Intl.NumberFormat('id-ID').format(n)}` : 'Gratis');
+    const price = Number(c.ticket_price ?? c.registration_fee ?? 0);
+    const team = c.competition_type === 'team';
+    const cats: any[] = c.category_details ?? [];
+    const date = c.starts_at ? `${shortDate(c.starts_at)}${c.ends_at && c.ends_at !== c.starts_at ? ` – ${shortDate(c.ends_at)}` : ''}` : null;
+    return (
+        <div className="space-y-4">
+            <div className="-mx-5">
+                <Segments items={kids.map((k) => ({ key: k.slug, label: k.title }))} value={c.slug} onChange={(v: string) => { setSel(v); if (typeof window !== 'undefined') window.history.replaceState(null, '', '#' + v); }} />
+            </div>
+            <Group title={c.title}>
+                {c.description && <p className={'px-4 py-3.5 text-base leading-relaxed break-words whitespace-pre-line ' + 'text-slate-800 dark:text-slate-100'}>{c.description}</p>}
+                {team && <Line icon={Tag} tone="sky" label="Jenis" value={`Lomba tim · ${c.team_size} orang/tim`} />}
+                {date && <Line icon={CalendarCheck} tone="emerald" label="Tanggal" value={date} />}
+                {c.location && <Line icon={MapPin} tone="rose" label="Lokasi" value={c.location} />}
+                <Line icon={Ticket} tone="emerald" label="Biaya" value={`${rp(price)}${team && price > 0 ? ' / orang' : ''}${c.ticket_left != null ? ` · sisa ${c.ticket_left} tiket` : ''}`} />
+                {c.juknis && <Line icon={FileText} tone="violet" label="Juknis" value="Buka PDF" href={c.juknis} external />}
+            </Group>
+            {cats.length > 0 && (
+                <Group title="Kategori peserta">
+                    {cats.map((k, i) => (
+                        <Line key={i} icon={Tag} tone="sky" label={k.name} value={`${k.quota > 0 ? 'kuota ' + k.quota : ''}${k.min_age || k.max_age ? ' · umur ' + (k.min_age ?? '…') + '–' + (k.max_age ?? '…') : ''}${k.requirements ? ' · ' + k.requirements : ''}`.replace(/^ · /, '')} />
+                    ))}
+                </Group>
+            )}
+        </div>
+    );
+}
 function KegiatanMobile({ event }: { event: Detail }) {
     const { user } = useAuth();
     const [q, setQ] = useState('');
@@ -197,7 +233,25 @@ function KegiatanMobile({ event }: { event: Detail }) {
 
     return (
         <div className="space-y-4">
-            <p className={'px-1 text-sm ' + MUTED}>Event ini terdiri dari {event.children.length} kegiatan. Tiket semua kegiatan dibeli sekaligus lewat tombol di bawah.</p>
+            {false && (() => {
+                const kids = event.children as any[];
+                const prices = kids.map((c) => Number(c.ticket_price ?? c.registration_fee ?? 0));
+                const paid = prices.filter((p) => p > 0);
+                const team = kids.some((c) => c.competition_type === 'team');
+                const starts = kids.map((c) => c.starts_at).filter(Boolean).sort();
+                const ends = kids.map((c) => c.ends_at ?? c.starts_at).filter(Boolean).sort();
+                const fee = paid.length === 0 ? 'Gratis' : `${new Set(prices).size > 1 ? 'Mulai dari ' : ''}${money(Math.min(...paid))}${team ? ' / orang' : ''}`;
+                const bits = [
+                    `${kids.length} kegiatan`,
+                    starts[0] ? (ends[ends.length - 1] && ends[ends.length - 1] !== starts[0] ? `${shortDate(starts[0])} – ${shortDate(ends[ends.length - 1])}` : shortDate(starts[0])) : null,
+                    kids.find((c) => c.location)?.location || null,
+                    fee,
+                ].filter(Boolean);
+                return <p className="px-1 text-sm font-bold text-indigo-700 dark:text-indigo-300">{bits.join(' · ')}</p>;
+            })()}
+            <p className={'px-1 text-sm ' + MUTED}>Event ini terdiri dari {event.children.length} kegiatan. {(event.children as any[]).some((c) => c.ticket_price != null)
+                    ? ((event.children as any[]).some((c) => c.competition_type) ? 'Pendaftaran semua kegiatan dilakukan sekaligus lewat tombol di bawah.' : 'Tiket semua kegiatan dibeli sekaligus lewat tombol di bawah.')
+                    : 'Pilih kegiatan lalu daftar. Satu akun bisa ikut beberapa kegiatan, tetapi hanya sekali di tiap kegiatan.'}</p>
             {event.children.length > 6 && (
                 <input
                     type="search"
@@ -240,8 +294,10 @@ function KegiatanMobile({ event }: { event: Detail }) {
                                         <>
                                             {date && <span className="block truncate">{date}</span>}
                                             {c.location && <span className="block truncate">{c.location}</span>}
+                                            {(c as any).competition_type === 'team' && <span className="block truncate">Lomba tim · {(c as any).team_size} orang/tim</span>}
                                             <span className="block truncate">
                                                 {money(price)}
+                                                {(c as any).competition_type === 'team' && price > 0 ? ' / orang' : ''}
                                                 {left ? ` · ${left}` : ''}
                                             </span>
                                         </>
@@ -442,19 +498,19 @@ function CommentsMobile({ event }: { event: Detail }) {
 
 /** Detail event untuk HP: poster penuh, ringkasan, tab berupa segmen, lalu daftar bergrup. Tombol utama menempel di bawah. */
 export default function EventDetailMobile({ event, parts, hasHadiah, cta, statusText, statusDot, share, copied }: Props) {
-    const [tabRaw, setTab] = useState<Tab>(event.children.length > 0 ? 'kegiatan' : 'info');
+    const [tabRaw, setTab] = useState<Tab>('info');
     const tab = tabRaw === 'hadiah' && !hasHadiah ? 'info' : tabRaw;
     const single = !event.ends_at || event.ends_at === event.starts_at;
     const days = dayCount(event.starts_at, event.ends_at);
-    const fee = feeRange(event.registration_fee_min ?? event.registration_fee, event.registration_fee_max ?? event.registration_fee);
+    const fee = (() => { const e = event as any; const mn = e.registration_fee_min ?? e.registration_fee; const mx = e.registration_fee_max ?? e.registration_fee; const base = !e.fee_applies && mn < mx ? `Mulai dari Rp${new Intl.NumberFormat('id-ID').format(mn)}` : feeRange(mn, mx, e.fee_applies); return base + (e.fee_per_person && mx > 0 ? ' / orang' : ''); })();
 
     const go = () => {
-        if (cta.href.startsWith('#')) setTab('kegiatan');
+        if (cta.href.startsWith('#')) setTab('info');
         else window.location.href = cta.href;
     };
 
     const tabs: { key: Tab; label: string }[] = [
-        ...(event.children.length > 0 ? [{ key: 'kegiatan' as Tab, label: `Kegiatan · ${event.children.length}` }] : []),
+        
         { key: 'info', label: 'Informasi' },
         ...(hasHadiah ? [{ key: 'hadiah' as Tab, label: 'Hadiah' }] : []),
         { key: 'peserta', label: 'Peserta' },
@@ -538,6 +594,7 @@ export default function EventDetailMobile({ event, parts, hasHadiah, cta, status
                 {tab === 'kontak' && <KontakMobile event={event} />}
                 {tab === 'info' && (
                     <div className="space-y-5">
+                        {event.children.length > 0 && <SubEventMobile event={event} />}
                         <Group title="Tentang event">
                             <p className={'px-4 py-3.5 text-base leading-relaxed break-words whitespace-pre-line ' + (event.description ? 'text-slate-800 dark:text-slate-100' : MUTED)}>{event.description ?? 'Deskripsi belum tersedia.'}</p>
                         </Group>

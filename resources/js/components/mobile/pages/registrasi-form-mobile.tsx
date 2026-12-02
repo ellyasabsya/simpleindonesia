@@ -87,7 +87,7 @@ export default function RegistrasiFormMobile(p: Props) {
 
                 <div className="flex gap-1.5">
                     <button type="button" onClick={() => p.setTab('data')} className={tabCls(p.tab === 'data')}>Pendaftar ({p.total})</button>
-                    <button type="button" onClick={() => p.setTab('form')} className={tabCls(p.tab === 'form')}>Susun form</button>
+                    <button type="button" onClick={() => p.setTab('form')} className={tabCls(p.tab === 'form')}>Form tambahan</button>
                 </div>
 
                 {p.tab === 'data' && (

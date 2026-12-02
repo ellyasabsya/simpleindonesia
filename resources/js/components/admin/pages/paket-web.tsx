@@ -21,7 +21,13 @@ type Pkg = {
     modules: string[];
     features: string[];
     description: string | null;
+    badge?: string | null;
+    kicker?: string | null;
+    is_featured?: boolean;
     is_active: boolean;
+    event_type: string;
+    included_sub_events: number;
+    max_participant_categories: number | null;
     extra_sub_event_price: number | null;
     assessment_addon_price: number | null;
     certificate_addon_price: number | null;
@@ -41,7 +47,13 @@ const empty = {
     modules: [] as string[],
     features: [] as string[],
     description: '',
+    badge: '',
+    kicker: '',
+    is_featured: false,
     is_active: true,
+    event_type: 'single',
+    included_sub_events: '' as string | number,
+    max_participant_categories: '' as string | number,
     extra_sub_event_price: '' as string | number,
     assessment_addon_price: '' as string | number,
     certificate_addon_price: '' as string | number,
@@ -129,7 +141,7 @@ function AddonField({ title, hint, suffix, value, onChange, error }: {
                     min={0}
                     step={1000}
                     value={value}
-                    placeholder="Kosong = tidak tersedia"
+                    placeholder="Contoh: 35000"
                     onChange={(e) => onChange(e.target.value)}
                     style={{ paddingLeft: 40 }}
                     className={input + ' [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'}
@@ -177,7 +189,13 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
             modules: p.modules,
             features: p.features.filter((f) => catalog.features[f]),
             description: p.description ?? '',
+            badge: p.badge ?? '',
+            kicker: p.kicker ?? '',
+            is_featured: p.is_featured ?? false,
             is_active: p.is_active,
+            event_type: p.event_type ?? 'single',
+            included_sub_events: p.included_sub_events ?? '',
+            max_participant_categories: p.max_participant_categories ?? '',
             extra_sub_event_price: p.extra_sub_event_price ?? '',
             assessment_addon_price: p.assessment_addon_price ?? '',
             certificate_addon_price: p.certificate_addon_price ?? '',
@@ -292,13 +310,17 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
                                                 </td>
                                                 <td className="px-4 py-3.5 align-middle">
                                                     <span className="font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300">{price.main}</span>
-                                                    {price.note && <span className="ml-2 text-xs text-slate-500">{price.note}</span>}
+                                                    {price.note && <span className="ml-2 text-xs text-slate-500">{price.note}{p.payment_type === 'upfront' && (p.price ?? 0) > 0 && (usePageAddon().props as unknown as { fee_applies?: boolean }).fee_applies === true ? ' · pembeli ditambah biaya layanan online' : ''}</span>}
                                                 </td>
                                                 <td className="px-4 py-3.5 align-middle">
-                                                    {topModule ? (
-                                                        <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-100">
-                                                            {catalog.modules[topModule]?.icon} {catalog.modules[topModule]?.label ?? topModule}
-                                                        </span>
+                                                    {p.modules.length > 0 ? (
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {p.modules.map((m) => (
+                                                                <span key={m} className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-100">
+                                                                    {catalog.modules[m]?.icon} {catalog.modules[m]?.label ?? m}
+                                                                </span>
+                                                            ))}
+                                                        </div>
                                                     ) : (
                                                         <span className="text-slate-400">-</span>
                                                     )}
@@ -453,6 +475,37 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
 
                             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 dark:border-white/10 dark:bg-white/5">
                                 <div className="mb-4">
+                                    <p className="font-bold">Jenis &amp; batas paket</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">Tampil di kartu paket pada halaman Paket.</p>
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <div>
+                                        <label className={label}>Jenis event *</label>
+                                        <select className={input} value={data.event_type} onChange={(e) => setData('event_type', e.target.value)}>
+                                            <option value="single">Single-event (satu event)</option>
+                                            <option value="series">Multi-event (rangkaian + sub-event)</option>
+                                        </select>
+                                        {errors.event_type && <p className="mt-1 text-xs text-rose-500">{errors.event_type}</p>}
+                                    </div>
+                                    {(
+                                        <div>
+                                            <label className={label}>Sub-event termasuk</label>
+                                            <input className={input} type="number" min={0} max={50} placeholder="Contoh: 3" value={data.included_sub_events} onChange={(e) => setData('included_sub_events', e.target.value)} />
+                                            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Jumlah sub-event yang sudah masuk harga paket. Isi 0 jika tidak ada.</p>
+                                            {errors.included_sub_events && <p className="mt-1 text-xs text-rose-500">{errors.included_sub_events}</p>}
+                                        </div>
+                                    )}
+                                    <div>
+                                        <label className={label}>Maks. kategori peserta</label>
+                                        <input className={input} type="number" min={1} max={100} placeholder="Contoh: 5" value={data.max_participant_categories} onChange={(e) => setData('max_participant_categories', e.target.value)} />
+                                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Kosong = Bebas (tanpa batas).</p>
+                                        {errors.max_participant_categories && <p className="mt-1 text-xs text-rose-500">{errors.max_participant_categories}</p>}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 dark:border-white/10 dark:bg-white/5">
+                                <div className="mb-4">
                                     <p className="font-bold">Add-on &amp; biaya tambahan</p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">Isi harga untuk mengaktifkan. Kosongkan jika tidak tersedia di paket ini.</p>
                                 </div>
@@ -470,10 +523,25 @@ export default function AdminPaket({ packages, catalog }: { packages: Pkg[]; cat
                             </div>
 
                             <div>
-                                <label className={label}>Deskripsi</label>
+                                <label className={label}>Slogan (tampil di bawah harga)</label>
                                 <textarea rows={3} maxLength={500} value={data.description} onChange={(e) => setData('description', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white/90 p-3 text-sm outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-white/10 dark:bg-slate-800" />
                             </div>
 
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label className={label}>Badge (pojok kanan atas kartu)</label>
+                                    <input value={data.badge} maxLength={40} onChange={(e) => setData('badge', e.target.value)} placeholder="Kosong = nama paket" className={input} />
+                                </div>
+                                <div>
+                                    <label className={label}>Teks kecil di atas nama</label>
+                                    <input value={data.kicker} maxLength={60} onChange={(e) => setData('kicker', e.target.value)} placeholder="Contoh: Untuk series kegiatan" className={input} />
+                                </div>
+                            </div>
+
+                            <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+                                <input type="checkbox" checked={data.is_featured} onChange={(e) => setData('is_featured', e.target.checked)} className="h-4 w-4 accent-indigo-700" />
+                                Tandai sebagai paket Populer
+                            </label>
                             <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
                                 <input type="checkbox" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} className="h-4 w-4 accent-indigo-700" />
                                 Paket aktif (bisa dipilih penyelenggara)

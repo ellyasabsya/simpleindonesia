@@ -39,9 +39,9 @@ type Props = {
 
 const card = 'rounded-2xl md:rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
 const lbl = 'text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300';
-const inp = 'w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-base outline-none md:px-4 md:py-2.5 md:text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/10 dark:bg-white/5';
+const inp = 'w-full rounded-2xl border border-slate-200 bg-white h-[42px] px-3 text-base outline-none md:px-4 md:text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/10 dark:bg-white/5';
 const inpSm = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base outline-none md:py-1.5 md:text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-white/10 dark:bg-white/5';
-const btn = 'rounded-2xl bg-indigo-900 px-4 py-2.5 text-sm font-extrabold md:px-5 md:py-3 text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
+const btn = 'h-[42px] rounded-2xl bg-indigo-900 px-4 text-sm font-extrabold md:px-5 text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
 const num = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(n);
 
 function Badge({ n }: { n: number }) {
@@ -183,7 +183,7 @@ function SistemPickerInner({ base, title, system, lockReason, onChosen }: { base
                     <p className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-800"><Check className="h-4 w-4" strokeWidth={3} /> Sistem dipilih: {chosen.name}. Tab Juri, Pengaturan penilaian, Publikasi, dan Rekap nilai sudah tersedia.</p>
                     {!canChange && <p className="text-xs font-bold text-slate-500">Sistem tidak bisa diganti karena {lockReason}.</p>}
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={onChosen} className={`${btn} max-md:h-10 max-md:py-0`}>Lanjut ke Pengaturan penilaian</button>
+                        <button type="button" onClick={onChosen} className={`${btn}`}>Lanjut ke Pengaturan penilaian</button>
                         {canChange && <button type="button" disabled={busy} onClick={cancel} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">Batalkan pilihan</button>}
                     </div>
                 </div>
@@ -1296,6 +1296,7 @@ function PenilaianInnerBase({ systemHooks = null, event, isParent, overall = nul
     const resultLocked = !!cfg.result_locked;
     const toggleJudging = () => {
         if (judgingOpen && !confirm('Tutup form penilaian juri? Juri tidak bisa mengisi nilai sampai Anda membukanya lagi.')) return;
+        if (!judgingOpen && !confirm('Buka form penilaian juri?\n\nSelama form ini dibuka, sistem otomatis menutup pendaftaran peserta. Pendaftaran yang masih berlangsung akan tertutup dan peserta tidak bisa mendaftar lagi. Penjualan tiket pengunjung tidak terpengaruh.\n\nLanjutkan?')) return;
         router.post(`${base}/juri-buka`, { open: !judgingOpen, category_id: cid }, { preserveScroll: true });
     };
     const toggleJudge = (j: Judge) => router.put(`${base}/juri/${j.id}`, { name: j.name, contact: j.contact ?? '', active: !j.active }, { preserveScroll: true });
@@ -1366,13 +1367,13 @@ function PenilaianInnerBase({ systemHooks = null, event, isParent, overall = nul
                             <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700 md:px-4 md:py-1.5 md:text-sm"><span className="h-2 w-2 rounded-full bg-indigo-600" /> Mengatur: {event.title}{multiCat && category.name ? ` · ${category.name}` : ''}</span>
                         </div>
                         <div className="flex flex-wrap items-stretch gap-3">
-                        <button type="button" onClick={toggle} disabled={!locked && !steps[1].done} className={locked ? 'inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-extrabold text-slate-700 hover:bg-slate-50 md:h-auto md:rounded-2xl md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5 dark:text-slate-200' : `${btn} max-md:h-10 max-md:py-0`}>
+                        <button type="button" onClick={toggle} disabled={!locked && !steps[1].done} className={locked ? 'inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-extrabold text-slate-700 hover:bg-slate-50 md:h-auto md:rounded-2xl md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5 dark:text-slate-200' : `${btn}`}>
                             {locked ? <><Lock className="h-4 w-4" /> Buka kunci kategori ini</> : multiCat ? `Sahkan kategori ${category.name}` : 'Sahkan & buka penilaian'}
                         </button>
                         <div className={`inline-flex items-center gap-3 rounded-full border border-slate-200 px-4 py-1.5 md:rounded-2xl dark:border-white/10 ${locked ? 'bg-white dark:bg-white/5' : 'bg-slate-50 opacity-60 dark:bg-white/5'}`} title={locked ? undefined : 'Sahkan pengaturan penilaian dulu'}>
                             <div className="leading-tight">
                                 <div className="text-sm font-extrabold text-slate-700 dark:text-slate-200">Form penilaian juri</div>
-                                <div className="text-xs text-slate-500">{!locked ? 'Sahkan pengaturan dulu' : resultLocked ? 'Terkunci: hasil sudah disimpan' : judgingOpen ? 'Dibuka, juri bisa menilai' : 'Ditutup'}</div>
+                                <div className="text-xs text-slate-500">{!locked ? 'Sahkan pengaturan dulu' : resultLocked ? 'Terkunci: hasil sudah disimpan' : judgingOpen ? 'Dibuka, juri bisa menilai · pendaftaran peserta ditutup' : 'Ditutup · membuka akan menutup pendaftaran peserta'}</div>
                             </div>
                             <button type="button" role="switch" aria-checked={judgingOpen} aria-label="Form penilaian juri" disabled={!locked || resultLocked} onClick={toggleJudging} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${judgingOpen ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-white/20'} ${locked && !resultLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
                                 <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${judgingOpen ? 'translate-x-5' : ''}`} />
@@ -1546,7 +1547,7 @@ function PenilaianInnerBase({ systemHooks = null, event, isParent, overall = nul
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            <button type="button" disabled={locked || !valid} onClick={save} className={`${btn} max-md:h-10 max-md:w-full max-md:py-0`}>Simpan pengaturan</button>
+                            <button type="button" disabled={locked || !valid} onClick={save} className={`${btn} max-md:w-full`}>Simpan pengaturan</button>
                             {locked && <span className="flex items-center gap-1.5 text-sm font-bold text-slate-500"><Lock className="h-4 w-4" /> Terkunci. Tutup penilaian untuk mengubah.</span>}
                             {!locked && !valid && (() => {
                                 const msgs: string[] = [];

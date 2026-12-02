@@ -10,7 +10,7 @@ class Package extends Model
         'name', 'slug', 'payment_type', 'share_percent', 'price',
         'event_type', 'included_sub_events', 'extra_sub_event_price',
         'assessment_addon_price', 'judge_addon_price', 'certificate_addon_price', 'max_participant_categories',
-        'modules', 'features', 'custom_addons', 'description', 'is_active', 'sort_order',
+        'modules', 'features', 'custom_addons', 'description', 'badge', 'kicker', 'is_featured', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
@@ -20,6 +20,7 @@ class Package extends Model
             'custom_addons' => 'array',
             'features' => 'array',
             'is_active' => 'boolean',
+            'is_featured' => 'boolean',
             'share_percent' => 'float',
             'price' => 'integer',
             'included_sub_events' => 'integer',

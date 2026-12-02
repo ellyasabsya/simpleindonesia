@@ -1,3 +1,4 @@
+import { usePage as usePageDed } from '@inertiajs/react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import JuriLayout from '@/components/juri/juri-layout';
@@ -29,7 +30,8 @@ const byLevel = (max: number) => [5, 4, 3, 2, 1].map((k) => {
     return { k, vals, range: `${k === 1 ? 1 : Math.round(lo) + 1} - ${Math.round(hi)}` };
 });
 const codeOf = (p: Part) => p.code || `ID-${p.id}`;
-const tailOf = (p: Part) => String(p.code_tail ?? (codeOf(p).match(/(\d+)\s*$/)?.[1] ?? codeOf(p)));
+const tailOf = (p: Part) => String(p.code_tail ?? (codeOf(p).match(/(\d+)(?:-[A-Za-z]\d*)?\s*$/)?.[1] ?? codeOf(p)));
+const nz = (s: string) => s.trim().toUpperCase().replace(/^0+/, '');
 
 const LV: Record<number, { chip: string; on: string; off: string }> = {
     5: { chip: 'bg-emerald-500', on: 'border-emerald-600 bg-emerald-500 text-white shadow-md', off: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-400' },
@@ -59,6 +61,9 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
     });
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [codeIn, setCodeIn] = useState('');
+    const dedPage = usePageDed().props as any;
+    const deds: { id: number; name: string; points: number }[] = dedPage.deductions ?? [];
+    const [dedQty, setDedQty] = useState<Record<number, number>>(() => ({ ...(dedPage.myDeductions ?? {}) }));
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -72,11 +77,13 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
     const filled = criteria.filter((c) => vals[c.id] !== null && vals[c.id] !== undefined).length;
     const complete = criteria.length > 0 && filled === criteria.length;
     const total = criteria.reduce((a, c) => a + (vals[c.id] ?? 0), 0);
+    const dedTotal = deds.reduce((a, d) => a + (dedQty[d.id] ?? 0) * d.points, 0);
+    const net = Math.max(0, total - dedTotal);
     const blocked = !judge.active ? 'Akses Anda sebagai juri sedang dinonaktifkan oleh panitia.' : !enabled ? 'Penilaian belum dibuka atau sudah ditutup oleh panitia.' : null;
 
     const send = () => {
         setSaving(true);
-        router.post(`/juri/${token}`, { registration_id: p.id, scores: vals, confirm_code: codeIn } as any, { onFinish: () => setSaving(false) });
+        router.post(`/juri/${token}`, { registration_id: p.id, scores: vals, deductions: deds.length ? dedQty : undefined, confirm_code: codeIn } as any, { onFinish: () => setSaving(false) });
     };
     const open = () => { setCodeIn(''); setConfirmOpen(true); };
 
@@ -113,6 +120,11 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
                     onOpen={open}
                     onClose={() => { setConfirmOpen(false); setCodeIn(''); }}
                     onSend={send}
+                    deds={deds}
+                    dedQty={dedQty}
+                    setDedQty={setDedQty}
+                    dedTotal={dedTotal}
+                    net={net}
                 />
             </JuriLayout>
         );
@@ -188,6 +200,31 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
                                 </div>
                             );
                         })}
+                    
+                        {deds.length > 0 && (
+                            <div className="rounded-3xl bg-rose-50 p-4 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:ring-rose-400/30">
+                                <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-rose-700 dark:text-rose-300">Pengurangan nilai</div>
+                                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Isi jumlah kejadian untuk tiap pelanggaran. Biarkan 0 kalau tidak ada.</p>
+                                <div className="mt-3 space-y-2">
+                                    {deds.map((d) => {
+                                        const q = dedQty[d.id] ?? 0;
+                                        return (
+                                            <div key={d.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/80 px-3 py-2 dark:bg-white/10">
+                                                <div className="min-w-0">
+                                                    <div className="truncate text-sm font-bold">{d.name}</div>
+                                                    <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">−{num(d.points)} poin per kejadian</div>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <button type="button" disabled={q <= 0} onClick={() => setDedQty({ ...dedQty, [d.id]: Math.max(0, q - 1) })} className="h-9 w-9 rounded-lg border-2 border-rose-300 text-lg font-extrabold active:scale-95 disabled:opacity-30">−</button>
+                                                    <span className="w-6 text-center text-base font-extrabold">{q}</span>
+                                                    <button type="button" disabled={q >= 99} onClick={() => setDedQty({ ...dedQty, [d.id]: q + 1 })} className="h-9 w-9 rounded-lg border-2 border-rose-300 text-lg font-extrabold active:scale-95 disabled:opacity-30">+</button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <aside className="hidden self-start lg:sticky lg:top-28 lg:block">
@@ -196,6 +233,12 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
                             <div className="mt-2 flex items-end gap-1.5"><span className="text-4xl font-extrabold">{num(total)}</span><span className="pb-1 text-sm text-blue-200">/ {num(scale)}</span></div>
                             <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${criteria.length ? (filled / criteria.length) * 100 : 0}%` }} /></div>
                             <div className="mt-1.5 text-[11px] font-medium text-blue-200">{filled} dari {criteria.length} kriteria terisi</div>
+                            {deds.length > 0 && (
+                                <div className="mt-3 space-y-1 rounded-2xl bg-rose-500/20 p-3 text-xs">
+                                    <div className="flex justify-between"><span className="font-medium">Pengurangan</span><span className="font-bold">−{num(dedTotal)}</span></div>
+                                    <div className="flex justify-between border-t border-white/20 pt-1 font-extrabold"><span>Nilai akhir</span><span>{num(net)}</span></div>
+                                </div>
+                            )}
                             <div className="mt-3 space-y-1.5 rounded-2xl bg-white/10 p-3 text-xs">
                                 {criteria.map((c) => (
                                     <div key={c.id} className="flex justify-between gap-2"><span className="truncate font-medium">{c.name}</span><span className="font-bold">{vals[c.id] === null || vals[c.id] === undefined ? '-' : num(vals[c.id] as number)}</span></div>
@@ -236,6 +279,12 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
                                     <div key={c.id} className="flex justify-between"><span className="font-medium">{c.name}</span><span className="font-bold">{num(vals[c.id] ?? 0)}</span></div>
                                 ))}
                                 <div className="flex justify-between border-t border-slate-200 pt-1.5 font-extrabold text-indigo-900 dark:border-white/10 dark:text-indigo-200"><span>Total</span><span>{num(total)} / {num(scale)}</span></div>
+                                {dedTotal > 0 && (
+                                    <>
+                                        <div className="flex justify-between font-semibold text-rose-700 dark:text-rose-300"><span>Pengurangan</span><span>−{num(dedTotal)}</span></div>
+                                        <div className="flex justify-between font-extrabold"><span>Nilai akhir</span><span>{num(net)}</span></div>
+                                    </>
+                                )}
                             </div>
                             <label className="block text-xs font-bold">
                                 Ketik angka terakhir dari kode registrasi di atas untuk mengirim nilai
@@ -244,7 +293,7 @@ export default function JuriPeserta({ token, judge, event, enabled, scale, crite
                             {errors.scores && <p className="rounded-xl bg-rose-100 p-2.5 text-xs font-semibold text-rose-800">{errors.scores}</p>}
                             <div className="grid grid-cols-2 gap-2">
                                 <button type="button" onClick={() => { setConfirmOpen(false); setCodeIn(''); }} className="rounded-xl border-2 border-slate-300 px-3 py-2.5 text-xs font-bold text-slate-700 dark:border-white/20 dark:text-slate-200">Batal, periksa lagi</button>
-                                <button type="button" disabled={codeIn.trim().toUpperCase() !== tailOf(p).toUpperCase() || saving} onClick={send} className="rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-lg disabled:opacity-40">{saving ? 'Mengirim...' : 'Kirim final'}</button>
+                                <button type="button" disabled={nz(codeIn) !== nz(tailOf(p)) || saving} onClick={send} className="rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-lg disabled:opacity-40">{saving ? 'Mengirim...' : 'Kirim final'}</button>
                             </div>
                         </div>
                     </div>

@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import Button from '../kit/button';
@@ -19,7 +19,7 @@ export default function BeliMobile({ event, ticket_types, fee_percent }: BeliMob
         ticket_type_id: ticket_types[0]?.id ?? 0,
         quantity: 1,
         buyer_name: '',
-        buyer_email: '',
+        buyer_email: ((usePage().props as any).auth?.user?.email ?? '') as string,
         buyer_phone: '',
         holders: [''],
     });

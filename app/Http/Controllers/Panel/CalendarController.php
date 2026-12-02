@@ -126,6 +126,7 @@ class CalendarController extends Controller
 
     public function store(Request $request, Event $event): RedirectResponse
     {
+        abort(403, 'Agenda manual dikunci. Susun jadwal lewat tab Rundown.');
         $this->guard($request, $event);
         DB::table('event_agendas')->insert($this->agendaData($request) + ['event_id' => $event->id, 'created_at' => now(), 'updated_at' => now()]);
 
@@ -134,6 +135,7 @@ class CalendarController extends Controller
 
     public function update(Request $request, Event $event, int $item): RedirectResponse
     {
+        abort(403, 'Agenda manual dikunci. Susun jadwal lewat tab Rundown.');
         $this->guard($request, $event);
         abort_unless(DB::table('event_agendas')->where('id', $item)->where('event_id', $event->id)->exists(), 404);
         // jadwal berubah: pengingat boleh dikirim ulang
@@ -144,6 +146,7 @@ class CalendarController extends Controller
 
     public function destroy(Request $request, Event $event, int $item): RedirectResponse
     {
+        abort(403, 'Agenda manual dikunci. Susun jadwal lewat tab Rundown.');
         $this->guard($request, $event);
         DB::table('event_agendas')->where('id', $item)->where('event_id', $event->id)->delete();
 

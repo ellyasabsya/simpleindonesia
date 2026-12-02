@@ -32,7 +32,8 @@ class Revenue
                 $endOf[$k] = $t;
             }
         }
-        $holdDays = (int) config('revenue.hold_days', 3);
+        $holdDays = \App\Models\Setting::holdDays();
+        $holdEnabled = \App\Models\Setting::holdEnabled();
 
         $agg = [];
         $lastPaid = [];
@@ -124,7 +125,7 @@ class Revenue
             }
             $releaseAt = $base?->copy()->addDays($holdDays);
             $rejected = $e->status === Event::REJECTED;
-            $held = $rejected || $releaseAt === null || now()->lt($releaseAt);
+            $held = $rejected || ($holdEnabled && ($releaseAt === null || now()->lt($releaseAt)));
 
             $rows[] = [
                 'id' => $e->id,

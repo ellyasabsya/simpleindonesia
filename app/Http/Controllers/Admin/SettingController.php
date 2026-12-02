@@ -23,6 +23,8 @@ class SettingController extends Controller
             'bank' => Setting::bank(),
             'voting_open' => Setting::votingOpen(),
             'fee_percent' => Setting::serviceFeePercent(),
+            'hold_enabled' => Setting::holdEnabled(),
+            'hold_days' => Setting::holdDays(),
             'admin_whatsapp' => Setting::adminWhatsapp(),
             'support_email' => Setting::supportEmail(),
         ]);
@@ -39,6 +41,8 @@ class SettingController extends Controller
             'bank_account_number' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:40', 'regex:/^[0-9\s\-]+$/'],
             'bank_account_holder' => [Rule::requiredIf($manual), 'nullable', 'string', 'max:150'],
             'service_fee_percent' => ['required', 'numeric', 'min:0', 'max:50'],
+            'hold_enabled' => ['sometimes', 'boolean'],
+            'hold_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:30'],
             'support_email' => ['nullable', 'email:rfc', 'max:150'],
             'admin_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-]+$/'],
         ], [
@@ -52,6 +56,9 @@ class SettingController extends Controller
             'service_fee_percent.numeric' => 'Biaya layanan harus berupa angka.',
             'service_fee_percent.min' => 'Biaya layanan minimal 0%.',
             'service_fee_percent.max' => 'Biaya layanan maksimal 50%.',
+            'hold_days.integer' => 'Lama tahan harus berupa angka bulat.',
+            'hold_days.min' => 'Lama tahan minimal 0 hari.',
+            'hold_days.max' => 'Lama tahan maksimal 30 hari.',
         ]);
 
         if (! $data['pay_midtrans'] && ! $data['pay_manual']) {
@@ -67,6 +74,13 @@ class SettingController extends Controller
         Setting::putText('bank_account_holder', $data['bank_account_holder'] ?? '');
         Setting::putText('service_fee_percent', (string) $data['service_fee_percent']);
 
+        if (array_key_exists('hold_enabled', $data)) {
+            Setting::put('revenue_hold_enabled', (bool) $data['hold_enabled']);
+        }
+        if (array_key_exists('hold_days', $data) && $data['hold_days'] !== null) {
+            Setting::putText('revenue_hold_days', (string) (int) $data['hold_days']);
+        }
+
         if ($request->has('admin_whatsapp')) {
             $wa = Setting::normalizeWa($data['admin_whatsapp'] ?? '');
             if ($wa === '') {
@@ -78,7 +92,7 @@ class SettingController extends Controller
         }
 
         if ($request->has('support_email')) {
-            Setting::putText('support_email', $data['support_email'] ?? '');
+            Setting::putText('support_email', mb_strtolower(trim((string) ($data['support_email'] ?? ''))));
         }
 
         return back()->with('success', 'Pengaturan berhasil disimpan.');

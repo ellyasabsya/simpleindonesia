@@ -2,9 +2,29 @@ import { usePage } from '@inertiajs/react';
 import { AlertCircle, Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+/** Tampilkan toast dari kode non-Inertia (fetch/XHR). Tampilannya sama dengan flash dari server. */
+export function notify(text: string, ok = true) {
+    window.dispatchEvent(new CustomEvent('app-toast', { detail: { text, ok } }));
+}
+
 export function Toast() {
     const pg = usePage().props as any;
     const [item, setItem] = useState<{ text: string; ok: boolean } | null>(null);
+
+    useEffect(() => {
+        let t: ReturnType<typeof setTimeout>;
+        const on = (e: Event) => {
+            const d = (e as CustomEvent).detail as { text: string; ok: boolean };
+            setItem({ text: d.text, ok: d.ok });
+            clearTimeout(t);
+            t = setTimeout(() => setItem(null), 4000);
+        };
+        window.addEventListener('app-toast', on);
+        return () => {
+            window.removeEventListener('app-toast', on);
+            clearTimeout(t);
+        };
+    }, []);
 
     useEffect(() => {
         const ok = pg.flash?.success as string | undefined;

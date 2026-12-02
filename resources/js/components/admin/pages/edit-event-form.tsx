@@ -85,12 +85,13 @@ export function DetailForm({ d, set, pre, err, categories, detail }: {
                 <div className="space-y-3 border-t border-slate-200 pt-5 dark:border-white/10">
                     <h4 className={h3}>Jenis perlombaan</h4>
                     {lockTeam && <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-600"><Lock className="h-3.5 w-3.5" /> Sudah ada pendaftar. Jenis dan susunan tim dikunci.</p>}
+                    {!lockTeam && d.registration_method === 'ticket' && <p className="text-xs text-slate-500">Event dengan pendaftaran lewat tiket tidak bisa menjadi perlombaan tim.</p>}
                     <div className="grid gap-3 sm:grid-cols-4">
                         <Field label="Jenis" error={err(pre + 'competition_type')}>
                             <select className={inp} disabled={lockTeam} value={d.competition_type} onChange={(e) => set({ competition_type: e.target.value })}>
                                 <option value="">Pilih</option>
                                 <option value="individual">Perorangan</option>
-                                <option value="team">Tim</option>
+                                {(d.registration_method !== 'ticket' || d.competition_type === 'team') && <option value="team">Tim</option>}
                             </select>
                         </Field>
                         {team && (

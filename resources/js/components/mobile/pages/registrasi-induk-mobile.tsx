@@ -8,7 +8,7 @@ type Sub = { id: number; title: string; ticket: boolean; fee: number; published:
 type Row = {
     kind: 'form' | 'tiket'; id: number | null; sub_id: number; sub: string; reg_id: string | null; name: string; email: string; phone: string | null;
     school: string | null; category: string | null; status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean;
-    teams: { name: string; category: string | null }[]; answers: Record<string, unknown>;
+    teams: { name: string; category: string | null; pid?: string | null }[]; answers: Record<string, unknown>; is_team?: boolean;
     order: string | null; buyer: string | null; type: string | null; code: string | null; contact: string | null; support: string | null;
 };
 
@@ -98,7 +98,7 @@ export default function RegistrasiIndukMobile(p: Props) {
                 {mode === 'form' && (
                     <div className="flex gap-1.5">
                         <button type="button" onClick={() => p.setTab('data')} className={tabCls(p.tab === 'data')}>Pendaftar ({p.scoped.length})</button>
-                        <button type="button" onClick={() => p.setTab('form')} className={tabCls(p.tab === 'form')}>Susun form</button>
+                        <button type="button" onClick={() => p.setTab('form')} className={tabCls(p.tab === 'form')}>Form tambahan</button>
                     </div>
                 )}
 
@@ -155,9 +155,9 @@ export default function RegistrasiIndukMobile(p: Props) {
                                     return (
                                         <div key={r.sub_id + '-' + r.kind + '-' + (r.id ?? r.reg_id ?? i) + '-' + i} className="flex items-center justify-between gap-2 px-3 py-2">
                                             <span className="min-w-0">
-                                                <span className="block truncate text-sm leading-tight font-semibold">{r.name}</span>
+                                                <span className="block truncate text-sm leading-tight font-semibold">{r.is_team && r.teams.length > 0 ? r.teams.map((t) => t.name).join(', ') : r.name}</span>
                                                 <span className={'block truncate text-[11px] leading-snug ' + MUTED}>
-                                                    {[r.reg_id, r.sub, r.category ? p.catLabel(r) : r.teams.length > 0 ? r.teams.length + ' tim' : null].filter(Boolean).join(' · ')}
+                                                    {[r.is_team && r.teams.length > 0 ? r.teams.map((t) => t.pid ?? '-').join(', ') : r.reg_id, r.sub, r.is_team && r.teams.length > 0 ? 'Didaftarkan oleh ' + r.name : r.category ? p.catLabel(r) : null].filter(Boolean).join(' · ')}
                                                 </span>
                                             </span>
                                             {badge}

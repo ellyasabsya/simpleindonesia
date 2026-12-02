@@ -12,6 +12,18 @@ class Event extends Model
     public const PUBLISHED = 'published';
     public const REJECTED = 'rejected';
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $e) {
+            if ($e->competition_type === 'team' && $e->registration_method === 'ticket'
+                && (! $e->exists || $e->isDirty(['competition_type', 'registration_method']))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'competition_type' => 'Perlombaan tim tidak boleh memakai pendaftaran tiket. Gunakan Transfer Manual.',
+                ]);
+            }
+        });
+    }
+
     protected $fillable = [ 'terms_accepted_at', 'revenue_share_accepted_at', 'team_per_row', 'team_leaders',  'team_slots', 'competition_type', 'team_size',  'bank_name', 'bank_account_number', 'bank_account_name', 'parent_id', 'sub_order', 'participant_quota', 'registration_start', 'registration_end', 'preparation_start', 'preparation_end', 'registration_method', 'registration_fee', 'contact_name', 'contact_phone', 'contact_email', 'contact_position', 
         'institution_id', 'package_id', 'title', 'slug', 'category', 'description', 'location',
         'starts_at', 'ends_at', 'poster_path', 'juknis_path', 'status', 'rejection_reason', 'reviewed_at', 'package_snapshot', 'payment_status',
@@ -137,8 +149,25 @@ class Event extends Model
         } else {
             $end = null;
         }
+        if ($this->ends_at) {
+            $cap = \Illuminate\Support\Carbon::parse(substr((string) $this->ends_at, 0, 10), $tz)->endOfDay();
+            if (! $end || $end->gt($cap)) {
+                $end = $cap;
+            }
+        }
 
         return [$start, $end];
+    }
+
+    /** Aturan baku: setelah hari terakhir event, pendaftaran dan penjualan tiket selalu tutup. */
+    public function salesEnded(): bool
+    {
+        if (! $this->ends_at) {
+            return false;
+        }
+        $tz = config('app.agenda_timezone', 'Asia/Jakarta');
+
+        return now($tz)->gt(\Illuminate\Support\Carbon::parse(substr((string) $this->ends_at, 0, 10), $tz)->endOfDay());
     }
 
     /** Matikan saklar penjualan tiket bila jendela pendaftaran sudah tutup. true = saklar baru saja dimatikan. */
@@ -155,6 +184,9 @@ class Event extends Model
     /** Status penjualan tiket pengunjung. Event transfer memakai jadwal jual sendiri (ticket_sale_start/end), bukan jadwal pendaftaran dari pengajuan event. Kosong = tanpa batas. */
     public function ticketSalesState(): string
     {
+        if ($this->salesEnded()) {
+            return 'ditutup';
+        }
         if ($this->registration_method !== 'transfer_manual') {
             return $this->registrationState();
         }
@@ -183,6 +215,9 @@ class Event extends Model
     /** belum_dibuka | buka | ditutup. Jadwal jual panitia (custom_sale) per jenis tiket mengalahkan jendela event. */
     public function registrationState(): string
     {
+        if ($this->salesEnded()) {
+            return 'ditutup';
+        }
         // Event transfer: status ini juga dipakai form pendaftaran peserta. Tiket pengunjung memakai ticketSalesState() dan tidak ikut.
         if ($this->registration_method === 'transfer_manual' && $this->participantRegistrationLocked()) {
             return 'ditutup';
@@ -206,6 +241,9 @@ class Event extends Model
     /** belum | buka | tutup untuk satu jenis tiket. Jadwal jual panitia berlaku penuh; selain itu ikut jendela event. */
     public function ticketTypeState(\App\Models\TicketType $t): string
     {
+        if ($this->salesEnded()) {
+            return 'tutup';
+        }
         if ($t->custom_sale && $t->valid_from && $t->valid_until) {
             $tz = config('app.agenda_timezone', 'Asia/Jakarta');
             $now = now($tz);

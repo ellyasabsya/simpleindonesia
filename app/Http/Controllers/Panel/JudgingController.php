@@ -242,7 +242,7 @@ class JudgingController extends EventScopedController
 
         DB::table('judging_settings')->where('event_id', $event->id)->where('category_id', $cid)->update(['judging_open' => $open, 'updated_at' => now()]);
 
-        return back()->with('success', $open ? "Form penilaian juri{$label} dibuka. Juri sudah bisa menilai." : "Form penilaian juri{$label} ditutup. Juri tidak bisa menilai.");
+        return back()->with('success', $open ? "Form penilaian juri{$label} dibuka. Juri sudah bisa menilai. Pendaftaran peserta ditutup otomatis selama form ini dibuka; penjualan tiket pengunjung tidak terpengaruh." : "Form penilaian juri{$label} ditutup. Juri tidak bisa menilai.");
     }
 
     /** Simpan pengaturan satu kategori: skala, kriteria, juri dan pembulatan, serta pengurangan nilai. */
@@ -417,6 +417,7 @@ class JudgingController extends EventScopedController
         if ($this->alreadyIn($event, (int) $user->id)) {
             throw ValidationException::withMessages(['email' => 'Akun ini sudah diundang atau sudah menjadi juri di event ini.']);
         }
+        \App\Support\ParticipantRules::assertCanJudge($user, (int) $event->id, 'email');
         DB::table('judge_invitations')->insert(['event_id' => $event->id, 'category_id' => $cid, 'user_id' => $user->id, 'status' => 'menunggu', 'created_at' => now(), 'updated_at' => now()]);
 
         try {
@@ -442,6 +443,13 @@ class JudgingController extends EventScopedController
         $this->guard($request, $event);
         $cid = $this->cat($request, $event);
         $data = $request->validate(['name' => 'required|string|max:80', 'contact' => 'nullable|string|max:80'], ['name.required' => 'Nama juri harus diisi.']);
+        $ce = mb_strtolower(trim((string) ($data['contact'] ?? '')));
+        if ($ce !== '' && filter_var($ce, FILTER_VALIDATE_EMAIL)) {
+            $acc = \App\Models\User::where('email', $ce)->first();
+            if ($acc) {
+                \App\Support\ParticipantRules::assertCanJudge($acc, (int) $event->id, 'contact');
+            }
+        }
         DB::table('judges')->insert([
             'event_id' => $event->id, 'category_id' => $cid, 'name' => trim($data['name']), 'contact' => $data['contact'] ?? null, 'active' => true,
             'token' => Str::random(32), 'created_at' => now(), 'updated_at' => now(),
@@ -958,8 +966,9 @@ class JudgingController extends EventScopedController
             $base = $done ? Judging::round(array_sum($perJudge) / $done, $dec, $mode) : null;
             $mine = $pens->where('registration_id', $p['id'])->where('status', 'disetujui');
             $pen = (float) $mine->where('type', 'Pengurangan nilai')->sum('points');
+            $ded = Judging::avgDeduction((int) $event->id, (int) $cid, (int) $p['id'], $done);
             $disq = $mine->whereIn('type', $dq)->isNotEmpty();
-            $score = ($done >= 1 && ! $disq) ? (float) max(0, Judging::round(($base ?? 0) - $pen, $dec, $mode)) : null;
+            $score = ($done >= 1 && ! $disq) ? (float) max(0, Judging::round(($base ?? 0) - $ded - $pen, $dec, $mode)) : null;
             $final = ($done >= $need && $score !== null) ? $score : null;
 
             if ($score !== null) {
@@ -987,7 +996,7 @@ class JudgingController extends EventScopedController
                 'order' => ($orderCol && $reg && $reg->{$orderCol} !== null) ? (int) $reg->{$orderCol} : null,
                 'judges_done' => $done,
                 'base' => $base,
-                'deduction' => 0,
+                'deduction' => round($ded, 4),
                 'penalty' => $pen,
                 'score' => $score,
                 'provisional' => $score !== null && $final === null,

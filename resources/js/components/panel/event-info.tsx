@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 export type Detail = { time: string | null; title: string; pic: string | null; notes: string | null };
-export type RundownItem = { date: string; start_time: string; end_time: string | null; title: string; kind: string; pic: string | null; location: string | null; notes: string | null; details?: Detail[] };
+export type RundownItem = { date: string; start_time: string; end_time: string | null; title: string; kind: string; pic: string | null; location: string | null; notes: string | null; details?: Detail[]; remind_minutes?: number | null };
 export type Announcement = { id: number; title: string; body: string; category: string; pinned: boolean; published: boolean; updated_label: string };
 export type InfoProps = { rundown: RundownItem[]; announcements: Announcement[]; rundownPublished: boolean; infoUrl: string | null };
 export type Section = 'jadwal' | 'rundown' | 'pengumuman';
@@ -51,6 +51,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const addDays = (s: string, n: number) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
 const longDate = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+const REMIND: [string, string][] = [['', 'Tanpa pengingat'], ['15', '15 menit sebelum'], ['60', '1 jam sebelum'], ['180', '3 jam sebelum'], ['1440', '1 hari sebelum'], ['4320', '3 hari sebelum']];
 const byTime = (a: RundownItem, b: RundownItem) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time);
 
 export function rundownText(title: string, items: RundownItem[]) {
@@ -242,7 +243,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
         for (let i = 0; i < 31; i++) { const d = addDays(prepFrom, i); out.push(d); if (d >= endsAt) break; }
         return out;
     }, [prepFrom, endsAt]);
-    const multi = days.length > 1;
+    const multi = false; // rundown tidak lagi dibagi per hari: tiap sesi punya tanggal sendiri
     const [day, setDay] = useState(startsAt);
     const inDay = (x: RundownItem) => !multi || x.date === day;
     const dayName = (d: string) => (d < startsAt ? 'Persiapan' : `Hari ${days.filter((x) => x >= startsAt).indexOf(d) + 1}`);
@@ -258,7 +259,7 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
         items.forEach((it, i) => { if (it.end_time && it.start_time && toMin(it.end_time) <= toMin(it.start_time)) bad.add(i); });
         return { clash, bad };
     }, [items]);
-    const invalid = items.some((i) => !i.title.trim() || !i.start_time) || flags.bad.size > 0;
+    const invalid = items.some((i) => !i.title.trim() || !i.start_time || !i.date) || flags.bad.size > 0;
 
     const update = (i: number, patch: Partial<RundownItem>) => setItems((a) => a.map((x, k) => (k === i ? { ...x, ...patch } : x)));
     const add = () => setItems((a) => {
@@ -372,12 +373,13 @@ function RundownTab({ eventId, eventTitle, startsAt, endsAt, info }: { eventId: 
                                     <label className="col-span-2 sm:col-span-1"><span className={lbl}>Sesi</span><input value={it.title} maxLength={150} onChange={(e) => update(i, { title: e.target.value })} placeholder="Contoh: Pembukaan" className={inp} /></label>
                                     <label className="col-span-2 sm:col-span-1"><span className={lbl}>Jenis</span><select style={SEL} value={it.kind} onChange={(e) => update(i, { kind: e.target.value })} className={inp}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                                 </div>
-                                <div className={`mt-3 grid gap-3 ${multi ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-                                    {multi && <label><span className={lbl}>Hari</span><select style={SEL} value={it.date} onChange={(e) => update(i, { date: e.target.value })} className={inp}>{(days.includes(it.date) ? days : [...days, it.date]).map((d) => <option key={d} value={d}>{dayName(d)} · {shortDate(d)}</option>)}</select></label>}
+                                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                                    <label><span className={lbl}>Tanggal</span><input type="date" value={it.date} onChange={(e) => update(i, { date: e.target.value })} className={inp} /><span className="mt-1 block text-xs font-semibold text-slate-500">{it.date ? longDate(it.date) : 'Pilih tanggal'}</span></label>
                                     <label><span className={lbl}>Penanggung jawab</span><input value={it.pic ?? ''} maxLength={100} onChange={(e) => update(i, { pic: e.target.value })} placeholder="Nama PIC / MC" className={inp} /></label>
                                     <label><span className={lbl}>Lokasi / ruang</span><input value={it.location ?? ''} maxLength={150} onChange={(e) => update(i, { location: e.target.value })} placeholder="Aula utama" className={inp} /></label>
                                 </div>
                                 <div className="mt-3 flex items-end gap-3">
+                                    <label className="w-44 shrink-0"><span className={lbl}>Pengingat</span><select style={SEL} value={it.remind_minutes ? String(it.remind_minutes) : ''} onChange={(e) => update(i, { remind_minutes: e.target.value ? Number(e.target.value) : null })} className={inp}>{REMIND.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                                     <label className="flex-1"><span className={lbl}>Catatan</span><input value={it.notes ?? ''} maxLength={500} onChange={(e) => update(i, { notes: e.target.value })} placeholder="Opsional" className={inp} /></label>
                                     <button type="button" aria-label="Hapus sesi" onClick={() => setItems((a) => a.filter((_, k) => k !== i))} className="rounded-xl p-2.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><Trash2 className="h-5 w-5" /></button>
                                 </div>

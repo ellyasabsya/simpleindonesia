@@ -122,7 +122,7 @@ function VotingCard({ v }: { v: Item }) {
                 </div>
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                    <div className="text-xl font-extrabold text-blue-700 dark:text-blue-300">{rp(v.price)}<span className="text-sm font-bold">/vote</span></div>
+                    <div className="text-xl font-extrabold text-blue-700 dark:text-blue-300">{(v as { fee_applies?: boolean }).fee_applies === true && v.price > 0 && <span className="block text-[10px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">Mulai dari</span>}{rp(v.price)}<span className="text-sm font-bold">/vote</span></div>
                     <div className="flex items-center gap-2">
                         <a href={url} aria-label={`Masuk arena ${v.title}`} className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-indigo-700 dark:bg-white dark:text-slate-900"><ArrowRight className="h-5 w-5" /></a>
                         <button type="button" onClick={share} aria-label="Bagikan" title={copied ? 'Tautan disalin' : 'Bagikan'} className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200">

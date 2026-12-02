@@ -38,6 +38,12 @@ class EventDetailController extends Controller
         $feeList = $feeSources->flatMap(fn ($c) => $c->registration_method === 'ticket' && $c->ticketTypes->isNotEmpty()
             ? $c->ticketTypes->pluck('price')
             : collect([$c->registration_fee]))->map(fn ($v) => (int) $v)->values();
+        if ($event->children->isNotEmpty()) {
+            $feeList = $feeSources->flatMap(fn ($c) => $c->registration_method === 'ticket' && $c->ticketTypes->where('audience', '!=', 'umum')->isNotEmpty()
+                ? $c->ticketTypes->where('audience', '!=', 'umum')->pluck('price')
+                : collect([$c->registration_fee]))->map(fn ($v) => (int) $v)->values();
+        }
+        $feePerPerson = $feeSources->contains(fn ($c) => $c->competition_type === 'team');
         $eventIds = $all->pluck('id')->all();
         $cats = \Illuminate\Support\Facades\DB::table('event_participant_categories')->whereIn('event_id', $eventIds)->get()->groupBy('event_id');
         $regs = \App\Models\EventRegistration::query()->with('user:id,name')->whereIn('event_id', $eventIds)->get();
@@ -54,11 +60,12 @@ class EventDetailController extends Controller
             $evCats = $cats->get($ev->id, collect());
             $evRegs = $regs->where('event_id', $ev->id);
 
-            $push = function ($key, $title, $subtitle, $quota, $mine, $extra = [], $tx = null) use (&$branches) {
+            $push = function ($key, $title, $subtitle, $quota, $mine, $extra = [], $tx = null) use (&$branches, $ev) {
                 $tx = $tx ?? collect();
                 $ok = $mine->whereIn('status', ['terdaftar', 'disetujui', 'lunas']);
                 $branches->push([
                     'id' => $key,
+                    'event_id' => $ev->id,
                     'title' => $title,
                     'subtitle' => $subtitle,
                     'quota' => $quota,
@@ -105,6 +112,8 @@ class EventDetailController extends Controller
                 'registration_closes' => optional($event->registrationWindow()[1])->toDateString(),
                 'registration_fee_min' => (int) ($feeList->min() ?? 0),
                 'registration_fee_max' => (int) ($feeList->max() ?? 0),
+                'fee_per_person' => $feePerPerson,
+                'fee_applies' => $event->children->isEmpty() && $event->registration_method === 'ticket' && (int) ($feeList->max() ?? 0) > 0 && \App\Models\Setting::onlineFeeApplies(), // rangkaian: transfer manual, harga pasti
                 'registration_fee' => (int) ($event->registration_fee ?: ($event->children->flatMap(fn ($c) => $c->registration_method === 'ticket' && $c->ticketTypes->isNotEmpty() ? $c->ticketTypes->pluck('price') : collect([$c->registration_fee]))->filter()->min() ?? 0)),
                 'registration_method' => $event->registration_method
                     ?: (($m = $event->children->pluck('registration_method')->filter()->unique())->count() === 1 ? $m->first() : null),
@@ -131,9 +140,16 @@ class EventDetailController extends Controller
                         ? (int) $c->ticketTypes->sum(fn ($t) => max(0, $t->quota - \App\Http\Controllers\Panel\TicketSettingsController::sold($t->id)))
                         : null,
                     'slug' => $c->slug,
+                    'competition_type' => $c->competition_type,
+                    'team_size' => (int) $c->team_size,
+                    'categories' => \Illuminate\Support\Facades\DB::table('event_participant_categories')->where('event_id', $c->id)->pluck('name')->values(),
+                    'category_details' => \Illuminate\Support\Facades\DB::table('event_participant_categories')->where('event_id', $c->id)->get(['name', 'quota', 'min_age', 'max_age', 'requirements'])->values(),
                     'poster' => $c->posterUrl() ?: $event->posterUrl(),
                     'quota' => (int) \Illuminate\Support\Facades\DB::table('event_participant_categories')->where('event_id', $c->id)->sum('quota'),
                     'registered' => \App\Models\EventRegistration::where('event_id', $c->id)->count(),
+                    'my_status' => auth()->id()
+                        ? \Illuminate\Support\Facades\DB::table('event_registrations')->where('event_id', $c->id)->where('user_id', auth()->id())->value('status')
+                        : null,
                 ])->values(),
                 'comments' => $event->comments()
                     ->with('user:id,name')

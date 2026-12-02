@@ -66,7 +66,7 @@ function Poster({ t, ratio, onBuy }: { t: MobileTicket; ratio: string; onBuy: (i
                 <span className="line-clamp-1">{t.location}</span>
             </p>
             <p className="mt-1 px-1 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
-                {rupiah(t.price)}
+                {(t as { fee_applies?: boolean }).fee_applies === true && t.price > 0 && <span className={'block text-[10px] font-normal ' + MUTED}>Mulai dari</span>}{rupiah(t.price)}
                 <span className={'ml-1 text-[11px] font-normal ' + MUTED}>{t.ticket_name}</span>
             </p>
         </button>

@@ -39,6 +39,7 @@ class JudgeInvitationController extends Controller
         $user = $request->user();
         $event = Event::findOrFail($inv->event_id);
 
+        \App\Support\ParticipantRules::assertCanJudge($user, (int) $inv->event_id, 'invitation');
         DB::transaction(function () use ($inv, $user) {
             $judgeId = DB::table('judges')->insertGetId([
                 'event_id' => $inv->event_id, 'category_id' => -1, 'user_id' => $user->id,

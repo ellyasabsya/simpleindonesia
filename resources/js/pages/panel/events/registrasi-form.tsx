@@ -16,7 +16,7 @@ type Row = {
 };
 type Props = {
     eventId: number; fields: Field[]; message: string; quota: number | null; used: number; fee: number; isTeam: boolean;
-    rows: Row[]; link: string; published: boolean; formChoice?: string | null;
+    rows: Row[]; link: string; published: boolean; formSentAt?: string | null;
 };
 
 const TYPES: { value: FieldType; label: string }[] = [
@@ -36,7 +36,7 @@ const STATUS: Record<string, { label: string; style: string }> = {
 };
 const needsOptions = (t: FieldType) => t === 'select' || t === 'checkbox';
 const toItems = (fs: Field[]): Item[] =>
-    fs.filter((f) => !f.archived).map((f) => ({ key: f.key, label: f.label, type: f.type, required: f.required, optionsText: (f.options ?? []).join('\n'), stage: f.stage === 'after' ? 'after' : 'register' }));
+    fs.filter((f) => !f.archived).map((f) => ({ key: f.key, label: f.label, type: f.type, required: f.required, optionsText: (f.options ?? []).join('\n'), stage: 'after' }));
 const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
 
 const card = 'rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5';
@@ -50,7 +50,88 @@ const pgNum = (on: boolean) => `inline-flex h-8 min-w-8 items-center justify-cen
 const PER_PAGE_OPTIONS = [10, 15, 25, 50];
 const iconBtn = 'rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10';
 
-export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTeam, rows, published, formChoice }: Props) {
+type ResponseRow = { key: string; name: string; email: string; sub: string | null; answers: Record<string, unknown> };
+
+const hasVal = (v: unknown) => !(v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0));
+const showVal = (v: unknown) => {
+    if (Array.isArray(v)) return v.join(', ');
+    if (v && typeof v === 'object') return (v as { name?: string }).name ?? 'Berkas';
+    return v == null ? '' : String(v);
+};
+
+function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
+    const [busy, setBusy] = useState(false);
+    const cols = fields.filter((f) => !f.archived);
+    const required = cols.filter((f) => f.required);
+    const filled = (r: ResponseRow) => (required.length ? required.every((f) => hasVal(r.answers[f.key])) : cols.some((f) => hasVal(r.answers[f.key])));
+    const done = rows.filter(filled).length;
+    const send = () => {
+        const msg = sentAt
+            ? `Kirim ulang pengingat ke peserta yang belum mengisi (${rows.length - done} orang)?`
+            : `Kirim form ini ke ${rows.length} peserta yang sudah disetujui? Peserta yang disetujui berikutnya otomatis menerima notifikasi.`;
+        if (!confirm(msg)) return;
+        router.post(url, {}, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onError: (e) => window.alert(Object.values(e)[0] ?? 'Gagal mengirim.'),
+        });
+    };
+
+    return (
+        <div className="order-last space-y-4">
+            <div className={`${card} flex flex-wrap items-center gap-4 p-5`}>
+                <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-extrabold">Kirim form ke peserta</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                        Simpan form dulu, lalu kirim. Peserta yang sudah disetujui menerima notifikasi untuk mengisinya.
+                        {sentAt ? ` Terakhir dikirim ${sentAt}.` : ' Form belum dikirim.'}
+                    </p>
+                </div>
+                <button type="button" onClick={send} disabled={busy || cols.length === 0 || rows.length === 0} className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-50">
+                    {busy ? 'Mengirim...' : sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}
+                </button>
+            </div>
+            <div className={`${card} overflow-hidden`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 p-5">
+                    <h3 className="text-base font-extrabold">Jawaban peserta</h3>
+                    <span className="text-sm font-semibold text-slate-500">{done} dari {rows.length} sudah mengisi</span>
+                </div>
+                {rows.length === 0 ? (
+                    <p className="border-t border-slate-200 px-5 py-10 text-center text-sm font-semibold text-slate-500 dark:border-white/10">Belum ada peserta yang disetujui.</p>
+                ) : (
+                    <div className="overflow-x-auto border-t border-slate-200 dark:border-white/10">
+                        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                            <thead className="bg-slate-50 dark:bg-white/5">
+                                <tr>
+                                    <th className={`${th} whitespace-nowrap`}>Peserta</th>
+                                    <th className={`${th} whitespace-nowrap`}>Status isi</th>
+                                    {cols.map((f) => <th key={f.key} className={`${th} whitespace-nowrap`}>{f.label}</th>)}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((r) => (
+                                    <tr key={r.key} className="align-top">
+                                        <td className={td}>
+                                            <div className="font-extrabold">{r.name}</div>
+                                            <div className="text-xs text-slate-500">{r.email}{r.sub ? ` · ${r.sub}` : ''}</div>
+                                        </td>
+                                        <td className={`${td} whitespace-nowrap`}>
+                                            <span className={`rounded-full px-3 py-1 text-xs font-bold ${filled(r) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{filled(r) ? 'Sudah isi' : 'Belum isi'}</span>
+                                        </td>
+                                        {cols.map((f) => <td key={f.key} className={td}>{showVal(r.answers[f.key])}</td>)}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTeam, rows, published, formSentAt }: Props) {
     const [tab, setTab] = useState<'data' | 'form'>('data');
     const [items, setItems] = useState<Item[]>(() => toItems(fields));
     const [errors, setErrors] = useState<string[]>([]);
@@ -64,7 +145,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
     const patch = (i: number, p: Partial<Item>) => { setSaved(false); setItems((a) => a.map((x, j) => (j === i ? { ...x, ...p } : x))); };
     const move = (i: number, d: number) => { setSaved(false); setItems((a) => { const j = i + d; if (j < 0 || j >= a.length) return a; const c = [...a]; [c[i], c[j]] = [c[j], c[i]]; return c; }); };
-    const add = () => { setSaved(false); setItems((a) => [...a, { label: '', type: 'text', required: false, optionsText: '', stage: 'register' }]); };
+    const add = () => { setSaved(false); setItems((a) => [...a, { label: '', type: 'text', required: false, optionsText: '', stage: 'after' }]); };
     const remove = (i: number) => { setSaved(false); setItems((a) => a.filter((_, j) => j !== i)); };
 
     const save = () => {
@@ -101,35 +182,10 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
         }
         router.patch(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}/status`, { status, note }, {
             preserveScroll: true,
-            onError: (e) => { if (e.choice) setAsk(r); },
+            onError: (e) => { const m = Object.values(e)[0]; if (m) window.alert(m); },
         });
     };
 
-
-    // Pertama kali menyetujui peserta: tanya apakah panitia mau menambah data lewat Susun form.
-    const [ask, setAsk] = useState<Row | null>(null);
-    const [choosing, setChoosing] = useState(false);
-    const needsChoice = formChoice !== 'none' && !fields.some((f) => !f.archived);
-    const reviewGuard: typeof review = (r, status) => {
-        if (status === 'terdaftar' && needsChoice) {
-            setAsk(r);
-            return;
-        }
-        review(r, status);
-    };
-    const pickFormChoice = (choice: 'none' | 'custom') => {
-        const target = ask;
-        setChoosing(true);
-        router.post(`/panel/event/${eventId}/registrasi/form/pilihan`, { choice }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setAsk(null);
-                if (choice === 'custom') setTab('form');
-                else if (target) review(target, 'terdaftar');
-            },
-            onFinish: () => setChoosing(false),
-        });
-    };
 
     const count = (s: string) => rows.filter((r) => r.status === s).length;
     const tix = rows.filter((r) => r.source === 'tiket').length;
@@ -150,6 +206,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const pg = Math.min(page, pages);
     const view = list.slice((pg - 1) * perPage, pg * perPage);
 
+    const responseRows: ResponseRow[] = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').map((r) => ({ key: String(r.id), name: r.name, email: r.email, sub: null, answers: r.answers }));
     const shown = isTeam ? [] : fields;
     const cell = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v));
     const show = (r: Row, k: string) => {
@@ -175,33 +232,6 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
     return (
         <PanelLayout title="Registrasi">
-            {ask && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pilihan-form-judul" onClick={() => !choosing && setAsk(null)}>
-                    <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-7 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-start gap-4">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"><ClipboardList className="h-6 w-6" /></span>
-                            <div className="min-w-0">
-                                <h2 id="pilihan-form-judul" className="text-xl font-extrabold">Tambah data peserta lewat formulir?</h2>
-                                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">Sebelum menyetujui peserta pertama, tentukan apakah Anda butuh data tambahan seperti asal sekolah, ukuran kaos, atau berkas. Pertanyaan ini hanya muncul sekali.</p>
-                            </div>
-                        </div>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                            <button type="button" disabled={choosing} onClick={() => pickFormChoice('none')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-60 dark:border-white/10 dark:hover:bg-emerald-500/10">
-                                <span className="flex items-center gap-2 text-base font-extrabold text-emerald-700 dark:text-emerald-300"><Check className="h-5 w-5" />Tidak perlu</span>
-                                <span className="mt-1.5 block text-sm text-slate-600 dark:text-slate-300">Cukup data bawaan: nama, email, WhatsApp, dan bukti transfer. Persetujuan langsung dilanjutkan.</span>
-                            </button>
-                            <button type="button" disabled={choosing} onClick={() => pickFormChoice('custom')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-indigo-400 hover:bg-indigo-50 disabled:opacity-60 dark:border-white/10 dark:hover:bg-indigo-500/10">
-                                <span className="flex items-center gap-2 text-base font-extrabold text-indigo-700 dark:text-indigo-300"><Plus className="h-5 w-5" />Ya, susun form</span>
-                                <span className="mt-1.5 block text-sm text-slate-600 dark:text-slate-300">Anda diarahkan ke tab Susun form. Jawaban peserta tampil di tabel dan ikut Ekspor CSV.</span>
-                            </button>
-                        </div>
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-xs font-semibold text-slate-500">Bisa diubah kapan saja lewat tab Susun form.</p>
-                            <button type="button" disabled={choosing} onClick={() => setAsk(null)} className="rounded-xl px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10">Batal</button>
-                        </div>
-                    </div>
-                </div>
-            )}
             {phone && (
                 <RegistrasiFormMobile
                     eventId={eventId} fee={fee} isTeam={isTeam} published={published} quota={quota} used={used + (isTeam ? 0 : tix)}
@@ -209,7 +239,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                     hasAfter={fields.some((f) => !f.archived && f.stage === 'after')}
                     tab={tab} setTab={setTab} q={q} setQ={setQ} st={st} setSt={setSt} statusMap={STATUS}
                     list={list} view={view} pg={pg} pages={pages} setPage={setPage}
-                    shown={shown} answer={show} review={reviewGuard}
+                    shown={shown} answer={show} review={review}
                     onDelete={(r) => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}
                     items={items} types={TYPES} patch={patch} move={move} add={add} remove={remove}
                     save={save} saving={saving} saved={saved} errors={errors}
@@ -229,7 +259,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
                 <div className={`${card} p-4 sm:p-6`}>
                     <div className="mb-4 flex gap-2">
-                    {([['data', `Pendaftar (${rows.length})`], ['form', 'Susun form']] as const).map(([k, t]) => (
+                    {([['data', `Pendaftar (${rows.length})`], ['form', 'Form tambahan']] as const).map(([k, t]) => (
                         <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>{t}</button>
                     ))}
                 </div>
@@ -299,7 +329,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                                         <td className={`${td} whitespace-nowrap`}>{r.at}</td>
                                                         {shown.map((f) => <td key={f.key} className={td}>{show(r, f.key)}</td>)}
                                                         <td className={`${td} whitespace-nowrap`}>
-                                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => reviewGuard(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
+                                                            {r.source !== 'tiket' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
                                                             {r.source !== 'tiket' && r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
                                                             {r.source !== 'tiket' && <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>}
                                                         </td>
@@ -332,7 +362,8 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                 )}
 
                 {tab === 'form' && (
-                    <div className="space-y-4">
+                    <div className="flex flex-col gap-4">
+                        <FormPublish url={`/panel/event/${eventId}/registrasi/form/kirim`} fields={fields} rows={responseRows} sentAt={formSentAt ?? null} />
 
                         {items.map((f, i) => (
                             <div key={f.key ?? `new-${i}`} className={`${card} space-y-3 p-5`}>

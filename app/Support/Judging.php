@@ -26,7 +26,7 @@ class Judging
     /** Kode registrasi yang tampil ke juri. Kalau kolom kode kosong, pakai ID-{id}. */
     public static function regCode(object $r): string
     {
-        foreach (['code', 'registration_code', 'reg_code'] as $col) {
+        foreach (['participant_code', 'code', 'registration_code', 'reg_code'] as $col) {
             if (isset($r->{$col}) && trim((string) $r->{$col}) !== '') {
                 return trim((string) $r->{$col});
             }
@@ -38,7 +38,7 @@ class Judging
     /** Angka di ujung kode, misalnya BB-SOLO-UMUM-001 menjadi 001. */
     public static function regTail(string $code): string
     {
-        return preg_match('/(\d+)\s*$/', $code, $m) ? $m[1] : $code;
+        return preg_match('/(\d+)(?:-[A-Za-z]\d*)?\s*$/', $code, $m) ? $m[1] : $code;
     }
 
     /** Event tiket: peserta = pemegang tiket lunas berjenis peserta (tiket umum tidak dinilai). */
@@ -80,6 +80,34 @@ class Judging
                 'code' => self::regCode($r),
                 'code_tail' => self::regTail(self::regCode($r)),
             ])->all();
+    }
+
+    /** Jenis pengurangan untuk form juri. Kosong kalau sakelar kategori mati. */
+    public static function activeDeductions(int $eventId, int $catId = 0): array
+    {
+        if (! self::settings($eventId, $catId)->deduction_enabled) {
+            return [];
+        }
+
+        return DB::table('judging_deductions')->where('event_id', $eventId)->where('category_id', $catId)
+            ->orderBy('sort')->orderBy('id')->get()
+            ->map(fn ($d) => ['id' => (int) $d->id, 'name' => (string) $d->name, 'points' => (float) $d->points])->all();
+    }
+
+    /** Rata-rata pengurangan dari juri yang sudah menilai peserta ini. 0 kalau sakelar mati. */
+    public static function avgDeduction(int $eventId, int $catId, int $regId, int $done): float
+    {
+        if ($done < 1 || ! self::settings($eventId, $catId)->deduction_enabled) {
+            return 0.0;
+        }
+        $sum = DB::table('judging_score_deductions as s')
+            ->join('judging_deductions as d', 'd.id', '=', 's.deduction_id')
+            ->where('s.event_id', $eventId)->where('s.registration_id', $regId)
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('judging_scores as sc')
+                ->whereColumn('sc.judge_id', 's.judge_id')->whereColumn('sc.registration_id', 's.registration_id'))
+            ->sum(DB::raw('s.qty * d.points'));
+
+        return (float) $sum / $done;
     }
 
     public static function criteria(int $eventId, int $catId = 0)

@@ -242,6 +242,7 @@ export default function EventDaftar(p: Props) {
     const { event, isTeam, fee, bank, categories, fields, steps, activeStep, closed, registration, justSent, done, followup, user, backUrl } = p;
     const phone = usePhone();
     const single = categories.length === 1 ? String(categories[0].id) : '';
+    const size = isTeam ? Math.max(1, Number((p as any).size ?? 1)) : 1;
     const lastReg = ((p as any).prefill ?? {}) as { phone?: string; school?: string };
     const form = useForm<FormData>({
         contact_name: user.name ?? '',
@@ -280,7 +281,7 @@ export default function EventDaftar(p: Props) {
     const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* abaikan */ } };
 
     const count = isTeam ? form.data.teams.length : 1;
-    const total = fee * count;
+    const total = fee * count * size;
     const d = form.data;
     const identOk = !!d.contact_name.trim() && !!d.contact_phone.trim() && !!d.contact_email.trim() && (!isTeam || !!d.school.trim());
     const teamsOk = d.teams.every((t) => !!t.name.trim() && (categories.length < 2 || !!t.category_id));
@@ -528,7 +529,7 @@ export default function EventDaftar(p: Props) {
                                 <div className="border-b border-slate-100 p-5 text-lg font-extrabold dark:border-white/10">Ringkasan</div>
                                 <div className="space-y-3 p-5 text-sm">
                                     <div className="flex justify-between"><span className="text-slate-500">{isTeam ? 'Tim didaftarkan' : 'Peserta'}</span><span className="font-bold">{count} {isTeam ? 'tim' : 'orang'}</span></div>
-                                    <div className="flex justify-between"><span className="text-slate-500">{isTeam ? 'Biaya per tim' : 'Biaya pendaftaran'}</span><span className="font-bold">{fee > 0 ? rupiah(fee) : 'Gratis'}</span></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">{isTeam ? `Biaya per orang (${size} orang/tim)` : 'Biaya pendaftaran'}</span><span className="font-bold">{fee > 0 ? rupiah(fee) : 'Gratis'}</span></div>
                                     <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-3 dark:border-white/10">
                                         <span className="font-bold">Total tagihan</span>
                                         <span className="text-xl font-extrabold text-blue-600">{fee > 0 ? rupiah(total) : 'Gratis'}</span>

@@ -16,6 +16,7 @@ class PackageController extends Controller
     {
         return Inertia::render('admin/paket', [
             'packages' => Package::orderBy('sort_order')->orderBy('id')->get(),
+            'fee_applies' => \App\Models\Setting::onlineFeeApplies(),
             'catalog' => [
                 'modules' => config('features.modules'),
                 'groups' => config('features.groups'),
@@ -71,7 +72,13 @@ class PackageController extends Controller
             'features' => ['array'],
             'features.*' => ['in:'.implode(',', array_keys($catalog['features']))],
             'description' => ['nullable', 'string', 'max:500'],
+            'badge' => ['nullable', 'string', 'max:40'],
+            'kicker' => ['nullable', 'string', 'max:60'],
+            'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
+            'event_type' => ['sometimes', 'in:single,series'],
+            'included_sub_events' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'max_participant_categories' => ['nullable', 'integer', 'min:1', 'max:100'],
             'extra_sub_event_price' => ['nullable', 'integer', 'min:0'],
             'assessment_addon_price' => ['nullable', 'integer', 'min:0'],
             'certificate_addon_price' => ['nullable', 'integer', 'min:0'],
@@ -157,7 +164,11 @@ class PackageController extends Controller
             'is_active' => $data['is_active'] ?? true,
             ...($custom !== null ? ['custom_addons' => $custom] : []),
             // hanya kolom add-on yang benar-benar dikirim form; yang tidak dikirim (misal form mobile) tidak disentuh
-            ...array_intersect_key($data, array_flip(['extra_sub_event_price', 'assessment_addon_price', 'certificate_addon_price'])),
+            ...(array_key_exists('event_type', $data) ? [
+                'event_type' => $data['event_type'],
+                'included_sub_events' => (int) ($data['included_sub_events'] ?? 0),
+            ] : []),
+            ...array_intersect_key($data, array_flip(['max_participant_categories', 'extra_sub_event_price', 'assessment_addon_price', 'certificate_addon_price'])),
         ];
     }
 

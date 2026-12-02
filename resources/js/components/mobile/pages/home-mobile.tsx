@@ -95,8 +95,8 @@ export default function HomeMobile() {
                     {!user && !account && (
                         <section className="relative mx-5 mt-5 flex items-center gap-4 overflow-hidden rounded-3xl bg-[radial-gradient(120%_140%_at_100%_0%,rgba(129,140,248,0.34),transparent_60%),linear-gradient(160deg,#312e81,#0a0c1a)] px-5 py-4 text-white ring-1 ring-indigo-300/25">
                             <div className="min-w-0 flex-1">
-                                <h1 className="text-[17px] leading-snug font-semibold tracking-tight">Temukan event yang kamu suka</h1>
-                                <p className="mt-1 text-xs leading-relaxed text-slate-300">Pendaftaran, penilaian juri, dan publikasi event dalam satu platform.</p>
+                                <h1 className="text-[17px] leading-snug font-semibold tracking-tight">Bikin Event Jadi SIMPLE</h1>
+                                <p className="mt-1 text-xs leading-relaxed text-slate-300">Kelola pendaftaran, tiket, voting, dan penilaian juri tanpa ribet.</p>
                             </div>
                             <Link
                                 href="/register"

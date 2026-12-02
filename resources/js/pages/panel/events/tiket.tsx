@@ -126,7 +126,7 @@ function SupportEditor({ value, onChange }: { value: string; onChange: (v: strin
 
 type SaleSchedule = { start: string | null; end: string | null; state: string };
 
-function SaleSettings({ base, s, salesOpen }: { base: string; s: SaleSchedule; salesOpen: boolean }) {
+function SaleSettings({ base, s, salesOpen, also = [] }: { base: string; s: SaleSchedule; salesOpen: boolean; also?: string[] }) {
     const [start, setStart] = useState(s.start ?? '');
     const [end, setEnd] = useState(s.end ?? '');
     const [saving, setSaving] = useState(false);
@@ -155,7 +155,7 @@ function SaleSettings({ base, s, salesOpen }: { base: string; s: SaleSchedule; s
             <button
                 type="button"
                 disabled={!dirty || bad || saving}
-                onClick={() => router.post(`${base}/jadwal`, { sale_start: start || null, sale_end: end || null }, { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) })}
+                onClick={() => { const list = [base, ...also]; setSaving(true); const next = () => { const b = list.shift(); if (!b) { setSaving(false); return; } router.post(`${b}/jadwal`, { sale_start: start || null, sale_end: end || null }, { preserveScroll: true, onFinish: next }); }; next(); }}
                 className="h-[42px] rounded-2xl bg-indigo-900 px-5 text-sm font-extrabold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 {saving ? 'Menyimpan...' : 'Simpan jadwal'}
@@ -186,6 +186,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
 
     const subs = subList ?? [];
     const isParent = !!parentMode;
+    const allOpen = subs.length > 0 && subs.every((x) => x.open);
     const [filter, setFilter] = useState(0);
     const [tab, setTab] = useState<'jenis' | 'transaksi' | 'pengaturan'>('jenis');
     const tabBar = (
@@ -242,7 +243,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
             {phone && <div className="mb-3">{tabBar}</div>}
             {phone && tab === 'transaksi' && <TiketTransaksi base={baseOf(eventId)} isParent={isParent} compact />}
             {phone && tab === 'pengaturan' && saleSchedule && (
-                <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5"><SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} /></div>
+                <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5"><SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} also={isParent ? subs.map((x) => baseOf(x.id)) : []} /></div>
             )}
             {phone && tab === 'jenis' && (
                 <TiketPanelMobile
@@ -260,24 +261,13 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                         <div className="flex flex-wrap items-center justify-between gap-4">
                             <div>
                                 <h2 className="text-xl font-bold">Penjualan tiket {subs.length > 0 && subs.every((x) => x.open) ? <span className="ml-2 rounded-full bg-emerald-100 px-2.5 py-1 align-middle text-xs font-bold text-emerald-800">Dibuka</span> : subs.some((x) => x.open) ? <span className="ml-2 rounded-full bg-amber-100 px-2.5 py-1 align-middle text-xs font-bold text-amber-800">Sebagian dibuka</span> : <span className="ml-2 rounded-full bg-slate-200 px-2.5 py-1 align-middle text-xs font-bold text-slate-700">Ditutup</span>}</h2>
-                                <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Atur penjualan tiap sub-event, atau buka dan tutup semuanya sekaligus.</p>
+                                <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Satu saklar untuk membuka atau menutup penjualan tiket seluruh rangkaian.</p>
                             </div>
-                            <div className="flex gap-2">
-                                <button type="button" onClick={() => setAll(true)} disabled={subs.every((x) => x.open)} className="rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Buka semua</button>
-                                <button type="button" onClick={() => setAll(false)} disabled={subs.every((x) => !x.open)} className="rounded-2xl bg-slate-800 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Tutup semua</button>
-                            </div>
+                            <button type="button" role="switch" aria-checked={allOpen} aria-label="Penjualan tiket semua sub-event" disabled={subs.length === 0} onClick={() => setAll(!allOpen)} className={`relative h-8 w-14 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${allOpen ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-white/20'}`}>
+                                <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${allOpen ? 'left-7' : 'left-1'}`} />
+                            </button>
                         </div>
-                        <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
-                            {subs.map((x) => (
-                                <div key={x.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                                    <span className="text-sm font-bold">{x.title}</span>
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-xs font-semibold text-slate-500">{x.open ? 'Dibuka' : 'Ditutup'}</span>
-                                        <Switch on={x.open} onChange={(v) => router.post(`${baseOf(x.id)}/jual`, { open: v }, { preserveScroll: true })} />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <div className="mt-6"><TiketRingkasan base={baseOf(eventId)} /></div>
                     </div>
                 ) : (
                 <div className={`${card} p-6`}>
@@ -293,7 +283,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                     <div className="mt-6"><TiketRingkasan base={baseOf(eventId)} /></div>
                 </div>)}
 
-                {(manual || isParent) && <TiketRingkasan base={baseOf(eventId)} />}
+                {manual && <TiketRingkasan base={baseOf(eventId)} />}
                 {tab === 'transaksi' && (
                     <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5">
                         <div className="mb-4">{tabBar}</div>
@@ -303,7 +293,7 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                 {tab === 'pengaturan' && saleSchedule && (
                     <div className="rounded-3xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5">
                         <div className="mb-4">{tabBar}</div>
-                        <SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} />
+                        <SaleSettings key={`${saleSchedule.start}-${saleSchedule.end}`} base={baseOf(eventId)} s={saleSchedule} salesOpen={salesOpen} also={isParent ? subs.map((x) => baseOf(x.id)) : []} />
                     </div>
                 )}
                 {tab === 'jenis' && (<>
@@ -313,14 +303,6 @@ export default function Tiket({ eventId, salesOpen, manual, audienceChoice, feeP
                         {tabBar}
                         <button type="button" onClick={openNew} className={`${btn} inline-flex items-center gap-2`}><Plus className="h-4 w-4" /> Tambah jenis</button>
                     </div>
-                    {isParent && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <button type="button" onClick={() => setFilter(0)} className={chip(filter === 0)}>Semua sub-event · {types.length}</button>
-                            {subs.map((x) => (
-                                <button key={x.id} type="button" onClick={() => setFilter(x.id)} className={chip(filter === x.id)}>{x.title} · {types.filter((t) => t.sub_id === x.id).length}</button>
-                            ))}
-                        </div>
-                    )}
                     {shown.length > 6 && (
                         <div className="relative mt-4 max-w-sm">
                             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

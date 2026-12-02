@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = { agenda: 'Agenda', rapat: 'Rapat', latiha
 const REMIND: [string, string][] = [['', 'Tanpa pengingat'], ['15', '15 menit sebelum'], ['60', '1 jam sebelum'], ['180', '3 jam sebelum'], ['1440', '1 hari sebelum'], ['4320', '3 hari sebelum']];
 
 const glass = 'border border-white/70 bg-white/80 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-900/60';
-const inp = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base sm:px-3.5 sm:py-2.5 sm:text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white';
+const inp = 'mt-1.5 h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:px-3.5 sm:text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white';
 const lbl = 'text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400';
 const TONE: Record<Tone, { box: string; text: string }> = {
     start: { box: 'border-l-blue-600 bg-blue-50/90 dark:bg-blue-500/10', text: 'text-blue-700 dark:text-blue-300' },
@@ -83,12 +83,12 @@ function AgendaModal({ eventId, initial, date, onClose }: { eventId: number; ini
                     <label className="block"><span className={lbl}>Jam selesai</span><input type="time" style={{ minHeight: '2.5rem' }} value={f.data.end_time} onChange={(x) => f.setData('end_time', x.target.value)} className={inp} />{err('end_time')}</label>
                 </div>
                 <label className="block"><span className={lbl}>Lokasi</span><input value={f.data.location} maxLength={150} onChange={(x) => f.setData('location', x.target.value)} className={inp} /></label>
-                <label className="block"><span className={lbl}>Catatan</span><textarea rows={3} value={f.data.description} maxLength={500} onChange={(x) => f.setData('description', x.target.value)} className={inp} /></label>
+                <label className="block"><span className={lbl}>Catatan</span><textarea rows={3} value={f.data.description} maxLength={500} onChange={(x) => f.setData('description', x.target.value)} className={`${inp} !h-auto !py-2`} /></label>
                 <label className="block"><span className={lbl}>Pengingat ke peserta</span>
                     <select style={{ appearance: 'none', WebkitAppearance: 'none', minHeight: '2.5rem', paddingRight: '2.25rem', cursor: 'pointer', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.75rem center', backgroundSize: '1rem' }} value={f.data.remind_minutes} onChange={(x) => f.setData('remind_minutes', x.target.value)} className={inp}>{REMIND.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                     <span className="mt-1 block text-xs text-slate-500">Dikirim ke peserta event lewat notifikasi dan email.</span>
                 </label>
-                <button type="submit" disabled={f.processing || !f.data.title.trim() || !f.data.date} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50">{f.processing ? 'Menyimpan…' : 'Simpan agenda'}</button>
+                <button type="submit" disabled={f.processing || !f.data.title.trim() || !f.data.date} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 h-[42px] text-sm font-bold text-white shadow-lg disabled:opacity-50">{f.processing ? 'Menyimpan…' : 'Simpan agenda'}</button>
             </form>
         </Modal>
     );
@@ -115,7 +115,7 @@ function PhaseModal({ eventId, phases, onClose }: { eventId: number; phases: Pro
                 {row('Pendaftaran', 'registration_start', 'registration_end')}
                 {row('Persiapan', 'preparation_start', 'preparation_end')}
                 <p className="text-xs text-slate-500">Kosongkan tanggal untuk menghapus tahapan. Pelaksanaan mengikuti tanggal event.</p>
-                <button type="submit" disabled={f.processing} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50">{f.processing ? 'Menyimpan…' : 'Simpan tahapan'}</button>
+                <button type="submit" disabled={f.processing} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 h-[42px] text-sm font-bold text-white shadow-lg disabled:opacity-50">{f.processing ? 'Menyimpan…' : 'Simpan tahapan'}</button>
             </form>
         </Modal>
     );
@@ -125,9 +125,11 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
     const todayStr = useMemo(() => iso(new Date()), []);
     const phone = usePhone();
     const [view, setView] = useState<'linimasa' | 'kalender'>('linimasa');
-    const [section, setSection] = useState<Section>('jadwal');
-    const [agendaModal, setAgendaModal] = useState<{ item: Agenda | null; date: string } | null>(null);
+    const [section, setSection] = useState<Section>(() => { try { const q = new URLSearchParams(window.location.search).get('tab'); return (q === 'rundown' || q === 'pengumuman' ? q : 'jadwal') as Section; } catch { return 'jadwal'; } });
+    const [agendaModal] = useState<{ item: Agenda | null; date: string } | null>(null);
+    const setAgendaModal = (_v: unknown) => {}; // agenda dikunci: susun jadwal lewat Rundown
     const [phaseModal, setPhaseModal] = useState(false);
+    const [selDay, setSelDay] = useState<string | null>(null);
     const [cur, setCur] = useState(() => { const d = D(event.starts_at); return { y: d.getFullYear(), m: d.getMonth() }; });
 
     const entries = useMemo<Entry[]>(() => {
@@ -142,14 +144,16 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
         if (p.end) out.push({ key: 'pe', date: p.end, time: null, title: 'Persiapan selesai', tone: 'phase' });
         agendas.forEach((a) => out.push({ key: `a${a.id}`, date: a.date, time: a.start_time, title: a.title, tone: 'agenda', agenda: a }));
         (subAgendas ?? []).forEach((a) => out.push({ key: `s${a.id}`, date: a.date, time: a.start_time, title: `[${a.sub_title}] ${a.title}`, tone: 'agenda' }));
+        (info?.rundown ?? []).forEach((r, i) => out.push({ key: `r${i}`, date: r.date, time: r.start_time, title: r.title, tone: 'agenda', agenda: { id: -(i + 1), title: r.title, date: r.date, start_time: r.start_time, end_time: r.end_time, location: r.location, description: [r.pic ? `PIC: ${r.pic}` : '', r.notes ?? ''].filter(Boolean).join(' · ') || null, type: r.kind, remind_minutes: r.remind_minutes ?? null } }));
         return out.sort((x, y) => x.date.localeCompare(y.date) || (x.time ?? '').localeCompare(y.time ?? ''));
-    }, [event, phases, agendas, subAgendas]);
+    }, [event, phases, agendas, subAgendas, info?.rundown]);
 
     const groups = useMemo(() => {
         const m = new Map<string, Entry[]>();
         entries.forEach((e) => m.set(e.date, [...(m.get(e.date) ?? []), e]));
         return [...m.entries()];
     }, [entries]);
+    const agendaTotal = agendas.length + (subAgendas?.length ?? 0) + (info?.rundown?.length ?? 0);
     const nowIdx = (() => { const i = groups.findIndex(([d]) => d >= todayStr); return i === -1 ? groups.length : i; })();
 
     const hLabel = (d: string) => { const n = diff(d, event.starts_at); return n === 0 ? 'Hari H' : n > 0 ? `H+${n}` : `H${n}`; };
@@ -199,11 +203,11 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
     return (
         <PanelLayout title="Kalender Kegiatan">
             {info && <InfoBar eventId={eventId} eventTitle={event.title} info={info} phases={phases} section={section} setSection={setSection} compact={phone} view={view} setView={setView}
-                actions={<><span className="hidden text-xs text-slate-500 md:inline">{agendas.length + (subAgendas?.length ?? 0)} agenda · {groups.length} tanggal</span><button type="button" onClick={() => setAgendaModal({ item: null, date: todayStr })} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25"><Plus className="h-4 w-4" />Tambah agenda</button></>}
-                meta={{ startsAt: event.starts_at, startNote, agendaCount: agendas.length + (subAgendas?.length ?? 0), reg, prep, run, regText: rangeText(phases.registration), prepText: rangeText(phases.preparation, true), runText: rangeText({ start: event.starts_at, end: event.ends_at }), onPhase: () => setPhaseModal(true) }} />}
+                actions={<><span className="hidden text-xs text-slate-500 md:inline">{agendaTotal} agenda · {groups.length} tanggal</span></>}
+                meta={{ startsAt: event.starts_at, startNote, agendaCount: agendaTotal, reg, prep, run, regText: rangeText(phases.registration), prepText: rangeText(phases.preparation, true), runText: rangeText({ start: event.starts_at, end: event.ends_at }), onPhase: () => setPhaseModal(true) }} />}
             {section !== 'jadwal' && info && !phone ? <InfoSections section={section} eventId={eventId} eventTitle={event.title} startsAt={event.starts_at} endsAt={event.ends_at} info={info} /> : phone ? (
                 <KalenderPanelMobile
-                    startsAt={event.starts_at} startNote={startNote} agendaCount={agendas.length + (subAgendas?.length ?? 0)}
+                    startsAt={event.starts_at} startNote={startNote} agendaCount={agendaTotal}
                     reg={reg} prep={prep} run={run}
                     regText={rangeText(phases.registration)} prepText={rangeText(phases.preparation, true)} runText={rangeText({ start: event.starts_at, end: event.ends_at })}
                     onPhase={() => setPhaseModal(true)}
@@ -255,13 +259,13 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                             <span className="text-base font-bold">{e.title}</span>
-                                                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">{e.agenda ? TYPES[e.agenda.type] ?? 'Agenda' : 'Lomba'}</span>
+                                                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">{/^r\d/.test(e.key) ? 'Rundown' : e.agenda ? TYPES[e.agenda.type] ?? 'Agenda' : 'Lomba'}</span>
                                                             {e.agenda?.remind_minutes && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600"><Bell className="h-3.5 w-3.5" />{REMIND.find(([k]) => k === String(e.agenda!.remind_minutes))?.[1]}</span>}
                                                         </div>
                                                         {e.agenda?.location && <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300"><MapPin className="h-3.5 w-3.5" />{e.agenda.location}</p>}
                                                         {e.agenda?.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{e.agenda.description}</p>}
                                                     </div>
-                                                    {e.agenda && (
+                                                    {false && e.agenda && (
                                                         <span className="flex shrink-0 gap-0.5">
                                                             <button type="button" aria-label="Ubah" onClick={() => setAgendaModal({ item: e.agenda!, date: e.date })} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><Pencil className="h-4 w-4" /></button>
                                                             <button type="button" aria-label="Hapus" onClick={() => del(e.agenda!)} className="rounded-full p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"><Trash2 className="h-4 w-4" /></button>
@@ -287,15 +291,41 @@ export default function Kalender({ eventId, event, phases, agendas, subAgendas, 
                     <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-extrabold tracking-widest text-slate-500">{DAYS.map((d) => <div key={d} className="py-1">{d}</div>)}</div>
                     <div className="mt-1 grid grid-cols-7 gap-1.5">
                         {cells.map((d, i) => d === null ? <div key={`b${i}`} /> : (
-                            <button key={d} type="button" onClick={() => setAgendaModal({ item: null, date: d })} className={`min-h-24 rounded-xl border p-1.5 text-left align-top transition hover:border-indigo-400 ${d === todayStr ? 'border-rose-400 bg-rose-50/60 dark:bg-rose-500/10' : 'border-slate-200/70 bg-white/60 dark:border-white/10 dark:bg-white/5'}`}>
+                            <button key={d} type="button" onClick={() => setSelDay(d)} className={`min-h-28 rounded-xl border p-1.5 text-left align-top transition hover:border-indigo-400 ${selDay === d ? 'ring-2 ring-indigo-500' : ''} ${d === todayStr ? 'border-rose-400 bg-rose-50/60 dark:bg-rose-500/10' : 'border-slate-200/70 bg-white/60 dark:border-white/10 dark:bg-white/5'}`}>
                                 <div className={`text-xs font-extrabold ${d === todayStr ? 'text-rose-600' : 'text-slate-500'}`}>{D(d).getDate()}</div>
                                 <div className="mt-1 space-y-1">
-                                    {(byDate.get(d) ?? []).slice(0, 2).map((e) => <div key={e.key} className={`truncate rounded-md border-l-2 px-1.5 py-0.5 text-[10px] font-bold ${TONE[e.tone].box} ${TONE[e.tone].text}`}>{e.title}</div>)}
-                                    {(byDate.get(d)?.length ?? 0) > 2 && <div className="text-[10px] font-bold text-slate-500">+{(byDate.get(d)?.length ?? 0) - 2} lagi</div>}
+                                    {(byDate.get(d) ?? []).slice(0, 3).map((e) => <div key={e.key} className={`truncate rounded-md border-l-2 px-1.5 py-0.5 text-[10px] font-bold ${TONE[e.tone].box} ${TONE[e.tone].text}`}>{e.time ? <span className="opacity-70">{e.time} </span> : null}{e.title}</div>)}
+                                    {(byDate.get(d)?.length ?? 0) > 3 && <div className="text-[10px] font-bold text-slate-500">+{(byDate.get(d)?.length ?? 0) - 3} lagi</div>}
                                 </div>
                             </button>
                         ))}
                     </div>
+                    {selDay && (
+                        <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/70 p-4 dark:border-white/10 dark:bg-white/5">
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                                <div className="text-sm font-extrabold">{D(selDay).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                                <button type="button" onClick={() => setSelDay(null)} className="text-xs font-semibold text-slate-500 hover:underline">Tutup</button>
+                            </div>
+                            {(byDate.get(selDay) ?? []).length === 0 ? <p className="text-sm text-slate-500">Tidak ada jadwal di tanggal ini.</p> : (
+                                <ul className="divide-y divide-slate-200/70 dark:divide-white/10">
+                                    {(byDate.get(selDay) ?? []).map((e) => (
+                                        <li key={e.key} className="flex items-start gap-3 py-2.5">
+                                            <span className="w-28 shrink-0 pt-0.5 text-sm font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300">{e.agenda ? (e.agenda.start_time ? `${e.agenda.start_time}${e.agenda.end_time ? ` – ${e.agenda.end_time}` : ''}` : 'Seharian') : (e.time ?? 'Otomatis')}</span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                    <span className="text-sm font-bold">{e.title}</span>
+                                                    {/^r\d/.test(e.key) && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">Rundown</span>}
+                                                    {e.agenda?.remind_minutes && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600"><Bell className="h-3.5 w-3.5" />{REMIND.find(([k]) => k === String(e.agenda!.remind_minutes))?.[1]}</span>}
+                                                </div>
+                                                {e.agenda?.location && <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300"><MapPin className="h-3.5 w-3.5" />{e.agenda.location}</p>}
+                                                {e.agenda?.description && <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{e.agenda.description}</p>}
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
 

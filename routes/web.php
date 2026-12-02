@@ -39,6 +39,16 @@ Route::post('/events/{event}/beli-rangkaian', [\App\Http\Controllers\TicketSerie
 Route::get('/events/{event}/daftar', [\App\Http\Controllers\EventRegistrationFormController::class, 'show'])->whereNumber('event')->middleware(['auth', 'verified'])->name('daftar.show');
 Route::post('/events/{event}/daftar', [\App\Http\Controllers\EventRegistrationFormController::class, 'store'])->whereNumber('event')->middleware(['auth', 'verified', 'throttle:10,1'])->name('daftar.store');
 Route::post('events/{event}/daftar/lengkapi', [\App\Http\Controllers\EventRegistrationFormController::class, 'complete'])->whereNumber('event')->middleware(['auth', 'verified', 'throttle:10,1'])->name('daftar.complete');
+Route::get('/events/{event}/daftar-rangkaian', [\App\Http\Controllers\SeriesRegistrationController::class, 'show'])->whereNumber('event')->middleware(['auth', 'verified'])->name('daftar.rangkaian');
+Route::post('/events/{event}/daftar-rangkaian/kegiatan/{reg}/data', [\App\Http\Controllers\SeriesRegistrationController::class, 'saveData'])->whereNumber('event')->whereNumber('reg')->middleware(['auth', 'verified', 'throttle:20,1'])->name('daftar.rangkaian.data');
+Route::post('/events/{event}/daftar-rangkaian/tim/{team}/data-anggota', [\App\Http\Controllers\SeriesRegistrationController::class, 'saveMemberData'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified', 'throttle:20,1'])->name('daftar.rangkaian.anggota');
+Route::get('/events/{event}/daftar-rangkaian/tim/{team}/undangan', [\App\Http\Controllers\TeamInvitationController::class, 'index'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified'])->name('tim.undangan.index');
+Route::post('/events/{event}/daftar-rangkaian/tim/{team}/undangan', [\App\Http\Controllers\TeamInvitationController::class, 'store'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified', 'throttle:20,1'])->name('tim.undangan.store');
+Route::delete('/events/{event}/daftar-rangkaian/tim/{team}/undangan/{slot}', [\App\Http\Controllers\TeamInvitationController::class, 'cancel'])->whereNumber('event')->whereNumber('team')->whereNumber('slot')->middleware(['auth', 'verified'])->name('tim.undangan.cancel');
+Route::get('/undangan/{token}', [\App\Http\Controllers\TeamInvitationController::class, 'show'])->middleware('auth')->name('undangan.show');
+Route::post('/undangan/{token}/terima', [\App\Http\Controllers\TeamInvitationController::class, 'accept'])->middleware(['auth', 'throttle:20,1'])->name('undangan.terima');
+Route::post('/undangan/{token}/tolak', [\App\Http\Controllers\TeamInvitationController::class, 'decline'])->middleware(['auth', 'throttle:20,1'])->name('undangan.tolak');
+Route::post('/events/{event}/daftar-rangkaian', [\App\Http\Controllers\SeriesRegistrationController::class, 'store'])->whereNumber('event')->middleware(['auth', 'verified', 'throttle:10,1'])->name('daftar.rangkaian.store');
 Route::get('/events/{key}', \App\Http\Controllers\EventDetailController::class)->name('events.show');
 Route::middleware(['auth', 'throttle:10,1'])->post('/events/{event}/komentar', [\App\Http\Controllers\EventCommentController::class, 'store'])->name('events.komentar.store');
 Route::middleware('auth')->delete('/komentar/{comment}', [\App\Http\Controllers\EventCommentController::class, 'destroy'])->name('events.komentar.destroy');
@@ -48,7 +58,9 @@ Route::get('/events/{event}/masuk', function (\Illuminate\Http\Request $request,
     // Ganti ke '/events/'.$event->id.'/daftar' setelah form pendaftaran dibuat.
     $to = $event->registration_method === 'ticket'
         ? url('/events/'.($event->slug ?: $event->id))
-        : url('/events/'.$event->id.'/daftar');
+        : ($event->parent_id === null && $event->children()->exists()
+            ? url('/events/'.$event->id.'/daftar-rangkaian')
+            : url('/events/'.$event->id.'/daftar'));
     if ($request->user()) {
         return redirect($to);
     }
@@ -228,11 +240,12 @@ Route::middleware([
         });
         Route::middleware(\App\Http\Middleware\EnsureEventMenuAccess::class.':registrasi')->group(function () {
         Route::put('event/{event}/registrasi/form', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'update'])->name('event.form');
-        Route::post('event/{event}/registrasi/form/pilihan', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'choose'])->name('event.form.choose');
+        Route::post('event/{event}/registrasi/form/kirim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'send'])->name('event.form.send');
         Route::get('event/{event}/registrasi/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'export'])->name('event.form.export');
         Route::delete('event/{event}/registrasi/pendaftar/{reg}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'destroy'])->whereNumber('reg')->name('event.form.destroy');
         Route::get('event/{event}/registrasi/berkas/{reg}/{key}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'berkas'])->whereNumber('reg')->where('key', 'f_[a-z0-9]+')->name('event.form.file');
         Route::patch('event/{event}/registrasi/pendaftar/{reg}/status', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'review'])->whereNumber('reg')->name('event.form.review');
+        Route::patch('event/{event}/registrasi/tim/{team}/status', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'reviewTeam'])->whereNumber('team')->name('event.form.review.team');
         Route::get('event/{event}/registrasi/bukti/{reg}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'bukti'])->whereNumber('reg')->name('event.form.proof');
         });
         Route::get('event/{event}/sertifikat', [\App\Http\Controllers\Panel\CertificateController::class, 'index'])->whereNumber('event')->name('event.sertifikat');

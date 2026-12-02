@@ -22,6 +22,12 @@ class EventReport
 
     private int $offset;
 
+    /** @var array<int,int> id kegiatan lomba tim (daftar lewat formulir) => jumlah slot per tim */
+    private array $teamEvents = [];
+
+    /** Jumlah sub-event (tanpa id induk), dasar penentuan mode tim, orang, atau campur. */
+    private int $kidCount = 0;
+
     public function __construct(private Event $event, private ?int $days = null)
     {
         $this->tz = config('app.agenda_timezone', 'Asia/Jakarta');
@@ -33,9 +39,18 @@ class EventReport
     public function toArray(): array
     {
         $isParent = $this->event->parent_id === null && $this->event->children()->exists();
-        $events = $isParent ? $this->event->children()->get(['id', 'title']) : collect([$this->event]);
+        $events = $isParent ? $this->event->children()->get(['id', 'title', 'competition_type', 'team_size', 'registration_method']) : collect([$this->event]);
         $ids = $events->pluck('id')->all();
         $titles = $events->pluck('title', 'id');
+        $this->kidCount = count($ids);
+        // Tiket pengunjung boleh dijual di event induk: kalau ada, id induk ikut dihitung.
+        if ($isParent && DB::table('ticket_types')->where('event_id', $this->event->id)->exists()) {
+            $ids[] = (int) $this->event->id;
+            $titles = $titles->put($this->event->id, 'Tiket pengunjung (induk)');
+        }
+        // Lomba beregu yang mendaftar lewat formulir dihitung per tim; selain itu per orang.
+        $this->teamEvents = $events->filter(fn ($e) => $e->competition_type === 'team' && $e->registration_method !== 'ticket')
+            ->mapWithKeys(fn ($e) => [(int) $e->id => max(1, (int) $e->team_size)])->all();
 
         [$from, $to] = $this->range(0);
         $cur = $this->collect($ids, $titles, $from, $to);
@@ -53,6 +68,7 @@ class EventReport
 
         return [
             'isParent' => $isParent,
+            'unitMode' => ! $this->teamEvents ? 'orang' : (count($this->teamEvents) === $this->kidCount ? 'tim' : 'campur'),
             'summary' => $sum,
             'subs' => array_values($cur['perSub']),
             'types' => $cur['types'],
@@ -75,11 +91,11 @@ class EventReport
         ];
     }
 
-    private function grp(): string
+    private function grp(string $col = 'status'): string
     {
         $closed = "'".implode("','", self::CLOSED)."'";
 
-        return "case when status in ('lunas','terdaftar') then 'lunas' when status in ($closed) then 'batal' else 'menunggu' end";
+        return "case when $col in ('lunas','terdaftar') then 'lunas' when $col in ($closed) then 'batal' else 'menunggu' end";
     }
 
     /** Ekspresi SQL tanggal (Y-m-d) pada zona agenda. */
@@ -111,8 +127,10 @@ class EventReport
         $zero = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0, 'revenue' => 0, 'tickets' => 0, 'hadir' => 0, 'visitors' => 0];
         $perSub = [];
         foreach ($ids as $id) {
-            $perSub[$id] = ['id' => $id, 'title' => $titles[$id] ?? '-'] + $zero;
+            $isTeam = isset($this->teamEvents[$id]);
+            $perSub[$id] = ['id' => $id, 'title' => $titles[$id] ?? '-', 'is_team' => $isTeam, 'unit' => $isTeam ? 'tim' : 'orang', 'size' => $this->teamEvents[$id] ?? null, 'members' => 0, 'complete' => 0, 'incomplete' => 0] + $zero;
         }
+        $mixed = $this->teamEvents && count($this->teamEvents) < $this->kidCount;
 
         $grp = $this->grp();
         $oDate = 'coalesce(paid_at, created_at)';
@@ -161,21 +179,73 @@ class EventReport
             ->selectRaw("event_id, participant_category_id as cid, $grp as g, count(*) as n, sum(total_fee) as rev")
             ->groupBy('event_id', 'participant_category_id', 'g')->get();
         foreach ($rows as $r) {
+            if (isset($this->teamEvents[$r->event_id])) {
+                continue; // kegiatan tim dihitung per tim di bawah
+            }
             $perSub[$r->event_id][$r->g] += (int) $r->n;
             if ($r->g !== 'batal') {
-                $name = $r->cid === null ? 'Tanpa kategori' : ($cats[$r->cid] ?? 'Tanpa kategori');
+                $name = ($r->cid === null ? 'Tanpa kategori' : ($cats[$r->cid] ?? 'Tanpa kategori')).($mixed ? ' · orang' : '');
                 $catCount[$name] = ($catCount[$name] ?? 0) + (int) $r->n;
             }
         }
 
+        // Kegiatan tim: satu tim = satu hitungan. Anggota dan kelengkapan dari undangan yang diterima.
+        if ($this->teamEvents) {
+            $tids = array_keys($this->teamEvents);
+            $rows = $between(
+                DB::table('registration_teams as t')->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')->whereIn('r.event_id', $tids),
+                'r.created_at'
+            )->selectRaw('r.event_id as eid, t.participant_category_id as cid, '.$this->grp('t.status').' as g, count(*) as n')
+                ->groupBy('r.event_id', 't.participant_category_id', 'g')->get();
+            foreach ($rows as $r) {
+                $perSub[$r->eid][$r->g] += (int) $r->n;
+                if ($r->g !== 'batal') {
+                    $name = ($r->cid === null ? 'Tanpa kategori' : ($cats[$r->cid] ?? 'Tanpa kategori')).($mixed ? ' · tim' : '');
+                    $catCount[$name] = ($catCount[$name] ?? 0) + (int) $r->n;
+                }
+            }
+
+            // Kelengkapan memakai aturan baku TeamCompleteness. Tim yang sudah batal tidak dihitung.
+            $closed = "'".implode("','", self::CLOSED)."'";
+            $live = $between(
+                DB::table('registration_teams as t')->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->whereIn('r.event_id', $tids)->whereRaw("coalesce(t.status, 'menunggu') not in ($closed)"),
+                'r.created_at'
+            )->get(['t.id as tid', 'r.event_id as eid']);
+            $stats = TeamCompleteness::stats($live->pluck('tid')->all());
+            foreach ($live as $t) {
+                $st = $stats[(int) $t->tid] ?? null;
+                if (! $st) {
+                    continue;
+                }
+                $perSub[$t->eid]['members'] += $st['accepted'];
+                $perSub[$t->eid][$st['complete'] ? 'complete' : 'incomplete']++;
+            }
+        }
+
         $d = $this->day('created_at');
-        $rows = $between(DB::table('event_registrations')->whereIn('event_id', $ids)->whereIn('status', ['lunas', 'terdaftar']), 'created_at')
+        $rows = $between(DB::table('event_registrations')->whereIn('event_id', $ids)->whereNotIn('event_id', array_keys($this->teamEvents))->whereIn('status', ['lunas', 'terdaftar']), 'created_at')
             ->selectRaw("$d as d, count(*) as n, sum(total_fee) as rev")->groupBy('d')->get();
         foreach ($rows as $r) {
             if ($r->d === null) {
                 continue;
             }
             $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->n;
+        }
+
+        if ($this->teamEvents) {
+            $dt = $this->day('r.created_at');
+            $rows = $between(
+                DB::table('registration_teams as t')->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->whereIn('r.event_id', array_keys($this->teamEvents))->whereIn('t.status', ['lunas', 'terdaftar']),
+                'r.created_at'
+            )->selectRaw("$dt as d, count(*) as n")->groupBy('d')->get();
+            foreach ($rows as $r) {
+                if ($r->d === null) {
+                    continue;
+                }
+                $days[$r->d]['n'] = ($days[$r->d]['n'] ?? 0) + (int) $r->n;
+            }
         }
 
         // Pemegang tiket dan kehadiran.
@@ -212,6 +282,16 @@ class EventReport
         foreach ($perSub as $p) {
             foreach ($sum as $k => $_) {
                 $sum[$k] += $p[$k];
+            }
+        }
+        // Tim dan perorangan tidak dijumlahkan jadi satu angka: dipisah supaya satuannya jelas.
+        $blank = ['total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0];
+        $sum['teams'] = $blank + ['members' => 0, 'complete' => 0, 'incomplete' => 0];
+        $sum['solo'] = $blank;
+        foreach ($perSub as $p) {
+            $bucket = $p['is_team'] ? 'teams' : 'solo';
+            foreach (array_keys($sum[$bucket]) as $k) {
+                $sum[$bucket][$k] += $p[$k];
             }
         }
 
@@ -270,12 +350,16 @@ class EventReport
         $hadir += (int) ($r->c ?? 0);
 
         if ($hasTeams) {
+            // Kehadiran tim dihitung per anggota (undangan diterima). Anggota dianggap hadir
+            // jika dirinya atau timnya sudah check-in.
             $tm = $between(
-                DB::table('registration_teams as t')
+                DB::table('team_invitations as i')
+                    ->join('registration_teams as t', 't.id', '=', 'i.registration_team_id')
                     ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
-                    ->whereIn('r.event_id', $ids)->whereIn('r.status', $ok),
+                    ->whereIn('r.event_id', $ids)->whereIn('r.status', $ok)->whereIn('t.status', $ok)
+                    ->where('i.status', 'diterima'),
                 'r.created_at'
-            )->selectRaw('count(*) as n, count(t.checked_in_at) as c')->first();
+            )->selectRaw('count(*) as n, sum(case when i.checked_in_at is not null or t.checked_in_at is not null then 1 else 0 end) as c')->first();
             $total += (int) ($tm->n ?? 0);
             $hadir += (int) ($tm->c ?? 0);
         }
@@ -305,13 +389,13 @@ class EventReport
         return $out;
     }
 
-    /** Aktivitas terbaru dari pesanan lunas dan pendaftaran, maksimal 10, tanpa tabel log. */
+    /** Aktivitas terbaru dari pesanan lunas dan pendaftaran, maksimal 50, tanpa tabel log. */
     private function activity(array $ids): array
     {
         $items = [];
 
         $orders = DB::table('ticket_orders')->whereIn('event_id', $ids)->where('status', 'lunas')
-            ->orderByRaw('coalesce(paid_at, created_at) desc')->limit(8)
+            ->orderByRaw('coalesce(paid_at, created_at) desc')->limit(30)
             ->get(['buyer_name', 'quantity', 'subtotal', 'paid_at', 'created_at']);
         foreach ($orders as $o) {
             $items[] = [
@@ -324,7 +408,7 @@ class EventReport
         }
 
         $regs = DB::table('event_registrations')->whereIn('event_id', $ids)
-            ->orderByDesc('created_at')->limit(8)->get(['contact_name', 'status', 'created_at']);
+            ->orderByDesc('created_at')->limit(30)->get(['contact_name', 'status', 'created_at']);
         foreach ($regs as $r) {
             $items[] = [
                 'type' => 'pendaftaran',
@@ -337,7 +421,7 @@ class EventReport
 
         usort($items, fn ($a, $b) => strcmp($b['at'], $a['at']));
 
-        return array_slice($items, 0, 10);
+        return array_slice($items, 0, 50);
     }
 
     /** Tab mengikuti menu paket event, supaya data yang tidak relevan tidak tampil. */

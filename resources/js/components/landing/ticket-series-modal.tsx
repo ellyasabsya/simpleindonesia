@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { Check, Loader2, X } from 'lucide-react';
 import { BELI_CSS } from '@/components/mobile/kit/beli-css';
 import { usePhone } from '@/components/mobile/use-phone';
@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import FileDrop from '@/components/file-drop';
-type TType = { id: number; name: string; price: number; remaining: number; valid_from: string; valid_until: string; max_per_order: number; require_holder_details: boolean; support_enabled: boolean };
+type TType = { id: number; name: string; price: number; remaining: number; valid_from: string; valid_until: string; max_per_order: number; require_holder_details: boolean; support_enabled: boolean; is_peserta?: boolean };
 type Activity = { event_id: number; title: string; date: string; location: string | null; ticket_types: TType[] };
 type Data = {
     event: { id: number; title: string; location: string | null; date: string };
@@ -31,7 +31,7 @@ export default function TicketSeriesModal({ eventId, onClose }: { eventId: numbe
         items: [] as { event_id: number; ticket_type_id: number }[],
         quantity: 1,
         buyer_name: '',
-        buyer_email: '',
+        buyer_email: ((usePage().props as any).auth?.user?.email ?? '') as string,
         buyer_phone: '',
         holders: [''] as string[],
         holder_emails: [''] as string[],
@@ -78,6 +78,7 @@ export default function TicketSeriesModal({ eventId, onClose }: { eventId: numbe
     const fee = data.payment_method === 'midtrans' ? chosen.reduce((s, { t }) => s + Math.round((t.price * qty * feePct) / 100), 0) : 0; // biaya layanan hanya untuk Midtrans
     const free = chosen.length > 0 && subtotal === 0;
     const needDetail = chosen.some(({ t }) => t.require_holder_details);
+    const lockEmail = chosen.some(({ t }) => t.is_peserta);
     const err = (k: string) => (errors as Record<string, string>)[k];
 
     const holders = Array.from({ length: qty }, (_, i) => (i === 0 && same ? data.buyer_name : data.holders[i] ?? ''));
@@ -194,7 +195,7 @@ export default function TicketSeriesModal({ eventId, onClose }: { eventId: numbe
                             <h3 className="mt-6 mb-3 text-base font-bold">Data Pembeli</h3>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div><label className="mb-1 block text-sm font-bold">Nama *</label><input className={inp} placeholder="Nama pembeli" value={data.buyer_name} onChange={(e) => setData('buyer_name', e.target.value)} />{err('buyer_name') && <p className="mt-1 text-xs text-red-600">{err('buyer_name')}</p>}</div>
-                                <div><label className="mb-1 block text-sm font-bold">Email *</label><input autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" className={inp} placeholder="email@example.com" value={data.buyer_email} onChange={(e) => setData('buyer_email', e.target.value)} />{err('buyer_email') && <p className="mt-1 text-xs text-red-600">{err('buyer_email')}</p>}</div>
+                                <div><label className="mb-1 block text-sm font-bold">Email *</label><input autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" className={inp + (lockEmail ? ' bg-slate-100 opacity-70' : '')} placeholder="email@example.com" value={data.buyer_email} readOnly={lockEmail} onChange={(e) => setData('buyer_email', e.target.value)} />{lockEmail && <p className="mt-1 text-xs text-slate-500">Email otomatis dari akun Anda.</p>}{err('buyer_email') && <p className="mt-1 text-xs text-red-600">{err('buyer_email')}</p>}</div>
                             </div>
                             <div className="mt-4"><label className="mb-1 block text-sm font-bold">No. Telepon *</label><input className={inp} placeholder="+6281234567890" value={data.buyer_phone} onChange={(e) => setData('buyer_phone', e.target.value)} />{err('buyer_phone') && <p className="mt-1 text-xs text-red-600">{err('buyer_phone')}</p>}</div>
 

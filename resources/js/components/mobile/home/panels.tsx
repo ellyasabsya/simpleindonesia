@@ -357,7 +357,7 @@ export function TicketPanel() {
                         lines={[
                             r.starts_at + (r.ends_at && r.ends_at !== r.starts_at ? ' – ' + r.ends_at : ''),
                             r.location,
-                            r.ticket_name + ' · ' + rupiah(r.price),
+                            r.ticket_name + ' · ' + (r.price > 0 && (r as { fee_applies?: boolean }).fee_applies !== false ? 'mulai ' : '') + rupiah(r.price),
                         ]}
                     />
                 ))}
@@ -378,7 +378,7 @@ export function PackagePanel({ packages, all }: { packages: PackageCard[]; all?:
         <div>
             <div className={GROUP}>
                 {list.map((p) => {
-                    const t = themes[p.slug] ?? themes.ticketing;
+                    const t = themes[p.theme ?? p.slug] ?? themes.ticketing;
                     const Icon = t.icon;
                     const on = open === p.id;
                     return (
@@ -393,7 +393,7 @@ export function PackagePanel({ packages, all }: { packages: PackageCard[]; all?:
                                         {p.featured && <span className="shrink-0 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold tracking-[0.12em] text-white uppercase dark:bg-indigo-500">Populer</span>}
                                     </span>
                                     <span className={'block truncate text-[13px] ' + MUTED}>
-                                        {p.price.main}
+                                        {(p.price as { prefix?: string | null }).prefix ? (p.price as { prefix?: string | null }).prefix + ' ' : ''}{p.price.main}
                                         {p.price.note ? ' · ' + p.price.note : ''}
                                     </span>
                                 </span>
@@ -403,7 +403,7 @@ export function PackagePanel({ packages, all }: { packages: PackageCard[]; all?:
                             {on && (
                                 <div className="px-3.5 pb-4">
                                     {p.tagline && <p className="text-[11px] font-medium tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{p.tagline}</p>}
-                                    <p className={'mt-1 text-[13px] leading-relaxed ' + MUTED}>{t.desc}</p>
+                                    <p className={'mt-1 text-[13px] leading-relaxed ' + MUTED}>{p.description || t.desc}</p>
 
                                     {p.specs.length > 0 && (
                                         <dl className="mt-3 divide-y divide-slate-900/[0.07] border-y border-slate-900/[0.07] text-xs dark:divide-white/10 dark:border-white/10">

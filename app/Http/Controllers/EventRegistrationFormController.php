@@ -23,10 +23,15 @@ class EventRegistrationFormController extends Controller
 {
     private const CLOSED = ['ditolak', 'dibatalkan', 'batal', 'kedaluwarsa'];
 
-    public function show(Request $request, Event $event): Response
+    public function show(Request $request, Event $event): Response|RedirectResponse
     {
         $this->guard($event);
         $user = $request->user();
+        // Kegiatan dalam rangkaian: pendaftaran awal lewat satu form di event utama.
+        if ($event->parent_id && ! $request->boolean('langsung')
+            && ! DB::table('event_registrations')->where('event_id', $event->id)->where('user_id', $user->id)->exists()) {
+            return redirect('/events/'.$event->parent_id.'/daftar-rangkaian');
+        }
         $isTeam = $event->competition_type === 'team';
         $fee = (int) $event->registration_fee;
         $paid = $fee > 0;
@@ -49,7 +54,8 @@ class EventRegistrationFormController extends Controller
             ];
         }
 
-        $after = $isTeam ? [] : FormFields::active($event, 'after');
+        $formSent = DB::table('events')->where('id', $event->id)->value('form_sent_at') !== null;
+        $after = ($isTeam || ! $formSent) ? [] : FormFields::active($event, 'after');
         $hasAfter = count($after) > 0;
         if ($isTeam) {
             $steps = [
@@ -108,6 +114,7 @@ class EventRegistrationFormController extends Controller
         return Inertia::render('event-daftar', [
             'event' => ['id' => $event->id, 'title' => $event->title, 'location' => $event->location, 'starts_at' => $event->starts_at, 'poster' => $poster],
             'isTeam' => $isTeam,
+            'size' => $isTeam ? max(1, (int) $event->team_size) : 1,
             'fee' => $fee,
             'bank' => ($paid && $event->bank_account_number)
                 ? ['name' => $event->bank_name, 'number' => $event->bank_account_number, 'holder' => $event->bank_account_name]
@@ -232,7 +239,7 @@ class EventRegistrationFormController extends Controller
             $answers[$f['key']] = $f['type'] === 'number' ? $val + 0 : (is_array($val) ? array_values($val) : $val);
         }
 
-        $total = $fee * ($isTeam ? count($teams) : 1);
+        $total = $fee * ($isTeam ? max(1, (int) $event->team_size) * count($teams) : 1);
         $status = (! $isTeam && $fee <= 0) ? 'terdaftar' : 'menunggu';
         $stored = [];
 
@@ -252,6 +259,7 @@ class EventRegistrationFormController extends Controller
                     }
                 }
 
+                \App\Support\ParticipantRules::assertCanRegister($user, (int) $event->id, 'form');
                 $id = DB::table('event_registrations')->insertGetId([
                     'user_id' => $user->id,
                     'event_id' => $event->id,
@@ -267,8 +275,6 @@ class EventRegistrationFormController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-                \App\Support\RegistrationCode::assign((int) $id);
-
                 foreach ($teams as $t) {
                     DB::table('registration_teams')->insert([
                         'event_registration_id' => $id,
@@ -278,6 +284,7 @@ class EventRegistrationFormController extends Controller
                         'updated_at' => now(),
                     ]);
                 }
+                \App\Support\RegistrationCode::assign((int) $id);
             });
         } catch (\Throwable $e) {
             Storage::disk('local')->delete($stored);
@@ -316,7 +323,7 @@ class EventRegistrationFormController extends Controller
         abort_unless($mine && ($mine->status === 'terdaftar' || ($mine->status === 'menunggu' && ($mine->verified_at ?? null) !== null)), 404);
 
         $fields = FormFields::active($event, 'after');
-        abort_if(! $fields, 404);
+        abort_if(! $fields || ! DB::table('events')->where('id', $event->id)->value('form_sent_at'), 404);
 
         $old = json_decode((string) $mine->followup_answers, true) ?: [];
         [$rules, $msgs, $names] = FormFields::rules($fields, $old);
@@ -389,7 +396,7 @@ class EventRegistrationFormController extends Controller
 
     private function guard(Event $event): void
     {
-        abort_unless($event->status === Event::PUBLISHED && $event->registration_method !== 'ticket', 404);
+        abort_unless($event->status === Event::PUBLISHED && $event->registration_method !== 'ticket' && ! ($event->parent_id === null && $event->children()->exists()), 404);
     }
 
     private function categories(Event $event)
@@ -408,7 +415,7 @@ class EventRegistrationFormController extends Controller
         if ($isTeam) {
             $q = DB::table('registration_teams as t')
                 ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
-                ->where('r.event_id', $event->id)->whereNotIn('r.status', self::CLOSED);
+                ->where('r.event_id', $event->id)->whereNotIn('r.status', self::CLOSED)->whereNotIn('t.status', self::CLOSED);
             if ($catId) {
                 $q->where('t.participant_category_id', $catId);
             }

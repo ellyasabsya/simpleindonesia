@@ -359,7 +359,7 @@ export default function VotingShow(props: Props) {
                         <div>
                             <div className="flex flex-wrap gap-2 text-[11px] font-extrabold tracking-[0.2em] uppercase">
                                 <span className={`rounded-full border px-3.5 py-2 ${canBuy ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-slate-500/40 text-slate-300'}`}>{canBuy ? '● Buka' : started ? 'Ditutup' : 'Belum dimulai'}</span>
-                                <span className="rounded-full border border-violet-400/40 bg-violet-400/10 px-3.5 py-2 text-violet-200">{rp(settings.price)} / vote</span>
+                                <span className="rounded-full border border-violet-400/40 bg-violet-400/10 px-3.5 py-2 text-violet-200">{(settings as { fee_applies?: boolean }).fee_applies === true && settings.price > 0 ? 'Mulai dari ' : ''}{rp(settings.price)} / vote</span>
                             </div>
                             <h1 className="mt-5 text-4xl font-black tracking-tight uppercase sm:text-6xl">{event.title}</h1>
                             {event.description && <p className="mt-5 border-l-2 border-cyan-300/50 pl-5 whitespace-pre-line text-slate-300">{event.description}</p>}

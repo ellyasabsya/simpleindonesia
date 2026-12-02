@@ -48,20 +48,9 @@ class VotingSettingsController extends Controller
             return redirect('/panel/event/'.$event->parent_id.'/voting?'.http_build_query(['sub' => $event->id] + $request->query()));
         }
 
-        // Induk menampilkan halaman Voting lengkap milik sub-event terpilih (?sub=ID).
+        // Voting induk berdiri sendiri: kategori, peserta, harga, dan jadwal disimpan di event induk.
         $parent = $event;
         $bar = null;
-        if ($event->children()->exists()) {
-            $kids = $event->children()->orderBy('id')->get();
-            $current = (int) (optional($kids->firstWhere('id', (int) $request->input('sub', '')))->id ?? $kids->first()->id);
-            $bar = [
-                'base' => "/panel/event/{$event->id}/voting",
-                'current' => $current,
-                'subs' => $kids->map(fn ($k) => ['id' => (int) $k->id, 'title' => $k->title])->values()->all(),
-            ];
-            $event = $kids->firstWhere('id', $current);
-            $this->guard($request, $event);
-        }
 
         $s = $this->settings($event->id);
 

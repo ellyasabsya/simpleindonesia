@@ -16,7 +16,48 @@ class EventLedger
     /** Biaya Midtrans mengurangi saldo panitia. Ubah ke false bila ditanggung platform. */
     public const MDR_DITANGGUNG_PANITIA = true;
 
-    public static function sync(array $ids): void
+    /** Selang minimum (detik) antar sinkronisasi untuk kumpulan event yang sama. */
+    public const SYNC_TTL = 15;
+
+    /**
+     * Semua pemanggil saat ini adalah jalur baca, jadi sinkronisasi dibatasi satu kali per SYNC_TTL
+     * untuk kumpulan event yang sama. $force = true melewati pembatasan (untuk jalur tulis).
+     * Kalau cache bermasalah, sinkronisasi tetap jalan seperti biasa.
+     */
+    public static function sync(array $ids, bool $force = false): void
+    {
+        if ($ids === []) {
+            return;
+        }
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        sort($ids);
+
+        $key = null;
+        if (! $force) {
+            try {
+                $key = 'ledger-sync:'.md5(implode(',', $ids));
+                if (! \Illuminate\Support\Facades\Cache::add($key, 1, self::SYNC_TTL)) {
+                    return;
+                }
+            } catch (\Throwable $e) {
+                $key = null;
+            }
+        }
+
+        try {
+            self::run($ids);
+        } catch (\Throwable $e) {
+            if ($key !== null) {
+                try {
+                    \Illuminate\Support\Facades\Cache::forget($key);
+                } catch (\Throwable $x) {
+                }
+            }
+            throw $e;
+        }
+    }
+
+    private static function run(array $ids): void
     {
         if ($ids === [] || ! Schema::hasTable('event_ledger')) {
             return;

@@ -73,7 +73,7 @@ export default function VotingShowMobile(a: any) {
                         <header className="space-y-2 px-1">
                             <div className="flex flex-wrap gap-2 text-xs font-medium">
                                 <span className={'rounded-full px-3 py-1 ' + (canBuy ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : FIELD + ' ' + MUTED)}>{canBuy ? 'Buka' : started ? 'Ditutup' : 'Belum dimulai'}</span>
-                                <span className="rounded-full bg-indigo-500/10 px-3 py-1 text-indigo-700 dark:text-indigo-300">{rp(settings.price)} / vote</span>
+                                <span className="rounded-full bg-indigo-500/10 px-3 py-1 text-indigo-700 dark:text-indigo-300">{(settings as { fee_applies?: boolean }).fee_applies === true && settings.price > 0 ? 'Mulai dari ' : ''}{rp(settings.price)} / vote</span>
                             </div>
                             <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{event.title}</h1>
                             {event.description && <p className={'text-[13px] leading-relaxed whitespace-pre-line ' + MUTED}>{event.description}</p>}

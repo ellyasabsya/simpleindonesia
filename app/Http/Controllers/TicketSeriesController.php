@@ -83,6 +83,8 @@ class TicketSeriesController extends Controller
 
         $labels = \App\Http\Controllers\Panel\EventController::CATEGORIES;
         $cards = collect();
+        // Biaya layanan hanya untuk pembayaran online (Midtrans). Kartu rangkaian memakai transfer manual, jadi harganya pasti.
+        $feeApplies = \App\Models\Setting::onlineFeeApplies();
 
         foreach ($events->filter(fn ($e) => ! $e->parent_id || ! $parents->has($e->parent_id)) as $e) {
             $cheapest = $e->ticketTypes->sortBy('price')->first();
@@ -99,6 +101,7 @@ class TicketSeriesController extends Controller
                 'category' => $labels[$e->category] ?? null,
                 'ticket_name' => $cheapest->name,
                 'price' => (int) $cheapest->price,
+                'fee_applies' => $feeApplies && (int) $cheapest->price > 0,
                 'valid_until' => $cheapest->valid_until->translatedFormat('j M Y'),
                 'available' => $e->ticketTypes->sum('quota') > 0
                     && $e->ticketTypes->max('valid_until')->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->endOfDay()->isFuture(),
@@ -122,6 +125,7 @@ class TicketSeriesController extends Controller
                 'category' => $labels[$p->category] ?? null,
                 'ticket_name' => $kids->count().' kegiatan',
                 'price' => (int) $cheapest->price,
+                'fee_applies' => false,
                 'valid_until' => $types->max('valid_until')->translatedFormat('j M Y'),
                 'available' => $types->sum('quota') > 0 && $types->max('valid_until')->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->endOfDay()->isFuture(),
             ]);
@@ -149,6 +153,7 @@ class TicketSeriesController extends Controller
                     'require_holder_details' => (bool) $t->require_holder_details,
                     'support_enabled' => (bool) $t->support_enabled,
                     'max_per_order' => $this->maxPerOrder($t),
+                    'is_peserta' => ($t->audience ?? 'peserta') === 'peserta' || str_starts_with((string) $t->name, 'Pendaftaran'),
                 ])->values();
 
             return [
@@ -263,7 +268,14 @@ class TicketSeriesController extends Controller
                 if ($qty > $type->quota - TicketSettingsController::sold($type->id)) {
                     $fail('quantity', 'Sisa tiket salah satu kegiatan tidak cukup.');
                 }
-                if ($dup = \App\Support\RegistrationCode::duplicateTicketHolder((int) $type->event_id, (string) $data['buyer_email'], $data['holders'], $type->audience ?? null)) {
+                if (($type->audience ?? 'peserta') !== 'umum') {
+                foreach (array_merge([(string) $data['buyer_email']], array_map('strval', (array) ($data['holder_emails'] ?? []))) as $em) {
+                    if (trim($em) !== '') {
+                        \App\Support\ParticipantRules::assertEmailNotJudge((int) $type->event_id, $em, 'holders');
+                    }
+                }
+            }
+            if ($dup = \App\Support\RegistrationCode::duplicateTicketHolder((int) $type->event_id, (string) $data['buyer_email'], $data['holders'], $type->audience ?? null)) {
                     $fail('holders', 'Peserta '.$dup.' sudah terdaftar di kegiatan ini. Satu peserta hanya boleh punya satu tiket per kegiatan.');
                 }
                 $vdc = json_decode((string) ($type->valid_dates ?? ''), true) ?: [];

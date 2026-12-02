@@ -137,6 +137,7 @@ class VotingPublicController extends Controller
                 'participants' => (int) ($parts[$e->id] ?? 0),
                 'votes' => $s->show_votes ? (int) ($votes[$e->id] ?? 0) : null,
                 'price' => (int) $s->price_per_vote,
+                'fee_applies' => \App\Models\Setting::serviceFeePercent() > 0,
                 'status' => $status,
             ];
         })->values();
@@ -159,7 +160,7 @@ class VotingPublicController extends Controller
             ],
             'period' => ['start' => $start?->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->toIso8601String(), 'end' => $end->copy()->shiftTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->toIso8601String()],
             'settings' => [
-                'price' => (int) $s->price_per_vote, 'min_votes' => (int) $s->min_votes,
+                'price' => (int) $s->price_per_vote, 'fee_applies' => \App\Models\Setting::serviceFeePercent() > 0, 'min_votes' => (int) $s->min_votes,
                 'message_enabled' => (bool) $s->message_enabled, 'message_max' => (int) $s->message_max,
                 'show_sender' => (bool) $s->show_sender, 'show_ranking' => (bool) $s->show_ranking, 'show_votes' => (bool) $s->show_votes,
             ],

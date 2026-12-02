@@ -59,10 +59,10 @@ export default function KalenderPanelMobile(p: Props) {
                         <span className={'block text-[11px] ' + MUTED}>{time} · {a ? TYPES[a.type] ?? 'Agenda' : 'Otomatis'}</span>
                         <span className="block text-sm leading-tight font-semibold">{e.title}</span>
                     </span>
-                    {a && (
+                    {a && false && (
                         <span className="flex shrink-0 gap-1">
-                            <button type="button" aria-label="Ubah" onClick={() => p.onEdit(a, e.date)} className={'flex size-9 items-center justify-center rounded-full ' + FIELD + ' ' + PRESS}><Pencil className="size-4" /></button>
-                            <button type="button" aria-label="Hapus" onClick={() => p.onDelete(a)} className={'flex size-9 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 ' + PRESS}><Trash2 className="size-4" /></button>
+                            <button type="button" aria-label="Ubah" onClick={() => p.onEdit(a!, e.date)} className={'flex size-9 items-center justify-center rounded-full ' + FIELD + ' ' + PRESS}><Pencil className="size-4" /></button>
+                            <button type="button" aria-label="Hapus" onClick={() => p.onDelete(a!)} className={'flex size-9 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 ' + PRESS}><Trash2 className="size-4" /></button>
                         </span>
                     )}
                 </div>

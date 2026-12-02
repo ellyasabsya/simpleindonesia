@@ -85,6 +85,8 @@ class JudgePublicController extends Controller
             'prev' => $list->get($idx - 1)['id'] ?? null,
             'next' => $list->get($idx + 1)['id'] ?? null,
             'scores' => (object) $mine,
+            'deductions' => Judging::activeDeductions($j->event_id, $cid),
+            'myDeductions' => (object) DB::table('judging_score_deductions')->where('judge_id', $j->id)->where('registration_id', $reg)->pluck('qty', 'deduction_id')->all(),
         ]);
     }
 
@@ -105,7 +107,8 @@ class JudgePublicController extends Controller
         $reg = (int) $request->input('registration_id');
         $part = collect(Judging::participants($j->event_id, $cid))->firstWhere('id', $reg);
         abort_unless($part, 404);
-        if (strtoupper(trim((string) $request->input('confirm_code'))) !== strtoupper((string) $part['code_tail'])) {
+        $norm = fn ($s) => ltrim(strtoupper(trim((string) $s)), '0');
+        if ($norm($request->input('confirm_code')) !== $norm($part['code_tail'])) {
             throw ValidationException::withMessages(['scores' => 'Kode konfirmasi tidak cocok dengan peserta '.$part['code'].'. Nilai tidak dikirim.']);
         }
 
@@ -125,7 +128,31 @@ class JudgePublicController extends Controller
                 throw ValidationException::withMessages(['scores' => "Pilih salah satu nilai untuk {$c->name}."]);
             }
         }
-        DB::transaction(function () use ($crit, $j, $reg, $in) {
+        $dedDefs = collect(Judging::activeDeductions($j->event_id, $cid));
+        $saveDed = $dedDefs->isNotEmpty() && $request->has('deductions');
+        $dedQty = [];
+        if ($saveDed) {
+            $rawD = (array) $request->input('deductions', []);
+            foreach ($dedDefs as $d) {
+                $q = $rawD[$d['id']] ?? 0;
+                if (! is_numeric($q) || (int) $q != $q || $q < 0 || $q > 99) {
+                    throw ValidationException::withMessages(['scores' => "Jumlah pengurangan {$d['name']} tidak valid."]);
+                }
+                if ((int) $q > 0) {
+                    $dedQty[$d['id']] = (int) $q;
+                }
+            }
+        }
+        DB::transaction(function () use ($crit, $j, $reg, $in, $saveDed, $dedQty) {
+            if ($saveDed) {
+                DB::table('judging_score_deductions')->where('judge_id', $j->id)->where('registration_id', $reg)->delete();
+                foreach ($dedQty as $did => $q) {
+                    DB::table('judging_score_deductions')->insert([
+                        'event_id' => $j->event_id, 'judge_id' => $j->id, 'registration_id' => $reg,
+                        'deduction_id' => $did, 'qty' => $q, 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+            }
             DB::table('judging_scores')->where('judge_id', $j->id)->where('registration_id', $reg)->whereNotIn('criterion_id', $crit->pluck('id')->all())->delete();
             foreach ($crit as $c) {
                 DB::table('judging_scores')->updateOrInsert(

@@ -67,6 +67,10 @@ class TicketSettingsController extends Controller
         ]);
 
         $data['name'] = trim($data['name']);
+
+        if ($event->registration_method !== 'ticket' && preg_match('/^pendaftaran/i', $data['name'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Nama tiket pengunjung tidak boleh diawali "Pendaftaran".']);
+        }
         $data['audience'] = $event->registration_method !== 'ticket'
             ? 'umum'
             : ($data['audience'] ?? ($type->audience ?? 'peserta'));

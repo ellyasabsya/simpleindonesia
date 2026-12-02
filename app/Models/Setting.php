@@ -75,6 +75,12 @@ class Setting extends Model
         return static::flag('pay_midtrans', true);
     }
 
+    /** Aturan baku harga: tulis "Mulai dari" kalau pembeli bisa kena biaya layanan, yaitu pembayaran online (Midtrans) tersedia dan persen biaya di atas 0. */
+    public static function onlineFeeApplies(): bool
+    {
+        return static::serviceFeePercent() > 0 && static::midtransOn() && (string) config('midtrans.server_key') !== '';
+    }
+
     public static function manualOn(): bool
     {
         return static::flag('pay_manual', false);
@@ -90,12 +96,36 @@ class Setting extends Model
         ];
     }
 
-    /** Biaya layanan (persen) untuk tiket dan voting. Default 10. */
+    /** Biaya layanan (persen) untuk tiket dan voting. Default 5. */
     public static function serviceFeePercent(): float
     {
-        $v = static::text('service_fee_percent', '10');
+        $v = static::text('service_fee_percent', '5');
 
-        return is_numeric($v) ? max(0.0, min(50.0, (float) $v)) : 10.0;
+        return is_numeric($v) ? max(0.0, min(50.0, (float) $v)) : 5.0;
+    }
+
+    /** Tahan dana penyelenggara setelah event selesai. Bila admin belum mengatur, ikut config/.env. */
+    public static function holdEnabled(): bool
+    {
+        $default = (bool) config('revenue.hold_enabled', true);
+        try {
+            return static::flag('revenue_hold_enabled', $default);
+        } catch (\Throwable $e) {
+            return $default;
+        }
+    }
+
+    /** Lama tahan (hari) setelah event selesai, 0 sampai 30. */
+    public static function holdDays(): int
+    {
+        $default = (int) config('revenue.hold_days', 3);
+        try {
+            $v = static::text('revenue_hold_days', (string) $default);
+        } catch (\Throwable $e) {
+            return $default;
+        }
+
+        return is_numeric($v) ? max(0, min(30, (int) $v)) : $default;
     }
 
     /** Voting butuh konfirmasi otomatis: buka hanya bila pembayaran online aktif dan Server Key terisi. */

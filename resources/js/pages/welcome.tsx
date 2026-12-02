@@ -30,7 +30,7 @@ export default function Welcome() {
                         <PackageSection />
                         <NewsSection />
 </main>
-                    <Footer />
+                    <Footer className="mt-20" />
                 </div>
             </div>
         </>

@@ -219,6 +219,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                             <div className="space-y-3">
                                 {stats.subs.map((c) => {
                                     const ticket = c.method === 'ticket';
+                                    const own = !!(c as any).own;
                                     const fill = ticket && c.quota > 0 ? Math.min(100, Math.round((c.tickets / c.quota) * 100)) : null;
                                     return (
                                         <div key={c.id} className={'space-y-2.5 rounded-2xl p-3 ' + CARD}>
@@ -226,11 +227,11 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-indigo-500"><Layers className="size-4" /></span>
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-sm leading-tight font-semibold">{c.title}</span>
-                                                    <span className={'block text-[11px] ' + MUTED}>{ticket ? 'Tiket' : 'Formulir pendaftaran'}</span>
+                                                    <span className={'block text-[11px] ' + MUTED}>{own ? 'Tiket pengunjung' : ticket ? 'Tiket' : 'Formulir pendaftaran'}</span>
                                                 </span>
                                             </div>
                                             <p className="text-[13px]">
-                                                <b>{c.lunas}</b> <span className={MUTED}>lunas</span> · <b>{c.menunggu}</b> <span className={MUTED}>menunggu</span> · <b>{c.batal}</b> <span className={MUTED}>batal</span>
+                                                {own ? (<><b>{(c as any).visitors}</b> <span className={MUTED}>pengunjung</span> · <b>{(c as any).v_hadir}</b> <span className={MUTED}>hadir</span></>) : (<><b>{c.lunas}</b> <span className={MUTED}>lunas</span> · <b>{c.menunggu}</b> <span className={MUTED}>menunggu</span> · <b>{c.batal}</b> <span className={MUTED}>batal</span></>)}
                                             </p>
                                             <div className={'flex items-center justify-between rounded-2xl px-3.5 py-2 ' + FIELD}>
                                                 <span className="text-[11px] font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">Pendapatan</span>
@@ -244,7 +245,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                                     </span>
                                                 </div>
                                             )}
-                                            <Link href={'/panel/event/' + c.id} className={'flex h-10 items-center justify-center gap-1 rounded-full bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}>
+                                            <Link href={'/panel/event/' + c.id + (own ? '/tiket' : '')} className={'flex h-10 items-center justify-center gap-1 rounded-full bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}>
                                                 Kelola <ChevronRight className="size-4" />
                                             </Link>
                                         </div>

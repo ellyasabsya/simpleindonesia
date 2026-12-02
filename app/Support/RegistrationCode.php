@@ -62,19 +62,75 @@ class RegistrationCode
         });
     }
 
-    /** ID Peserta: satu akun satu kode per rangkaian. Pakai yang sudah ada, kalau belum ada buat baru. */
+    private static function norm(?string $v): string
+    {
+        return Str::upper(preg_replace('/[^A-Za-z0-9]+/', '', Str::ascii((string) $v)));
+    }
+
+    /** ID Peserta perorangan: satu kode per akun per kategori di seluruh rangkaian. */
     public static function participantFor(int $eventId, int $userId, ?string $category = null): string
     {
         $ev = DB::table('events')->where('id', $eventId)->first(['id', 'parent_id']);
         $rootId = (int) ($ev->parent_id ?: $ev->id);
-        $existing = DB::table('event_registrations as r')
+        $rows = DB::table('event_registrations as r')
             ->join('events as e', 'e.id', '=', 'r.event_id')
+            ->leftJoin('event_participant_categories as c', 'c.id', '=', 'r.participant_category_id')
             ->where('r.user_id', $userId)
             ->where(fn ($q) => $q->where('e.id', $rootId)->orWhere('e.parent_id', $rootId))
             ->whereNotNull('r.participant_code')
-            ->orderBy('r.id')->value('r.participant_code');
+            ->orderBy('r.id')->get(['r.participant_code', 'c.name as cat']);
+        foreach ($rows as $x) {
+            if (self::norm($x->cat) === self::norm($category)) {
+                return $x->participant_code;
+            }
+        }
 
-        return $existing ?: self::make($eventId, $category);
+        return self::make($eventId, $category);
+    }
+
+    /** ID Peserta tim: akun + nama tim + kategori yang sama di seluruh rangkaian memakai satu kode. */
+    public static function teamCode(int $eventId, int $userId, string $name, ?string $category): ?string
+    {
+        $ev = DB::table('events')->where('id', $eventId)->first(['id', 'parent_id']);
+        $rootId = (int) ($ev->parent_id ?: $ev->id);
+        $rows = DB::table('registration_teams as t')
+            ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+            ->join('events as e', 'e.id', '=', 'r.event_id')
+            ->leftJoin('event_participant_categories as c', 'c.id', '=', 't.participant_category_id')
+            ->where('r.user_id', $userId)
+            ->where(fn ($q) => $q->where('e.id', $rootId)->orWhere('e.parent_id', $rootId))
+            ->whereRaw('LOWER(TRIM(t.name)) = ?', [mb_strtolower(trim($name))])
+            ->whereNotNull('t.participant_code')
+            ->orderBy('t.id')->get(['t.participant_code', 'c.name as cat']);
+        foreach ($rows as $x) {
+            if (self::norm($x->cat) === self::norm($category)) {
+                return $x->participant_code;
+            }
+        }
+
+        return null;
+    }
+
+    /** Beri ID Peserta dan ID Registrasi ke setiap tim dalam satu pendaftaran. */
+    public static function assignTeams(int $registrationId): void
+    {
+        $r = DB::table('event_registrations')->where('id', $registrationId)->first(['id', 'event_id', 'user_id']);
+        $teams = DB::table('registration_teams as t')
+            ->leftJoin('event_participant_categories as c', 'c.id', '=', 't.participant_category_id')
+            ->where('t.event_registration_id', $registrationId)->orderBy('t.id')
+            ->get(['t.id', 't.name', 'c.name as cat']);
+        if (! $r || $teams->isEmpty()) {
+            return;
+        }
+        $first = null;
+        foreach ($teams as $t) {
+            $pc = self::teamCode((int) $r->event_id, (int) $r->user_id, (string) $t->name, $t->cat) ?: self::make((int) $r->event_id, $t->cat);
+            $rc = self::regCode($pc, (int) $r->event_id);
+            DB::table('registration_teams')->where('id', $t->id)->update(['participant_code' => $pc, 'reg_code' => $rc]);
+            $first = $first ?: [$pc, $rc];
+        }
+        // Kode pendaftaran induk mengikuti tim pertama agar pembaca lama tidak kosong.
+        DB::table('event_registrations')->where('id', $r->id)->update(['participant_code' => $first[0], 'reg_code' => $first[1]]);
     }
 
     /** Tiket: pakai ID peserta lama untuk akun pembeli + nama pemegang yang sama di seluruh rangkaian. */
@@ -157,7 +213,7 @@ class RegistrationCode
         $n = (int) (DB::table('events')->where('id', $eventId)->value('sub_order') ?: 1);
         $base = "$participantCode-E$n";
         $code = $base;
-        for ($i = 2; DB::table('event_registrations')->where('reg_code', $code)->exists() || DB::table('ticket_holders')->where('reg_code', $code)->exists(); $i++) {
+        for ($i = 2; DB::table('event_registrations')->where('reg_code', $code)->exists() || DB::table('ticket_holders')->where('reg_code', $code)->exists() || DB::table('registration_teams')->where('reg_code', $code)->exists(); $i++) {
             $code = $base.'-'.$i;
         }
 
@@ -169,6 +225,11 @@ class RegistrationCode
     {
         $r = DB::table('event_registrations')->where('id', $registrationId)->first(['id', 'event_id', 'user_id', 'participant_category_id']);
         if (! $r) {
+            return;
+        }
+        if (DB::table('registration_teams')->where('event_registration_id', $registrationId)->exists()) {
+            self::assignTeams($registrationId);
+
             return;
         }
         $cat = null;

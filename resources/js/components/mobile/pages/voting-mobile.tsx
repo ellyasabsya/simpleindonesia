@@ -66,7 +66,7 @@ function VoteCard({ v }: { v: VotingItem }) {
                         <span className="truncate">{v.location}</span>
                     </p>
                 )}
-                <p className="mt-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">{rp(v.price)}/vote</p>
+                <p className="mt-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">{(v as { fee_applies?: boolean }).fee_applies === true && v.price > 0 ? 'Mulai dari ' : ''}{rp(v.price)}/vote</p>
             </div>
         </a>
     );

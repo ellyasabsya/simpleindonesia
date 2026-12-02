@@ -1,5 +1,6 @@
 import { Copy, Link2, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { notify } from '@/lib/toast';
 import { box, h3, inp, mini } from './edit-event-form';
 
 export type LinkRow = { id: number; status: string; expires_at: string; created_at: string; last_opened_at: string | null; edited_at: string | null };
@@ -36,8 +37,10 @@ export function EditLinkPanel({ eventId, initial }: { eventId: number; initial: 
             const r = await call(`/admin/events/${eventId}/edit-links`, 'POST', { days: Number(days) });
             setUrl(r.url);
             setRows(r.links);
+            notify('Link edit berhasil dibuat.');
         } catch {
             setMsg('Gagal membuat link. Muat ulang halaman lalu coba lagi.');
+            notify('Gagal membuat link. Muat ulang halaman lalu coba lagi.', false);
         } finally {
             setBusy(false);
         }
@@ -48,8 +51,10 @@ export function EditLinkPanel({ eventId, initial }: { eventId: number; initial: 
         try {
             const r = await call(`/admin/events/${eventId}/edit-links/${id}/revoke`, 'PATCH');
             setRows(r.links);
+            notify('Link edit berhasil dicabut.');
         } catch {
             setMsg('Gagal mencabut link.');
+            notify('Gagal mencabut link.', false);
         }
     };
 
@@ -57,6 +62,7 @@ export function EditLinkPanel({ eventId, initial }: { eventId: number; initial: 
         try {
             await navigator.clipboard.writeText(url);
             setMsg('Link disalin.');
+            notify('Link disalin.');
         } catch {
             setMsg('Gagal menyalin otomatis. Salin manual dari kotak di atas.');
         }

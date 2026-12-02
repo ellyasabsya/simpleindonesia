@@ -35,11 +35,21 @@ type Props = {
     onOpen: () => void;
     onClose: () => void;
     onSend: () => void;
+    deds?: { id: number; name: string; points: number }[];
+    dedQty?: Record<number, number>;
+    setDedQty?: (v: Record<number, number>) => void;
+    dedTotal?: number;
+    net?: number;
 };
 
 export default function JuriPesertaMobile(p: Props) {
     const q = (id: number) => p.vals[id];
-    const canSend = p.codeIn.trim().toUpperCase() === p.tail.toUpperCase() && !p.saving;
+    const deds = p.deds ?? [];
+    const dedQty = p.dedQty ?? {};
+    const dedTotal = p.dedTotal ?? 0;
+    const net = p.net ?? p.total;
+    const nz = (s: string) => s.trim().toUpperCase().replace(/^0+/, '');
+    const canSend = nz(p.codeIn) === nz(p.tail) && !p.saving;
     const [title, ...rest] = p.event.split(' - ');
     const category = rest.join(' - ');
     const pct = p.criteria.length ? Math.round((p.filled / p.criteria.length) * 100) : 0;
@@ -126,11 +136,37 @@ export default function JuriPesertaMobile(p: Props) {
                 );
             })}
 
+            {!p.blocked && deds.length > 0 && (
+                <div className={'rounded-3xl p-4 ' + CARD}>
+                    <div className="text-[11px] font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">Pengurangan nilai</div>
+                    <p className={'mt-1 text-xs leading-snug ' + MUTED}>Isi jumlah kejadian untuk tiap pelanggaran. Biarkan 0 kalau tidak ada.</p>
+                    <div className="mt-3 space-y-2">
+                        {deds.map((d) => {
+                            const n = dedQty[d.id] ?? 0;
+                            return (
+                                <div key={d.id} className={'flex items-center justify-between gap-3 rounded-2xl px-3 py-2 ' + FIELD}>
+                                    <div className="min-w-0">
+                                        <div className="truncate text-sm font-semibold">{d.name}</div>
+                                        <div className="text-[11px] font-medium text-rose-700 dark:text-rose-300">{'−' + p.num(d.points) + ' poin per kejadian'}</div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button type="button" disabled={n <= 0} onClick={() => p.setDedQty?.({ ...dedQty, [d.id]: Math.max(0, n - 1) })} className={'size-11 rounded-full border-2 border-rose-300 text-xl font-semibold disabled:opacity-30 ' + PRESS}>−</button>
+                                        <span className="w-6 text-center text-base font-semibold">{n}</span>
+                                        <button type="button" disabled={n >= 99} onClick={() => p.setDedQty?.({ ...dedQty, [d.id]: n + 1 })} className={'size-11 rounded-full border-2 border-rose-300 text-xl font-semibold disabled:opacity-30 ' + PRESS}>+</button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
             {!p.blocked && p.criteria.length > 0 && (
                 <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-slate-900/10 bg-white/95 px-4 pt-3 backdrop-blur dark:border-white/10 dark:bg-slate-950/95" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
                     <div className="leading-tight">
                         <div className={'text-[11px] font-medium ' + MUTED}>Total · {p.filled}/{p.criteria.length} terisi</div>
                         <div className="text-[22px] font-semibold">{p.num(p.total)} <span className={'text-xs font-medium ' + MUTED}>/ {p.num(p.scale)}</span></div>
+                        {dedTotal > 0 && <div className="text-[11px] font-medium text-rose-700 dark:text-rose-300">{'Pengurangan −' + p.num(dedTotal) + ' · Akhir ' + p.num(net)}</div>}
                     </div>
                     <button type="button" disabled={!p.complete || p.saving} onClick={p.onOpen} className={'h-12 rounded-full bg-indigo-600 px-7 text-sm font-semibold text-white disabled:opacity-40 dark:bg-indigo-500 ' + PRESS}>
                         {p.saving ? 'Mengirim...' : p.alreadyDone ? 'Kirim ulang' : 'Kirim nilai'}
@@ -150,6 +186,12 @@ export default function JuriPesertaMobile(p: Props) {
                         <div className={'space-y-1 rounded-2xl p-3 text-sm ' + FIELD}>
                             {p.criteria.map((c) => (<div key={c.id} className="flex justify-between gap-2"><span className="truncate">{c.name}</span><span className="font-semibold">{p.num(q(c.id) ?? 0)}</span></div>))}
                             <div className="flex justify-between border-t border-slate-900/10 pt-1.5 font-semibold dark:border-white/10"><span>Total</span><span>{p.num(p.total)} / {p.num(p.scale)}</span></div>
+                            {dedTotal > 0 && (
+                                <>
+                                    <div className="flex justify-between font-medium text-rose-700 dark:text-rose-300"><span>Pengurangan</span><span>{'−' + p.num(dedTotal)}</span></div>
+                                    <div className="flex justify-between font-semibold"><span>Nilai akhir</span><span>{p.num(net)}</span></div>
+                                </>
+                            )}
                         </div>
                         <label className="block text-xs font-medium">
                             Ketik angka terakhir kode registrasi untuk mengirim

@@ -139,7 +139,7 @@ export default function DashboardMobile(p: any) {
                 ))}
             </Section>
 
-            <Section title="Data diri" footer={pct < 100 ? `Profil ${pct}% lengkap` : undefined}>
+            <Section title="Data diri" footer={pct < 100 ? (<span className="mt-0.5 flex items-center gap-3"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/15"><span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${Math.max(pct, 4)}%` }} /></span><span className="shrink-0 font-medium text-indigo-700 dark:text-indigo-300">{pct}% lengkap</span></span>) : undefined}>
                 {info.map((i: any) => (
                     <Row key={i.label} icon={i.icon} tint={INFO_TINT[i.label] ?? '#64748B'} label={i.label} value={i.value || 'Tambah'} href={i.value ? undefined : '/profil/edit'} />
                 ))}
@@ -249,7 +249,7 @@ export default function DashboardMobile(p: any) {
                 )}
             </div>
 
-            <Section footer="Daftarkan lembaga, ajukan event, tayang setelah diperiksa admin.">
+            <Section footer={<span className="block text-center text-balance">Daftarkan lembaga, ajukan event, tayang setelah diperiksa admin.</span>}>
                 <Row icon={Sparkles} tint="#7C3AED" label="Punya acara? Buat event sendiri" value={undefined} href={lembagaReady ? '/panel' : '/lembaga/daftar'} sub={lembagaReady ? 'Buka panel lembaga' : 'Daftar lembaga'} />
             </Section>
 

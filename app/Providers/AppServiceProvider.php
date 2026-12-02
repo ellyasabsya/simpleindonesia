@@ -23,6 +23,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Lokal memakai SQLite, yang tidak punya CONVERT_TZ milik MySQL. Daftarkan padanannya.
+        if (config('database.default') === 'sqlite') {
+            $convertTz = function ($dt, $from, $to) {
+                if ($dt === null) {
+                    return null;
+                }
+                try {
+                    return (new \DateTimeImmutable((string) $dt, new \DateTimeZone((string) $from)))
+                        ->setTimezone(new \DateTimeZone((string) $to))
+                        ->format('Y-m-d H:i:s');
+                } catch (\Throwable $e) {
+                    return $dt;
+                }
+            };
+            $pdo = \Illuminate\Support\Facades\DB::connection()->getPdo();
+            if ($pdo instanceof \Pdo\Sqlite) {
+                $pdo->createFunction('CONVERT_TZ', $convertTz, 3);
+            } else {
+                $pdo->sqliteCreateFunction('CONVERT_TZ', $convertTz, 3);
+            }
+        }
+
         \Inertia\Inertia::share('flash', fn () => ['success' => session('success'), 'error' => session('error')]);
         \Inertia\Inertia::share('panelPerms', fn () => request()->attributes->get('panel_perms'));
         \Inertia\Inertia::share('panelOwner', fn () => (bool) request()->attributes->get('is_owner'));

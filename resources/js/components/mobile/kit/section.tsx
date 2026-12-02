@@ -12,7 +12,7 @@ export function Section({ title, footer, children }: SectionProps) {
         <section>
             {title && <h2 className="mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>}
             <div className={'divide-y divide-slate-900/[0.07] overflow-hidden rounded-3xl dark:divide-white/10 ' + CARD}>{children}</div>
-            {footer && <p className={'mt-2 px-1 text-xs ' + MUTED}>{footer}</p>}
+            {footer && <p className={'mt-2 px-4 text-xs leading-relaxed text-pretty ' + MUTED}>{footer}</p>}
         </section>
     );
 }

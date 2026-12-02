@@ -46,7 +46,7 @@ const help = 'mt-1 text-[11px] leading-snug text-slate-500 md:mt-1.5 md:text-xs 
 const fmt = (d: string) => (d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
 const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID');
 
-type TicketType = { name: string; price: string; quota: string; valid_from: string; valid_until: string; max_per_order: string; audience?: string; valid_days?: string; valid_date?: string };
+type TicketType = { name: string; price: string; quota: string; valid_from: string; valid_until: string; max_per_order: string; audience?: string; valid_days?: string; valid_date?: string; sale_manual?: boolean };
 const newTicket = (): TicketType => ({ name: 'Reguler', price: '', quota: '', valid_from: '', valid_until: '', max_per_order: '1' });
 
 const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
@@ -107,7 +107,8 @@ const newCat = (name: string) => ({
     name, quota: '', competition_name: '', min_age: '', max_age: '', requirements: '',
     prizes: [{ rank: 'Juara 1', prize: '' }, { rank: 'Juara 2', prize: '' }, { rank: 'Juara 3', prize: '' }],
 });
-const vPeserta = (d: Detail, pre: string): Errs => {
+const feeNeeded = (d: any, pre = ''): boolean => pre.startsWith('subs.') || !(d?.registration_method === 'ticket' && d?.ticket_audience === 'umum');
+const vPeserta = (d: Detail, pre: string, needFee = false): Errs => {
     const e: Errs = {};
     if (d.participant_categories.length < 1) e[pre + 'participant_categories'] = 'Pilih minimal 1 kategori peserta.';
     d.participant_categories.forEach((c, i) => {
@@ -126,6 +127,7 @@ const vPeserta = (d: Detail, pre: string): Errs => {
         if (d.team_leaders === '' || Number(d.team_leaders) >= Number(d.team_size)) e[pre + 'team_leaders'] = 'Jumlah kotak ketua harus lebih kecil dari jumlah peserta per tim.';
     }
     if (!d.registration_method) e[pre + 'registration_method'] = 'Pilih metode pendaftaran.';
+    if (d.competition_type === 'team' && d.registration_method === 'ticket') e[pre + 'registration_method'] = 'Perlombaan tim harus memakai Transfer Manual, tidak bisa lewat tiket.';
     if (d.registration_method === 'ticket') {
         if (!d.ticket_audience && !((d as any).subs?.length > 0)) e[pre + 'ticket_audience'] = 'Pilih jenis pendaftaran tiket: peserta atau pengunjung.';
         if (d.ticket_types.length === 0) e[pre + 'ticket_types'] = 'Aktifkan pendaftaran tiket: tambahkan minimal satu jenis tiket.';
@@ -145,7 +147,8 @@ const vPeserta = (d: Detail, pre: string): Errs => {
             if (!t.max_per_order || Number(t.max_per_order) < 1 || Number(t.max_per_order) > 10) e[k + 'max_per_order'] = 'Maksimal per pesanan 1 sampai 10.';
         });
     }
-    if (d.registration_fee && !/^\d+$/.test(d.registration_fee)) e[pre + 'registration_fee'] = 'Biaya pendaftaran harus berupa angka.';
+    if (needFee && d.registration_fee === '') e[pre + 'registration_fee'] = 'Biaya pendaftaran wajib diisi (isi 0 jika gratis).';
+    else if (d.registration_fee && !/^\d+$/.test(d.registration_fee)) e[pre + 'registration_fee'] = 'Biaya pendaftaran harus berupa angka.';
     if (d.registration_method === 'transfer_manual') {
         if (!d.bank_name.trim()) e[pre + 'bank_name'] = 'Nama bank wajib diisi.';
         if (!/^[0-9 -]{5,}$/.test(d.bank_account_number.trim())) e[pre + 'bank_account_number'] = 'Isi nomor rekening yang valid.';
@@ -157,9 +160,19 @@ const regKey = /(registration_method|registration_fee|ticket_types|ticket_audien
 const vDaftar = (d: Detail & { subs: Detail[] }): Errs => {
     const e: Errs = {};
     if (!d.registration_method) { e.registration_method = 'Pilih cara pendaftaran peserta untuk rangkaian ini.'; return e; }
+    if (d.registration_method === 'ticket' && d.subs.some((s) => isComp(s.category) && s.competition_type === 'team')) { e.registration_method = 'Rangkaian dengan perlombaan tim harus memakai Transfer Manual.'; return e; }
+    if (d.registration_method === 'ticket' && (d as any).ticket_audience === 'umum') {
+        const v: any = (d as any).visitor_ticket ?? {};
+        if (!/^\d+$/.test(String(v.price ?? ''))) e.visitor_price = 'Harga tiket wajib diisi (isi 0 jika gratis).';
+        if (!/^\d+$/.test(String(v.quota ?? '')) || Number(v.quota) < 1) e.visitor_quota = 'Kuota tiket minimal 1.';
+        const mp = Number(v.max_per_order ?? 10);
+        if (!(mp >= 1 && mp <= 10)) e.visitor_max = 'Isi 1 sampai 10.';
+        if (/^pendaftaran/i.test(String(v.name ?? '').trim())) e.visitor_name = 'Untuk tiket penonton, nama tidak boleh diawali "Pendaftaran".';
+        if (v.sale_manual && v.valid_from && v.valid_until && v.valid_from > v.valid_until) e.visitor_until = 'Akhir penjualan tidak boleh lebih awal dari mulai penjualan.';
+    }
     d.subs.forEach((s, i) => {
         const x = vPeserta({ ...s, registration_method: d.registration_method }, `subs.${i}.`);
-        Object.entries(x).forEach(([k, v]) => { if (regKey.test(k) && !/valid_(from|until)$/.test(k) && !/bank_/.test(k)) e[k] = v; });
+        Object.entries(x).forEach(([k, v]) => { if (regKey.test(k) && !/valid_(from|until)$/.test(k) && !/bank_/.test(k) && !((d as any).ticket_audience === 'umum' && /ticket_types/.test(k))) e[k] = v; });
     });
     if (d.registration_method === 'transfer_manual') {
         if (!String((d as any).bank_name ?? '').trim()) e.bank_name = 'Nama bank wajib diisi.';
@@ -345,7 +358,7 @@ function Schedule({ d, set, pre, err, bounds, withJuknis }: Sec & { bounds?: Bou
                     </div>
                 </div>
             </FormSect>
-            <FormSect n={3} title="Media & dokumen" hint="Poster tampil di halaman event. Juknis bersifat opsional.">
+            <FormSect n={3} title="Media & dokumen" hint="Poster tampil di halaman event (opsional, tapi disarankan). Juknis juga opsional.">
                 <div className="space-y-4 md:space-y-5">
                     <PosterInput file={d.poster} onChange={(f) => set({ poster: f })} error={err(pre + 'poster')} />
                     {withJuknis && <JuknisInput file={d.juknis} onChange={(f) => set({ juknis: f })} error={err(pre + 'juknis')} />}
@@ -472,6 +485,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
     const full = list.length >= max;
     const comp = isComp(d.category);
     const isTeam = comp && d.competition_type === 'team';
+    useEffect(() => { if (isTeam && !ticketOnly && !hideRegistration && d.registration_method === 'ticket') set({ registration_method: 'transfer_manual' }); }, [isTeam, ticketOnly, hideRegistration, d.registration_method]);
     const unit = isTeam ? 'tim' : 'orang';
     const teamN = Math.min(parseInt(d.team_size, 10) || 0, 100);
     const perRow = Math.max(parseInt(d.team_per_row, 10) || 1, 1);
@@ -520,7 +534,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                         <p className={help}>Pilih apakah peserta mendaftar sendiri atau sebagai tim.</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        {[['individual', 'Perorangan', 'Peserta mendaftar sendiri-sendiri.'], ...(canTeam ? [['team', 'Tim', 'Peserta mendaftar sebagai satu tim.']] : [])].map(([v, t, sub]) => (
+                        {[['individual', 'Perorangan', 'Peserta mendaftar sendiri-sendiri.'], ...(canTeam && !ticketOnly ? [['team', 'Tim', 'Peserta mendaftar sebagai satu tim.']] : [])].map(([v, t, sub]) => (
                             <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${d.competition_type === v ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-500/20' : 'border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/5'}`}>
                                 <input type="radio" className="mt-1 accent-indigo-700" checked={d.competition_type === v} onChange={() => set({ competition_type: v })} />
                                 <span><b className="block text-sm">{t}</b><span className="text-xs text-slate-500 dark:text-slate-400">{sub}</span></span>
@@ -529,6 +543,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                     </div>
                     <Err m={err(pre + 'competition_type')} />
                     {!canTeam && <p className={help}>Perlombaan tim hanya tersedia di paket dengan fitur Manajemen Tim.</p>}
+                    {canTeam && ticketOnly && <p className={help}>Perlombaan tim tidak tersedia di paket bagi hasil, karena pendaftarannya hanya lewat tiket.</p>}
 
                     {isTeam && (
                         <div className="space-y-4 border-t border-slate-200/70 pt-4 dark:border-white/10">
@@ -613,7 +628,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                             <div>
                                 <div className="flex items-center gap-2">
                                     <input inputMode="numeric" className="h-10 w-28 rounded-xl border border-slate-200 bg-white/90 px-3 text-right md:h-11 md:w-32 text-base outline-none md:text-[15px] focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800"
-                                        value={c.quota} onChange={(e) => setQuota(i, e.target.value)} placeholder="Kuota" />
+                                        value={c.quota} onChange={(e) => setQuota(i, e.target.value)} placeholder="Kuota (wajib)" />
                                     <span className="text-sm text-slate-500 dark:text-slate-400">{unit}</span>
                                 </div>
                                 <Err m={err(`${pre}participant_categories.${i}.quota`)} />
@@ -631,8 +646,8 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
 
             {!ticketOnly && (
                 <div className={`${box} mb-2 p-3 md:mb-6 md:p-5`}>
-                    <b className="block text-[15px]">Biaya pendaftaran</b>
-                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Biaya per peserta. Kosongkan atau isi 0 kalau pendaftaran gratis.</span>
+                    <b className="block text-[15px]">Biaya pendaftaran{feeNeeded(d, pre) ? <span className="text-red-500"> *</span> : <span className="font-normal text-slate-500"> (opsional)</span>}</b>
+                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{feeNeeded(d, pre) ? 'Biaya per peserta. Wajib diisi, isi 0 kalau pendaftaran gratis.' : 'Tidak wajib untuk tiket pengunjung. Harga diatur di jenis tiket.'}</span>
                     <div className="mt-3 flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-white focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-950/60">
                         <span className="border-r border-slate-200 px-3 py-2 text-sm font-bold text-slate-500 md:px-4 md:py-3 dark:border-white/10 dark:text-slate-400">Rp</span>
                         <input
@@ -667,7 +682,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                 <>
                 {fixedMethod ? (<div className={`${box} mb-3 p-4 text-sm`}><b className="block text-[15px] font-bold">Pendaftaran peserta: {fixedMethod === 'ticket' ? 'Tiket' : 'Transfer Manual'}</b><span className="mt-0.5 block text-[13px] text-slate-500 md:text-sm dark:text-slate-400">Mengikuti event utama. Satu rangkaian memakai satu metode pendaftaran.</span></div>) : (<label className={label}>Pendaftaran peserta *</label>)}</>
                 <div className={fixedMethod ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
-                    {[['transfer_manual', 'Transfer Manual', 'Peserta transfer, panitia memverifikasi pembayaran.'], ...(canTicket ? [['ticket', 'Tiket', 'Peserta membeli tiket lewat platform.']] : [])].map(([v, t, sub]) => (
+                    {[['transfer_manual', 'Transfer Manual', 'Peserta transfer, panitia memverifikasi pembayaran.'], ...(canTicket && !isTeam ? [['ticket', 'Tiket', 'Peserta membeli tiket lewat platform.']] : [])].map(([v, t, sub]) => (
                         <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${d.registration_method === v ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-500/20' : 'border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/5'}`}>
                             <input type="radio" className="mt-1 accent-indigo-700" checked={d.registration_method === v} onChange={() => set({
                             registration_method: v,
@@ -683,6 +698,7 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                     ))}
                 </div>
                 <Err m={err(pre + 'registration_method')} />
+                {isTeam && !ticketOnly && !hideRegistration && <p className={help}>Perlombaan tim hanya bisa memakai Transfer Manual.</p>}
                 {!canTicket && <p className={help}>Pendaftaran lewat tiket hanya tersedia di paket dengan fitur Tiket.</p>}
             </div>
             )}
@@ -692,7 +708,54 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                     <div>
                         <h4 className="text-[15px] font-bold text-slate-900 dark:text-white">Aktifkan Pendaftaran Tiket <span className="text-red-500">*</span></h4>
                         <p className="text-[13px] text-slate-600 md:text-sm dark:text-slate-300">Wajib diisi. Pilih jenis tiket agar pembeli bisa mendaftar.</p>
-                        {!fixedMethod && !((d as any).subs?.length > 0) && (
+                        {!fixedMethod && !((d as any).subs?.length > 0) && <TicketAudience d={d} set={set} pre={pre} err={err} />}
+                    </div>
+                    <TicketList d={d} set={set} pre={pre} err={err} />
+                </div>
+            )}
+
+            {d.registration_method === 'transfer_manual' && (
+                <div className={`${box} space-y-4 p-4`}>
+                    <div>
+                        <b className="block text-sm">Rekening tujuan pembayaran</b>
+                        <p className={help}>Peserta akan diminta transfer ke rekening ini, lalu panitia memverifikasi pembayarannya.</p>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        {([['bank_name', 'Nama bank', 'Contoh: BCA, Mandiri, BRI'], ['bank_account_number', 'Nomor rekening', 'Hanya angka'], ['bank_account_name', 'Atas nama', 'Nama pemilik rekening']] as const).map(([k, t, ph]) => (
+                            <div key={k}>
+                                <label className={label}>{t} *</label>
+                                <input className="h-11 w-full rounded-xl border border-slate-200 bg-white/90 px-3 text-base outline-none md:text-[15px] focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800"
+                                    inputMode={k === 'bank_account_number' ? 'numeric' : 'text'} maxLength={k === 'bank_account_number' ? 40 : 100}
+                                    value={d[k]} placeholder={ph}
+                                    onChange={(ev) => set({ [k]: k === 'bank_account_number' ? ev.target.value.replace(/[^0-9 -]/g, '') : ev.target.value })} />
+                                <Err m={err(pre + k)} />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+            </>
+            )}
+        </div>
+    );
+}
+
+function saleWindow(main: any, x: any): { from: string; until: string } {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (t: Date) => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+    const dayBefore = (s: string) => { const t = new Date(s + 'T00:00:00'); t.setDate(t.getDate() - 1); return fmt(t); };
+    const today = fmt(new Date());
+    const end = String(x?.ends_at ?? '').slice(0, 10);
+    const starts = String(x?.starts_at ?? '').slice(0, 10);
+    let from = String(main?.registration_start ?? '').slice(0, 10) || today;
+    let until = String(main?.registration_end ?? '').slice(0, 10) || (starts ? (dayBefore(starts) < today ? today : dayBefore(starts)) : end);
+    if (end) { if (from > end) from = end; if (until > end) until = end; }
+    if (until && until < from) until = from;
+    return { from, until };
+}
+
+function TicketAudience({ d, set, pre, err }: Sec) {
+    return (
                             <div className="mt-3 space-y-2">
                                 <p className="text-[15px] font-bold text-slate-900 dark:text-white">Jenis pendaftaran tiket <span className="text-red-500">*</span></p>
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -713,8 +776,12 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                                 </div>
                                 <Err m={err(pre + 'ticket_audience')} />
                             </div>
-                        )}
-                    </div>
+    );
+}
+
+function TicketList({ d, set, pre, err }: Sec) {
+    return (
+        <>
                     {(d.ticket_audience || (d as any).subs?.length > 0) && d.ticket_types.map((t, i) => {
                         const up = (patch: Partial<TicketType>) => set({ ticket_types: d.ticket_types.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
                         const k = pre + `ticket_types.${i}.`;
@@ -760,21 +827,21 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                                     )}
                                     <div>
                                         <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Mulai penjualan *</label>
-                                        <input type="date" className={inp} value={t.valid_from} max={endOf(d) || undefined} onChange={(e) => { const v = e.target.value; up({ valid_from: endOf(d) && v > endOf(d) ? endOf(d) : v }); }} />
+                                        <input type="date" className={inp} value={t.valid_from} max={endOf(d) || undefined} onChange={(e) => { const v = e.target.value; up({ sale_manual: true, valid_from: endOf(d) && v > endOf(d) ? endOf(d) : v }); }} />
                                         <Err m={err(k + 'valid_from')} />
                                     </div>
                                     <div>
                                         <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Akhir penjualan *</label>
-                                        <input type="date" className={inp} value={t.valid_until} min={t.valid_from || undefined} max={endOf(d) || undefined} onChange={(e) => { const v = e.target.value; up({ valid_until: endOf(d) && v > endOf(d) ? endOf(d) : v }); }} />
+                                        <input type="date" className={inp} value={t.valid_until} min={t.valid_from || undefined} max={endOf(d) || undefined} onChange={(e) => { const v = e.target.value; up({ sale_manual: true, valid_until: endOf(d) && v > endOf(d) ? endOf(d) : v }); }} />
                                         <Err m={err(k + 'valid_until')} />
                                     </div>
-                                    <div className="sm:col-span-2">
-                                        <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Masa berlaku tiket (hari) *</label>
+                                    <div className={t.audience === 'umum' ? 'sm:col-span-2' : 'hidden'}>
+                                        <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Masa berlaku tiket (hari) <span className="font-normal text-slate-500">(opsional)</span></label>
                                         <div className="flex gap-2">
                                             <input className={inp} inputMode="numeric" value={t.valid_days ?? String(span)} onChange={(e) => up({ valid_days: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
                                             <button type="button" onClick={() => up({ valid_days: String(span) })} className="shrink-0 rounded-xl border border-indigo-300 px-3 text-xs font-bold text-indigo-700 dark:text-indigo-200">Selama kegiatan ({span} hari)</button>
                                         </div>
-                                        <p className="mt-1 text-[11px] text-slate-500 md:text-xs dark:text-slate-400">Dihitung sejak tanggal mulai event. Contoh: isi 1 untuk tiket yang hanya berlaku di hari pertama. Mulai/akhir penjualan di atas hanya mengatur kapan tiket boleh dibeli.</p>
+                                        <p className="mt-1 text-[11px] text-slate-500 md:text-xs dark:text-slate-400">Dihitung sejak tanggal mulai event. Contoh: isi 1 untuk tiket yang hanya berlaku di hari pertama. Mulai/akhir penjualan di atas hanya mengatur kapan tiket boleh dibeli. Kosongkan kalau tiket berlaku selama kegiatan.</p>
                                         <Err m={err(k + 'valid_days')} />
                                         {t.audience === 'umum' && !(d as any).subs?.length && (() => {
                                             const a = String((d as any).starts_at ?? '').slice(0, 10), b = String((d as any).ends_at ?? '').slice(0, 10);
@@ -801,31 +868,67 @@ function PesertaSection({ d, set, pre, err, max, canTicket = true, canTeam = tru
                     {(d.ticket_audience || (d as any).subs?.length > 0) && d.ticket_types.length < 10 && (
                         <button type="button" onClick={() => set({ ticket_types: [...d.ticket_types, d.ticket_audience === 'umum' ? { ...newTicket(), name: 'Reguler', max_per_order: '10', audience: 'umum' } : newTicket()] })} className="rounded-xl border border-indigo-300 px-4 py-2 text-sm font-bold text-indigo-700 dark:text-indigo-200">+ Tambah jenis tiket</button>
                     )}
-                </div>
-            )}
+        </>
+    );
+}
 
-            {d.registration_method === 'transfer_manual' && (
-                <div className={`${box} space-y-4 p-4`}>
-                    <div>
-                        <b className="block text-sm">Rekening tujuan pembayaran</b>
-                        <p className={help}>Peserta akan diminta transfer ke rekening ini, lalu panitia memverifikasi pembayarannya.</p>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        {([['bank_name', 'Nama bank', 'Contoh: BCA, Mandiri, BRI'], ['bank_account_number', 'Nomor rekening', 'Hanya angka'], ['bank_account_name', 'Atas nama', 'Nama pemilik rekening']] as const).map(([k, t, ph]) => (
-                            <div key={k}>
-                                <label className={label}>{t} *</label>
-                                <input className="h-11 w-full rounded-xl border border-slate-200 bg-white/90 px-3 text-base outline-none md:text-[15px] focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800"
-                                    inputMode={k === 'bank_account_number' ? 'numeric' : 'text'} maxLength={k === 'bank_account_number' ? 40 : 100}
-                                    value={d[k]} placeholder={ph}
-                                    onChange={(ev) => set({ [k]: k === 'bank_account_number' ? ev.target.value.replace(/[^0-9 -]/g, '') : ev.target.value })} />
-                                <Err m={err(pre + k)} />
-                            </div>
-                        ))}
-                    </div>
+function SeriesVisitorTicket({ data, setMain, err }: { data: any; setMain: (p: any) => void; err: (k: string) => any }) {
+    const v: any = data.visitor_ticket ?? {};
+    const win = saleWindow(data, data);
+    const subs: any[] = data.subs ?? [];
+    const manual = !!v.sale_manual;
+    const up = (p: any) => setMain({ visitor_ticket: { ...v, ...p } });
+    const setSale = (p: any) => up({ sale_manual: true, valid_from: manual ? (v.valid_from ?? '') : win.from, valid_until: manual ? (v.valid_until ?? '') : win.until, ...p });
+    const inp = 'h-11 w-full rounded-xl border border-slate-200 bg-white/90 px-3 text-base outline-none md:text-[15px] focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800';
+    return (
+        <div className={`${box} space-y-4 p-3 md:p-5`}>
+            <div>
+                <h3 className="text-lg font-bold">Tiket Penonton</h3>
+                <p className={help}>Cukup diisi sekali. Pengaturan ini disalin ke setiap event, jadi harga dan kuota berlaku per event. Tiket berlaku sesuai jadwal tiap event, jadi tidak ada isian masa berlaku.</p>
+                <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">Rangkaian ini hanya menjual tiket penonton dan tidak membuka pendaftaran peserta lomba. Untuk membuka pendaftaran peserta, ubah pilihan ke Peserta.</p>
+                {subs.length > 0 && (
+                    <p className="mt-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                        Berlaku untuk: {subs.map((s: any, i: number) => `Event ${i + 1}: ${String(s.title || '-').trim() || '-'}`).join(', ')}
+                    </p>
+                )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                    <label className={label}>Nama tiket <span className="font-normal text-slate-500">(opsional)</span></label>
+                    <input className={inp} maxLength={60} value={v.name ?? ''} placeholder={`Tiket Penonton - ${String(data.title || 'Rangkaian')}`.slice(0, 60)} onChange={(e) => up({ name: e.target.value })} />
+                    <Err m={err('visitor_name')} />
+                    <p className={help}>Kosongkan untuk memakai nama otomatis.</p>
                 </div>
-            )}
-            </>
-            )}
+                <div>
+                    <label className={label}>Harga (Rp) *</label>
+                    <input className={inp} inputMode="numeric" placeholder="0 jika gratis" value={v.price ? new Intl.NumberFormat('id-ID').format(Number(v.price)) : (v.price === '0' ? '0' : '')} onChange={(e) => up({ price: e.target.value.replace(/\D/g, '').slice(0, 9) })} />
+                    <Err m={err('visitor_price')} />
+                </div>
+                <div>
+                    <label className={label}>Kuota tiket per event *</label>
+                    <input className={inp} inputMode="numeric" value={v.quota ?? ''} onChange={(e) => up({ quota: e.target.value.replace(/\D/g, '').slice(0, 7) })} />
+                    <Err m={err('visitor_quota')} />
+                </div>
+                <div>
+                    <label className={label}>Maksimal tiket per pesanan *</label>
+                    <input className={inp} inputMode="numeric" value={v.max_per_order ?? '10'} onChange={(e) => up({ max_per_order: e.target.value.replace(/\D/g, '').slice(0, 2) })} />
+                    <Err m={err('visitor_max')} />
+                </div>
+                <div className="hidden sm:block" />
+                <div>
+                    <label className={label}>Mulai penjualan *</label>
+                    <input type="date" className={inp} value={manual ? (v.valid_from ?? '') : win.from} onChange={(e) => setSale({ valid_from: e.target.value })} />
+                </div>
+                <div>
+                    <label className={label}>Akhir penjualan *</label>
+                    <input type="date" className={inp} value={manual ? (v.valid_until ?? '') : win.until} min={(manual ? v.valid_from : win.from) || undefined} onChange={(e) => setSale({ valid_until: e.target.value })} />
+                    <Err m={err('visitor_until')} />
+                </div>
+            </div>
+            <p className={help}>
+                {manual ? 'Jadwal penjualan diatur manual. ' : 'Jadwal penjualan otomatis mengikuti pendaftaran Event Utama. '}
+                {manual && <button type="button" className="font-bold text-indigo-700 dark:text-indigo-300" onClick={() => up({ sale_manual: false, valid_from: '', valid_until: '' })}>Kembalikan otomatis</button>}
+            </p>
         </div>
     );
 }
@@ -836,6 +939,11 @@ function SeriesBank({ d, setData, err }: { d: any; setData: any; err: (k: string
             <div>
                 <b className="block text-sm">Rekening tujuan pembayaran (berlaku untuk semua event dalam rangkaian)</b>
                 <p className={help}>Cukup diisi sekali. Peserta transfer ke rekening ini untuk kegiatan mana pun di rangkaian.</p>
+                {Array.isArray(d.subs) && d.subs.length > 0 && (
+                    <p className="mt-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                        Berlaku untuk: {d.subs.map((s: any, i: number) => `Event ${i + 1}: ${(s.title || '-').trim() || '-'}`).join(', ')}
+                    </p>
+                )}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
                 {([['bank_name', 'Nama bank', 'Contoh: BCA, Mandiri, BRI'], ['bank_account_number', 'Nomor rekening', 'Hanya angka'], ['bank_account_name', 'Atas nama', 'Nama pemilik rekening']] as const).map(([k, t, ph]) => (
@@ -854,37 +962,10 @@ function SeriesBank({ d, setData, err }: { d: any; setData: any; err: (k: string
 }
 
 function RegistrasiBlocks({ d, set, pre, err }: Sec) {
-    const inp = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base md:text-sm dark:border-white/10 dark:bg-white/5';
     if (d.registration_method === 'ticket') {
         return (
             <div className="space-y-4">
-                {d.ticket_types.map((t, i) => {
-                    const up = (patch: Partial<TicketType>) => set({ ticket_types: d.ticket_types.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-                    const k = pre + `ticket_types.${i}.`;
-                    return (
-                        <div key={i} className="grid gap-3 rounded-xl border border-slate-200 bg-white/80 p-4 sm:grid-cols-2 dark:border-white/10 dark:bg-white/5">
-                            <div>
-                                <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Nama tiket *</label>
-                                <input className={inp} value={t.name} maxLength={60} placeholder="Contoh: Reguler, VIP" readOnly={!!(t as any).category} onChange={(e) => up({ name: e.target.value })} />
-                                <Err m={err(k + 'name')} />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Harga (Rp) *</label>
-                                <input className={inp} inputMode="numeric" placeholder="0 jika gratis"
-                                    value={t.price ? new Intl.NumberFormat('id-ID').format(Number(t.price)) : t.price}
-                                    onChange={(e) => up({ price: e.target.value.replace(/\D/g, '').slice(0, 9), price_manual: true } as any)} />
-                                <Err m={err(k + 'price')} />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-[13px] font-semibold text-slate-700 md:text-sm dark:text-slate-200">Kuota tiket *</label>
-                                <input className={inp} inputMode="numeric" value={t.quota} onChange={(e) => up({ quota: e.target.value.replace(/\D/g, '').slice(0, 7) })} />
-                                <Err m={err(k + 'quota')} />
-                            </div>
-                            <p className="text-xs text-slate-500 sm:col-span-2 dark:text-slate-400">Penjualan dibuka setelah event disetujui admin dan ditutup saat event selesai{d.ends_at ? ` (${endOf(d).split('-').reverse().join('/')})` : ''}.</p>
-                        </div>
-                    );
-                })}
-                <Err m={err(pre + 'ticket_types')} />
+                <TicketList d={d} set={set} pre={pre} err={err} />
             </div>
         );
     }
@@ -1078,6 +1159,13 @@ export default function CreateEvent({ packages, categories, selected_package_id,
     const last = step >= keys.length - 1;
     useEffect(() => { window.scrollTo(0, 0); }, [step]);
     useEffect(() => {
+        if (!series || pkg?.payment_type === 'revenue_share') return;
+        const hasTeam = data.subs.some((s: any) => isComp(s.category) && s.competition_type === 'team');
+        if (hasTeam && data.registration_method === 'ticket') {
+            setData((d: any) => ({ ...d, registration_method: 'transfer_manual', subs: d.subs.map((x: any) => ({ ...x, registration_method: 'transfer_manual' })) }));
+        }
+    }, [series, pkg?.payment_type, data.subs, data.registration_method]);
+    useEffect(() => {
         if (pkg?.payment_type !== 'revenue_share') return;
         if (data.registration_method !== 'ticket' || data.subs.some((x) => x.registration_method !== 'ticket')) {
             setData((d) => ({ ...d, registration_method: 'ticket', subs: d.subs.map((x) => ({ ...x, registration_method: 'ticket' })) }));
@@ -1087,12 +1175,19 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         if (!series) return;
         const m = data.registration_method;
         if (!m) return;
-        const build = (x: any): any[] => {
+        if (m === 'ticket' && !(data as any).ticket_audience) { setData((d: any) => ({ ...d, ticket_audience: 'peserta' })); return; }
+        const build = (x: any, aud: string): any[] => {
             if (m !== 'ticket') return x.ticket_types;
+            const all: any[] = x.ticket_types ?? [];
+            if (aud === 'umum') {
+                const keep = all.filter((t) => t.audience === 'umum');
+                const v: any = (data as any).visitor_ticket ?? {};
+                return [{ ...newTicket(), ...(keep[0] ?? {}), name: String(v.name ?? '').trim() || `Tiket Penonton - ${String((data as any).title || 'Rangkaian')}`.slice(0, 60), price: v.price ?? '', quota: v.quota ?? '', max_per_order: String(v.max_per_order ?? '10'), audience: 'umum', sale_manual: !!v.sale_manual, valid_from: v.sale_manual ? (v.valid_from ?? '') : '', valid_until: v.sale_manual ? (v.valid_until ?? '') : '' }];
+            }
             const cats = (x.participant_categories ?? []).filter((c: any) => String(c.name ?? '').trim() !== '');
-            const old: any[] = x.ticket_types ?? [];
-            const fee = String(x.registration_fee ?? '').replace(/\D/g, '').replace(/^0+$/, '');
-            const base: any = { ...newTicket(), max_per_order: '1', valid_from: saleStart(x.ends_at), valid_until: x.ends_at };
+            const old: any[] = all.filter((t) => t.audience !== 'umum');
+            const fee = String(x.registration_fee ?? '').replace(/\D/g, '');
+            const base: any = { ...newTicket(), max_per_order: '1' };
             if (cats.length < 2) {
                 if (old.length > 0 && !old.some((t) => t.category)) return old;
                 return [{ ...base, name: 'Pendaftaran Peserta', price: old[0]?.price_manual ? old[0].price : (fee || old[0]?.price || ''), quota: totalQuota(x) > 0 ? String(totalQuota(x)) : '' }];
@@ -1100,13 +1195,18 @@ export default function CreateEvent({ packages, categories, selected_package_id,
             return cats.map((c: any) => {
                 const nm = String(c.name).trim();
                 const prev = old.find((t) => t.category === nm);
-                return { ...base, ...(prev ?? {}), price: prev?.price_manual ? prev.price : (fee || prev?.price || ''), name: `Pendaftaran Peserta - ${nm}`.slice(0, 60), category: nm, quota: String(c.quota ?? ''), max_per_order: '1', valid_from: saleStart(x.ends_at), valid_until: x.ends_at };
+                return { ...base, ...(prev ?? {}), price: prev?.price_manual ? prev.price : (fee || prev?.price || ''), name: `Pendaftaran Peserta - ${nm}`.slice(0, 60), category: nm, quota: String(c.quota ?? ''), max_per_order: '1' };
             });
         };
-        const next = data.subs.map((x: any) => ({ ...x, registration_method: m, ticket_types: build(x), ticket_audience: 'peserta' }));
+        const next = data.subs.map((x: any) => {
+            const aud = (data as any).ticket_audience === 'umum' ? 'umum' : 'peserta';
+            const win = saleWindow(data, x);
+            const tickets = m === 'ticket' ? build(x, aud).map((t: any) => (t.sale_manual ? t : { ...t, valid_from: win.from, valid_until: win.until })) : x.ticket_types;
+            return { ...x, registration_method: m, ticket_types: tickets, ticket_audience: aud };
+        });
         if (JSON.stringify(next) === JSON.stringify(data.subs)) return;
         setData((d) => ({ ...d, subs: next as any }));
-    }, [series, data.registration_method, data.subs.length, JSON.stringify(data.subs.map((x: any) => [x.participant_categories, x.ends_at, x.registration_fee]))]);
+    }, [series, data.registration_method, data.subs.length, (data as any).registration_start, (data as any).registration_end, (data as any).ticket_audience, JSON.stringify((data as any).visitor_ticket ?? null), JSON.stringify(data.subs.map((x: any) => [x.participant_categories, x.starts_at, x.ends_at, x.registration_fee, (x.ticket_types ?? []).map((t: any) => t.sale_manual)]))]);
     // Rangkaian: rekening induk disalin ke semua sub-event.
     useEffect(() => {
         if (!series) return;
@@ -1120,7 +1220,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         const x: any = data;
         const cats = (x.participant_categories ?? []).filter((c: any) => String(c.name ?? '').trim() !== '');
         const old: any[] = x.ticket_types ?? [];
-        const fee = String(x.registration_fee ?? '').replace(/\D/g, '').replace(/^0+$/, '');
+        const fee = String(x.registration_fee ?? '').replace(/\D/g, '');
         const from = saleStart(x.ends_at);
         const until = x.ends_at ?? '';
         const priceOf = (t?: any) => {
@@ -1147,6 +1247,22 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         if (JSON.stringify(next) === JSON.stringify(old)) return;
         setData((d) => ({ ...d, ticket_types: next as any }));
     }, [series, data.registration_method, data.ticket_audience, data.ends_at, data.registration_fee, JSON.stringify(data.participant_categories)]);
+    // JADWAL-TIKET-OTOMATIS: tanggal jual tiket mengikuti jadwal pendaftaran sampai panitia mengubahnya sendiri.
+    useEffect(() => {
+        if (series) return;
+        const x: any = data;
+        const end = String(x.ends_at ?? '').slice(0, 10);
+        const starts = String(x.starts_at ?? '').slice(0, 10);
+        const dayBefore = (s: string) => { const t = new Date(s + 'T00:00:00'); t.setDate(t.getDate() - 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+        const today = todayStr();
+        let from = String(x.registration_start ?? '').slice(0, 10) || today;
+        let until = String(x.registration_end ?? '').slice(0, 10) || (starts ? (dayBefore(starts) < today ? today : dayBefore(starts)) : '');
+        if (end) { if (from > end) from = end; if (until > end) until = end; }
+        if (until && until < from) until = from;
+        const old: any[] = x.ticket_types ?? [];
+        if (!old.some((t) => !t.sale_manual && (t.valid_from !== from || t.valid_until !== until))) return;
+        setData((d: any) => ({ ...d, ticket_types: (d.ticket_types ?? []).map((t: any) => (t.sale_manual ? t : { ...t, valid_from: from, valid_until: until })) }));
+    }, [series, (data as any).registration_start, (data as any).registration_end, data.starts_at, data.ends_at, JSON.stringify(((data as any).ticket_types ?? []).map((t: any) => [t.sale_manual, t.valid_from, t.valid_until]))]);
     const c = pkg ? cost(pkg, data.subs.length, data.assessment_addon, data.judge_addon, data.certificate_addon, data.custom_addons) : null;
     const cap = maxCats(pkg);
     const bounds: Bounds = { min: data.starts_at, max: data.ends_at };
@@ -1172,7 +1288,8 @@ export default function CreateEvent({ packages, categories, selected_package_id,
     // Paket series: panitia memilih jumlah event total (minimal 1). Event di atas jumlah yang termasuk paket tetap berbayar.
     const setTotal = (raw: number) => {
         if (!pkg) return;
-        const n = Math.max(1, Math.min(50, Number.isFinite(raw) ? raw : 1));
+        const cap = pkg.extra_sub_event_price === null ? Math.max(1, freeEvents(pkg)) : 50;
+        const n = Math.max(1, Math.min(cap, Number.isFinite(raw) ? raw : 1));
         if (n < data.subs.length) {
             const lost = data.subs.slice(n).some((x) => x.title.trim());
             if (lost && !confirm('Event yang sudah terisi akan dihapus. Lanjutkan?')) return;
@@ -1201,14 +1318,14 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         if (key === 'paket') { if (!data.package_id) e.package_id = 'Pilih paket event.'; }
         else if (key === 'utama') e = vUtama(data);
         else if (key === 'info') e = vInfo(data, '');
-        else if (key === 'peserta') e = vPeserta(data, '');
+        else if (key === 'peserta') e = vPeserta(data, '', !(!!pkg && pkg.payment_type === 'revenue_share') && feeNeeded(data));
         else if (key === 'pj') e = vPj(data, '');
         else if (key === 'daftar') e = vDaftar(data);
         else if (key.startsWith('sub:')) {
             const i = Number(key.slice(4));
             const s = data.subs[i];
             const pre = `subs.${i}.`;
-            const pe = Object.fromEntries(Object.entries(vPeserta(s, pre)).filter(([k]) => !regKey.test(k)));
+            const pe = Object.fromEntries(Object.entries(vPeserta(s, pre, !(!!pkg && pkg.payment_type === 'revenue_share') && feeNeeded(s, pre))).filter(([k]) => !regKey.test(k) || k.endsWith('registration_fee')));
             e = { ...vInfo(s, pre, bounds), ...pe, ...vPj(s, pre) };
         }
         setLocal(e);
@@ -1240,7 +1357,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
         transform((d) => ({
             ...d,
             payment_method: payMethod,
-            subs: d.subs.map((x) => (x.registration_method === 'ticket' ? { ...x, ticket_types: x.ticket_types.map((t) => ({ ...t, valid_from: saleStart(x.ends_at), valid_until: x.ends_at })) } : x)),
+            subs: d.subs.map((x) => { if (x.registration_method !== 'ticket') return x; const win = saleWindow(d, x); return { ...x, ticket_types: x.ticket_types.map((t: any) => (t.sale_manual ? t : { ...t, valid_from: win.from, valid_until: win.until })) }; }),
         }));
         post('/panel/ajukan', {
             forceFormData: true,
@@ -1346,12 +1463,12 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                 <ul className="mt-4 grid gap-x-6 gap-y-2 border-t border-indigo-200 pt-4 sm:grid-cols-2 dark:border-white/10">
                                     {pkg.features.map((f) => (<li key={f} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> {f}</li>))}
                                 </ul>
-                                {pkg.extra_sub_event_price !== null && (
+                                {(pkg.extra_sub_event_price !== null || isSeriesPkg(pkg)) && (
                                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-indigo-200 pt-4 dark:border-white/10">
                                         <div>
                                             <p className="font-bold">{isSeriesPkg(pkg) ? 'Jumlah event' : 'Tambah event?'}</p>
                                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                                                {isSeriesPkg(pkg) ? `Paket mencakup sampai ${freeEvents(pkg)} event, boleh kurang sesuai kebutuhan. Event di atas ${freeEvents(pkg)}: ${rp(pkg.extra_sub_event_price)} per event.` : `${freeEvents(pkg)} event sudah termasuk. Tiap tambahan ${rp(pkg.extra_sub_event_price)}.`}
+                                                {isSeriesPkg(pkg) && pkg.extra_sub_event_price === null ? `Paket ini mencakup sampai ${freeEvents(pkg)} event. Pilih sesuai rencana Anda, boleh kurang. Harga paket tetap.` : isSeriesPkg(pkg) ? `Paket mencakup sampai ${freeEvents(pkg)} event, boleh kurang sesuai kebutuhan. Event di atas ${freeEvents(pkg)}: ${rp(pkg.extra_sub_event_price ?? 0)} per event.` : `${freeEvents(pkg)} event sudah termasuk. Tiap tambahan ${rp(pkg.extra_sub_event_price ?? 0)}.`}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -1359,7 +1476,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                                 onClick={() => (isSeriesPkg(pkg) ? setTotal(data.subs.length - 1) : setExtra(c.extra - 1))}
                                                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white text-xl font-bold disabled:opacity-40 dark:border-white/20 dark:bg-slate-800">−</button>
                                             <span className="w-10 text-center text-2xl font-extrabold">{isSeriesPkg(pkg) ? data.subs.length : c.extra}</span>
-                                            <button type="button" aria-label="Tambah" disabled={isSeriesPkg(pkg) ? data.subs.length >= 50 : c.extra >= 49}
+                                            <button type="button" aria-label="Tambah" disabled={isSeriesPkg(pkg) ? data.subs.length >= (pkg.extra_sub_event_price === null ? Math.max(1, freeEvents(pkg)) : 50) : c.extra >= 49}
                                                 onClick={() => (isSeriesPkg(pkg) ? setTotal(data.subs.length + 1) : setExtra(c.extra + 1))}
                                                 className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white disabled:opacity-40">+</button>
                                         </div>
@@ -1465,13 +1582,14 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                     );
                 })()}
 
-                {cur === 'daftar' && data.registration_method === 'transfer_manual' && <SeriesBank d={data} setData={setData} err={err} />}
+                
                 {cur === 'daftar' && (() => {
                     const forced = !!pkg && pkg.payment_type === 'revenue_share';
+                    const teamLock = data.subs.some((s: any) => isComp(s.category) && s.competition_type === 'team');
                     const canTicket = pkg ? pkg.can_ticket : true;
                     const opts: [string, string, string][] = [
                         ['transfer_manual', 'Transfer Manual', 'Peserta transfer, panitia memverifikasi pembayaran.'],
-                        ...(canTicket ? [['ticket', 'Tiket', 'Peserta membeli tiket lewat platform.'] as [string, string, string]] : []),
+                        ...(canTicket && !teamLock ? [['ticket', 'Tiket', 'Peserta membeli tiket lewat platform.'] as [string, string, string]] : []),
                     ];
                     return (
                         <div className="space-y-4 md:space-y-6">
@@ -1485,7 +1603,7 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     {opts.map(([v, t, sub]) => (
                                         <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${data.registration_method === v ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-500/20' : 'border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/5'}`}>
-                                            <input type="radio" className="mt-1 accent-indigo-700" checked={data.registration_method === v} onChange={() => setMain({ registration_method: v })} />
+                                            <input type="radio" className="mt-1 accent-indigo-700" checked={data.registration_method === v} onChange={() => setMain({ registration_method: v, ...(v === 'ticket' && !(data as any).ticket_audience ? { ticket_audience: 'peserta' } : {}) } as any)} />
                                             <span><b className="block text-sm">{t}</b><span className="text-xs text-slate-500 dark:text-slate-400">{sub}</span></span>
                                         </label>
                                     ))}
@@ -1493,10 +1611,13 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                             )}
                             <Err m={err('registration_method')} />
                             {!canTicket && <p className={help}>Pendaftaran lewat tiket hanya tersedia di paket dengan fitur Tiket.</p>}
+                            {data.registration_method === 'ticket' && <TicketAudience d={data as any} set={(p: any) => setMain({ ticket_audience: p.ticket_audience } as any)} pre="" err={err} />}
                             {data.registration_method === 'ticket' && (
-                                <p className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm dark:border-white/10 dark:bg-indigo-500/10">Form tiket sudah dibuatkan otomatis untuk tiap event di bawah. Tinggal isi harga dan kuotanya.</p>
+                                <p className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm dark:border-white/10 dark:bg-indigo-500/10">{(data as any).ticket_audience === 'umum' ? 'Penonton cukup satu pengaturan tiket. Isi sekali di bawah, lalu berlaku untuk semua event.' : 'Form tiket sudah dibuatkan dan terisi otomatis untuk tiap event di bawah. Periksa harga dan kuotanya, ubah kalau perlu.'}</p>
                             )}
-                            {data.registration_method && data.subs.map((s, i) => (
+                            {data.registration_method === 'transfer_manual' && <SeriesBank d={data} setData={setData} err={err} />}
+                            {data.registration_method === 'ticket' && (data as any).ticket_audience === 'umum' && <SeriesVisitorTicket data={data} setMain={setMain as any} err={err} />}
+                            {data.registration_method === 'ticket' && (data as any).ticket_audience !== 'umum' && data.subs.map((s, i) => (
                                 <div key={i} className={`${box} space-y-4 p-3 md:p-5`}>
                                     <h3 className="text-lg font-bold">Event {i + 1}: {s.title || '-'}</h3>
                                     <RegistrasiBlocks d={s} set={(p) => setSub(i, p)} pre={`subs.${i}.`} err={err} />

@@ -14,6 +14,7 @@ export type TicketCardProps = {
     available?: boolean;
     category?: string | null;
     onBuy?: () => void;
+    feeApplies?: boolean; // false = harga pasti, tanpa biaya layanan
 };
 
 const R = 9; // jari-jari lekukan (px)
@@ -82,12 +83,12 @@ export default function TicketCardVertical(p: TicketCardProps) {
                 </div>
 
                 <span className="mt-2 inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-200">
-                    {p.ticketName} · {rupiah(p.price)}
+                    {p.ticketName} · {p.price > 0 && p.feeApplies !== false ? 'mulai ' : ''}{rupiah(p.price)}
                 </span>
 
                 <div className="mt-3 flex flex-col gap-2 border-t border-neutral-100 pt-3 dark:border-white/10">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">Mulai dari</p>
+                        {p.price > 0 && p.feeApplies !== false && <p className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">Mulai dari</p>}
                         <p className="text-base font-extrabold text-rose-600 dark:text-rose-400">{rupiah(p.price)}</p>
                         {p.validUntil && <p className="truncate text-[11px] text-neutral-400">Sampai {p.validUntil}</p>}
                     </div>

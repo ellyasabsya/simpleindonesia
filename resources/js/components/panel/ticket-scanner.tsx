@@ -5,7 +5,7 @@ export type Result = {
     status: 'ok' | 'duplikat' | 'tidak_ditemukan' | 'belum_lunas' | 'salah_tanggal' | 'belum_disetujui' | 'bukan_peserta' | 'konfirmasi' | 'error';
     kind?: 'peserta' | 'pengunjung';
     also_participant?: boolean;
-    code?: string; reg_id?: string | null; name?: string; type?: string | null; buyer?: string | null; school?: string | null; at?: string; order_status?: string | null;
+    code?: string; reg_id?: string | null; name?: string; type?: string | null; buyer?: string | null; school?: string | null; at?: string; order_status?: string | null; alasan?: 'belum_mulai' | 'sudah_lewat'; visit_date?: string; valid_to?: string; today?: string;
 };
 type Props = { eventId: number; inline?: boolean; onClose?: () => void; onCheckedIn: (r: Result) => void };
 
@@ -39,7 +39,7 @@ function ResultBox({ r, count, busy, onConfirm }: { r: Result; count: number; bu
         <div className={`mt-3 rounded-2xl border-2 px-4 py-3 ${v.box}`}>
             <div className="flex flex-wrap items-center gap-2">
                 <v.Icon className="h-5 w-5 shrink-0" />
-                <span className="font-extrabold">{v.title}</span>
+                <span className="font-extrabold">{r.status === 'salah_tanggal' && r.alasan === 'belum_mulai' ? 'Tiket belum berlaku' : r.status === 'salah_tanggal' && r.alasan === 'sudah_lewat' ? 'Tiket sudah tidak berlaku' : v.title}</span>
                 {k && <span className={`rounded-full px-3 py-1 text-xs font-extrabold tracking-wider ${k.cls}`}>{k.label}</span>}
                 {r.also_participant && <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">Juga peserta</span>}
                 <span className="ml-auto text-xs font-semibold opacity-70">{count} check-in sesi ini</span>
@@ -54,7 +54,7 @@ function ResultBox({ r, count, busy, onConfirm }: { r: Result; count: number; bu
                     {r.reg_id && <div className="text-xs"><span className={lbl}>{r.kind === 'pengunjung' ? 'ID pengunjung: ' : 'ID peserta: '}</span><span className="font-mono font-bold">{r.reg_id}</span></div>}
                 </dl>
             )}
-            {r.status === 'salah_tanggal' && (r as { visit_date?: string }).visit_date && <div className="mt-1 text-sm font-semibold">{(() => { const x = r as { visit_date?: string; valid_to?: string }; const f = (v?: string) => new Date(v + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); return x.valid_to && x.valid_to !== x.visit_date ? 'Tiket ini berlaku ' + f(x.visit_date) + ' sampai ' + f(x.valid_to) + '.' : 'Tiket ini hanya berlaku untuk tanggal ' + f(x.visit_date) + '.'; })()}</div>}
+            {r.status === 'salah_tanggal' && (r as { visit_date?: string }).visit_date && <div className="mt-1 text-sm font-semibold">{(() => { const x = r as { visit_date?: string; valid_to?: string }; const f = (v?: string) => new Date(v + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); const one = !(x.valid_to && x.valid_to !== x.visit_date); const late = (r as { alasan?: string }).alasan === 'sudah_lewat'; return one ? 'Tiket ini hanya berlaku pada ' + f(x.visit_date) + (late ? ' dan sudah lewat.' : '.') : late ? 'Masa berlaku tiket ini berakhir ' + f(x.valid_to) + '.' : 'Tiket ini berlaku ' + f(x.visit_date) + ' sampai ' + f(x.valid_to) + '.'; })()}</div>}
             {r.status === 'tidak_ditemukan' && r.code && <div className="mt-1 font-mono text-xs opacity-70">{r.code}</div>}
             {r.status === 'konfirmasi' && (
                 <button type="button" disabled={busy} onClick={onConfirm} className="mt-3 w-full rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-sky-800 disabled:opacity-60">

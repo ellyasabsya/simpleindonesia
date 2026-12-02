@@ -60,6 +60,13 @@ class EventDashboardController extends EventScopedController
         $events = $isParent ? $event->children()->get() : collect([$event]);
         $ids = $events->pluck('id')->all();
         $titles = $events->pluck('title', 'id');
+        // Tiket pengunjung boleh dijual di event induk: kalau ada, induk ikut dihitung sebagai satu baris sendiri.
+        $ownTickets = $isParent && $db::table('ticket_types')->where('event_id', $event->id)->exists();
+        if ($ownTickets) {
+            $events = $events->push($event);
+            $ids[] = (int) $event->id;
+            $titles->put($event->id, 'Tiket pengunjung (induk)');
+        }
         $tz = config('app.agenda_timezone', 'Asia/Jakarta');
         $closed = ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'];
         $grp = fn ($s) => in_array($s, ['lunas', 'terdaftar'], true) ? 'lunas' : (in_array($s, $closed, true) ? 'batal' : 'menunggu');
@@ -71,7 +78,7 @@ class EventDashboardController extends EventScopedController
         $perSub = [];
         foreach ($events as $e) {
             $perSub[$e->id] = [
-                'id' => $e->id, 'title' => $e->title, 'method' => $e->registration_method,
+                'id' => $e->id, 'title' => $titles[$e->id] ?? $e->title, 'method' => $e->registration_method, 'own' => (int) $e->id === (int) $event->id,
                 'total' => 0, 'lunas' => 0, 'menunggu' => 0, 'batal' => 0,
                 'revenue' => 0, 'tickets' => 0, 'hadir' => 0, 'quota' => (int) ($quotas[$e->id] ?? 0),
                 'visitors' => 0, 'v_hadir' => 0, 'pending_amt' => 0,
@@ -86,13 +93,17 @@ class EventDashboardController extends EventScopedController
 
         $recent = [];
 
+        // Hitungan dan total dihitung di database (GROUP BY), bukan memuat semua baris ke PHP.
+        $aud = "coalesce((select tt.audience from ticket_types tt where tt.id = ticket_orders.ticket_type_id), 'peserta')";
+        $qtyExpr = 'case when quantity < 1 then 1 else quantity end';
         $orders = $db::table('ticket_orders')->whereIn('event_id', $ids)
-            ->selectRaw("event_id, status, quantity, subtotal, created_at, coalesce((select tt.audience from ticket_types tt where tt.id = ticket_orders.ticket_type_id), 'peserta') as aud")->get();
+            ->selectRaw("event_id, status, $aud as aud, sum($qtyExpr) as q, sum(subtotal) as sub")
+            ->groupBy('event_id', 'status', 'aud')->get();
         foreach ($orders as $o) {
             $g = $grp((string) $o->status);
-            $q = max(1, (int) $o->quantity);
+            $q = (int) $o->q;
             if ($g === 'menunggu') {
-                $perSub[$o->event_id]['pending_amt'] += (int) $o->subtotal;
+                $perSub[$o->event_id]['pending_amt'] += (int) $o->sub;
             }
             // Tiket audiens 'umum' = pengunjung/penonton: dihitung terpisah, bukan peserta.
             if ($o->aud === 'umum') {
@@ -103,27 +114,38 @@ class EventDashboardController extends EventScopedController
                 continue;
             }
             $perSub[$o->event_id][$g] += $q;
-            if ($g !== 'batal' && $o->created_at) {
-                $k = $day($o->created_at);
-                if (isset($trend[$k])) {
-                    $trend[$k]['n'] += $q;
-                }
+        }
+
+        $regRows = $db::table('event_registrations')->whereIn('event_id', $ids)
+            ->selectRaw('event_id, status, count(*) as n, sum(total_fee) as fee')
+            ->groupBy('event_id', 'status')->get();
+        foreach ($regRows as $r) {
+            $g = $grp((string) $r->status);
+            $perSub[$r->event_id][$g] += (int) $r->n;
+            if ($g === 'menunggu') {
+                $perSub[$r->event_id]['pending_amt'] += (int) $r->fee;
             }
         }
 
-        $regs = $db::table('event_registrations')->whereIn('event_id', $ids)
-            ->get(['event_id', 'status', 'total_fee', 'created_at']);
-        foreach ($regs as $r) {
-            $g = $grp((string) $r->status);
-            $perSub[$r->event_id][$g] += 1;
-            if ($g === 'menunggu') {
-                $perSub[$r->event_id]['pending_amt'] += (int) $r->total_fee;
+        // Tren 14 hari: hanya baris dalam rentang itu yang dibaca.
+        $since = $today->copy()->subDays(13)->setTimezone('UTC');
+        $trendOrders = $db::table('ticket_orders')->whereIn('event_id', $ids)
+            ->where('created_at', '>=', $since)->whereNotIn('status', $closed)
+            ->whereRaw("$aud <> 'umum'")
+            ->selectRaw("created_at, $qtyExpr as q")->get();
+        foreach ($trendOrders as $o) {
+            $k = $day($o->created_at);
+            if (isset($trend[$k])) {
+                $trend[$k]['n'] += (int) $o->q;
             }
-            if ($g !== 'batal' && $r->created_at) {
-                $k = $day($r->created_at);
-                if (isset($trend[$k])) {
-                    $trend[$k]['n'] += 1;
-                }
+        }
+        $trendRegs = $db::table('event_registrations')->whereIn('event_id', $ids)
+            ->where('created_at', '>=', $since)->whereNotIn('status', $closed)
+            ->get(['created_at']);
+        foreach ($trendRegs as $r) {
+            $k = $day($r->created_at);
+            if (isset($trend[$k])) {
+                $trend[$k]['n'] += 1;
             }
         }
 
@@ -222,19 +244,23 @@ class EventDashboardController extends EventScopedController
 
         $teams = 0;
         $members = 0;
+        $completeTeams = 0;
         if ($teamEvents->isNotEmpty()) {
             $rows = \Illuminate\Support\Facades\DB::table('registration_teams as t')
                 ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
                 ->whereIn('r.event_id', $teamEvents->pluck('id')->all())
                 ->whereNotIn('r.status', ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'])
-                ->get(['t.members']);
+                ->whereNotIn('t.status', ['dibatalkan', 'batal', 'kedaluwarsa', 'ditolak'])
+                ->get(['t.id']);
             $teams = $rows->count();
-            foreach ($rows as $row) {
-                $members += count((array) json_decode($row->members ?? '[]', true));
+            // Aturan baku: anggota = undangan diterima; tim lengkap = semua slot diterima (App\Support\TeamCompleteness).
+            foreach (\App\Support\TeamCompleteness::stats($rows->pluck('id')->all()) as $st) {
+                $members += $st['accepted'];
+                $completeTeams += $st['complete'] ? 1 : 0;
             }
         }
 
-        return ['mode' => $mode, 'teams' => $teams, 'members' => $members];
+        return ['mode' => $mode, 'teams' => $teams, 'members' => $members, 'complete_teams' => $completeTeams];
     }
 
     private function progress(Event $event): array
@@ -505,6 +531,20 @@ class EventDashboardController extends EventScopedController
             'eventId' => $event->id,
             'isParent' => true,
             'salesOpen' => $children->isNotEmpty() && $children->every(fn ($c) => (bool) $c->ticket_sales_open),
+            'saleSchedule' => (function () use ($children) {
+                $kids = $children->filter(fn ($c) => $c->registration_method === 'transfer_manual');
+                if ($kids->isEmpty()) {
+                    return null;
+                }
+                $d = fn ($v) => $v ? substr((string) $v, 0, 10) : null;
+                $states = $kids->map(fn ($c) => $c->ticketSalesState());
+
+                return [
+                    'start' => $d($kids->pluck('ticket_sale_start')->filter()->min()),
+                    'end' => $d($kids->pluck('ticket_sale_end')->filter()->max()),
+                    'state' => $states->contains('buka') ? 'buka' : ($states->contains('belum_dibuka') ? 'belum_dibuka' : 'ditutup'),
+                ];
+            })(),
             'feePercent' => \App\Models\Setting::serviceFeePercent(),
             'types' => $types,
             'subs' => $children->map(fn ($c) => [
@@ -606,11 +646,23 @@ class EventDashboardController extends EventScopedController
         $regs = $db::table('event_registrations')->whereIn('event_id', $ids)->orderByDesc('id')->get();
         $users = $db::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->get(['id', 'name', 'email'])->keyBy('id');
         $teams = $db::table('registration_teams')->whereIn('event_registration_id', $regs->pluck('id')->all())->orderBy('id')->get()->groupBy('event_registration_id');
-        foreach ($regs as $r) {
+        $units = [];
+        foreach ($regs as $r0) {
+            $tl = $teams->get($r0->id, collect());
+            if ($tl->isEmpty()) {
+                $units[] = [$r0, null, 1];
+                continue;
+            }
+            foreach ($tl as $t0) {
+                $units[] = [$r0, $t0, $tl->count()];
+            }
+        }
+        foreach ($units as [$r, $tm, $nt]) {
             $u = $users->get($r->user_id);
             $rows[] = [
                 'kind' => 'form',
                 'id' => $r->id,
+                'team_id' => $tm->id ?? null,
                 'sub_id' => $r->event_id,
                 'sub' => $titles[$r->event_id] ?? '-',
                 'order' => null,
@@ -625,14 +677,16 @@ class EventDashboardController extends EventScopedController
                 'phone' => $r->contact_phone,
                 'school' => $r->school,
                 'category' => $cats->get($r->participant_category_id),
-                'status' => (string) $r->status,
-                'amount' => (int) $r->total_fee,
+                'status' => $tm ? (string) (($tm->status ?? null) ?: $r->status) : (string) $r->status,
+                'amount' => $tm ? (int) round($r->total_fee / max(1, $nt)) : (int) $r->total_fee,
                 'proof' => (bool) $r->payment_proof,
-                'note' => $r->review_note,
+                'note' => $tm ? (($tm->review_note ?? null) ?: $r->review_note) : $r->review_note,
                 'at' => $fmt($r->created_at),
                 'followup_done' => $r->completed_at !== null,
+                'is_team' => ($children->firstWhere('id', $r->event_id)?->competition_type ?? null) === 'team',
+                'user_id' => $r->user_id ?? null,
                 'verified' => ($r->verified_at ?? null) !== null,
-                'teams' => $teams->get($r->id, collect())->map(fn ($t) => ['name' => $t->name, 'category' => $cats->get($t->participant_category_id)])->values(),
+                'teams' => collect($tm ? [$tm] : [])->map(fn ($t) => ['name' => $t->name, 'category' => $cats->get($t->participant_category_id), 'pid' => $t->participant_code ?? null])->values(),
                 'answers' => (object) array_merge(
                     (array) \App\Support\RegistrationForm::publicAnswers($r->answers),
                     (array) \App\Support\RegistrationForm::publicAnswers($r->followup_answers)
@@ -640,10 +694,23 @@ class EventDashboardController extends EventScopedController
             ];
         }
 
+        // Kelengkapan tim: anggota yang sudah menerima undangan (App\Support\TeamCompleteness).
+        $tc = \App\Support\TeamCompleteness::stats(collect($rows)->pluck('team_id')->filter()->all());
+        foreach ($rows as $k => $row) {
+            $st = isset($row['team_id']) ? ($tc[(int) $row['team_id']] ?? null) : null;
+            $rows[$k]['members_ok'] = $st['accepted'] ?? null;
+            $rows[$k]['members_size'] = $st['size'] ?? null;
+        }
+
         usort($rows, fn ($a, $b) => strcmp((string) ($a['reg_id'] ?? '~'), (string) ($b['reg_id'] ?? '~')));
         $count = collect($rows)->filter(fn ($r) => ! in_array($r['status'], ['ditolak', 'batal'], true))->countBy(fn ($r) => $r['sub_id']);
 
         return $this->render('panel/events/registrasi-induk', $event, [
+            'form' => [
+                'fields' => \App\Support\FormFields::all($event),
+                'sentAt' => ($sa = $db::table('events')->where('id', $event->id)->value('form_sent_at')) ? \Illuminate\Support\Carbon::parse($sa)->setTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->format('d M Y H:i') : null,
+                'message' => (string) $db::table('events')->where('id', $event->id)->value('registration_message'),
+            ],
             'subs' => $children->map(function ($c) use ($db, $count, $sum) {
                 $ticket = $c->registration_method === 'ticket';
 
@@ -656,12 +723,108 @@ class EventDashboardController extends EventScopedController
                     'isTeam' => $c->competition_type === 'team',
                     'quota' => $c->participant_quota ? (int) $c->participant_quota : null,
                     'fields' => $ticket ? [] : \App\Support\FormFields::all($c),
+                    'formChoice' => $c->registration_form_choice,
                     'message' => $ticket ? '' : (string) $db::table('events')->where('id', $c->id)->value('registration_message'),
                     'count' => (int) ($count[$c->id] ?? 0),
                     'summary' => $sum[$c->id],
                 ];
             })->values(),
             'rows' => $rows,
+            'teams' => (function () use ($children) {
+                $DB = \Illuminate\Support\Facades\DB::class;
+                $kids = $children->filter(fn ($c) => $c->competition_type === 'team' && $c->registration_method !== 'ticket');
+                $ids = $kids->pluck('id')->all();
+                if (! $ids) {
+                    return [];
+                }
+                $titles = $kids->pluck('title', 'id');
+                $cats = $DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
+                $teams = $DB::table('registration_teams as t')
+                    ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->whereIn('r.event_id', $ids)->where('t.status', 'terdaftar')
+                    ->orderBy('r.event_id')->orderBy('t.id')
+                    ->get(['t.id', 't.name', 't.status', 't.participant_code', 't.participant_category_id', 'r.event_id', 'r.school', 'r.user_id', 'r.contact_name', 'r.contact_email', 'r.contact_phone']);
+                $tids = $teams->pluck('id')->all();
+                $stats = \App\Support\TeamCompleteness::stats($tids);
+                $mem = $DB::table('team_invitations as i')
+                    ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+                    ->whereIn('i.registration_team_id', $tids)->where('i.status', 'diterima')
+                    ->orderBy('i.slot')
+                    ->get(['i.registration_team_id as tid', 'i.slot', 'i.email', 'i.user_id', 'u.name as uname', 'u.phone as uphone'])
+                    ->groupBy('tid');
+
+                return $teams->map(function ($t) use ($titles, $cats, $stats, $mem) {
+                    // Khusus peserta: hanya anggota yang undangannya sudah diterima, tanpa akun pendaftar.
+                    $members = [];
+                    foreach ($mem->get($t->id, collect()) as $m) {
+                        $members[] = [
+                            'no' => count($members) + 1,
+                            'name' => $m->uname ?: $m->email,
+                            'email' => (string) $m->email,
+                            'phone' => $m->uphone,
+                            'role' => 'Peserta',
+                        ];
+                    }
+                    $st = $stats[$t->id] ?? ['accepted' => count($members), 'size' => count($members)];
+
+                    return [
+                        'id' => (int) $t->id,
+                        'name' => $t->name,
+                        'code' => $t->participant_code,
+                        'sub' => $titles[$t->event_id] ?? null,
+                        'category' => $cats[$t->participant_category_id] ?? null,
+                        'school' => $t->school,
+                        'accepted' => (int) $st['accepted'],
+                        'size' => (int) $st['size'],
+                        'members' => $members,
+                    ];
+                })->values()->all();
+            })(),
+            // Daftar per peserta: lomba tim = tiap anggota yang sudah menerima undangan, perorangan = tiap pendaftar.
+            'participants' => (function () use ($event, $children) {
+                $DB = \Illuminate\Support\Facades\DB::class;
+                $kids = $children->filter(fn ($c) => $c->registration_method !== 'ticket');
+                $titles = $kids->pluck('title', 'id');
+                $teamIds = $kids->where('competition_type', 'team')->pluck('id')->all();
+                $soloIds = $kids->where('competition_type', '!=', 'team')->pluck('id')->all();
+                $out = [];
+
+                $solo = $DB::table('event_registrations as r')->leftJoin('users as u', 'u.id', '=', 'r.user_id')
+                    ->whereIn('r.event_id', $soloIds)->where('r.status', 'terdaftar')->orderBy('r.id')
+                    ->get(['r.id', 'r.event_id', 'r.contact_name', 'r.contact_email', 'r.school', 'r.followup_answers', 'u.name as uname', 'u.email as uemail']);
+                foreach ($solo as $r) {
+                    $out[] = [
+                        'key' => 'r'.$r->id,
+                        'name' => $r->contact_name ?: ($r->uname ?? '-'),
+                        'email' => $r->contact_email ?: ($r->uemail ?? ''),
+                        'sub' => $titles[$r->event_id] ?? null,
+                        'team' => null,
+                        'school' => $r->school,
+                        'answers' => (object) \App\Support\RegistrationForm::publicAnswers($r->followup_answers),
+                    ];
+                }
+
+                $mem = $DB::table('team_invitations as i')
+                    ->join('registration_teams as t', 't.id', '=', 'i.registration_team_id')
+                    ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+                    ->whereIn('i.event_id', $teamIds)->where('i.status', 'diterima')->where('t.status', 'terdaftar')
+                    ->orderBy('t.id')->orderBy('i.slot')
+                    ->get(['i.id', 'i.event_id', 'i.email', 'i.answers', 't.name as team', 'r.school', 'u.name as uname']);
+                foreach ($mem as $m) {
+                    $out[] = [
+                        'key' => 'i'.$m->id,
+                        'name' => $m->uname ?: $m->email,
+                        'email' => $m->email,
+                        'sub' => $titles[$m->event_id] ?? null,
+                        'team' => $m->team,
+                        'school' => $m->school,
+                        'answers' => (object) \App\Support\RegistrationForm::publicAnswers($m->answers),
+                    ];
+                }
+
+                return $out;
+            })(),
         ]);
     }
 
@@ -671,14 +834,16 @@ class EventDashboardController extends EventScopedController
         $children = $event->children()->get();
         $ids = $children->pluck('id')->all();
         $titles = $children->pluck('title', 'id');
-        $typeName = $db::table('ticket_types')->whereIn('event_id', $ids)->pluck('name', 'id');
+        // Tiket pengunjung boleh dijual di event induk, jadi id induk ikut dibaca.
+        $allIds = array_merge([$event->id], $ids);
+        $typeName = $db::table('ticket_types')->whereIn('event_id', $allIds)->pluck('name', 'id');
         $tz = config('app.agenda_timezone', 'Asia/Jakarta');
 
-        [$audience, $regUsers] = $this->checkinKinds($ids);
+        [$audience, $regUsers] = $this->checkinKinds($allIds);
 
         $rows = $db::table('ticket_holders as h')
             ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-            ->whereIn('h.event_id', $ids)
+            ->whereIn('h.event_id', $allIds)
             ->where('o.status', 'lunas')
             ->orderBy('h.reg_code')->orderBy('h.id')
             ->get(['h.id as holder_pk', 'h.event_id', 'h.code', 'h.reg_code', 'h.participant_code', 'h.holder_name', 'h.checked_in_at', 'h.ticket_type_id', 'o.buyer_name', ...$this->checkinOrderUser()])
@@ -742,27 +907,42 @@ class EventDashboardController extends EventScopedController
         $teamMap = collect();
         if ($regs->isNotEmpty() && \App\Support\TeamCodes::ready()) {
             \App\Support\TeamCodes::ensure($regs->pluck('id')->all());
-            $teamMap = $db::table('registration_teams')->whereIn('event_registration_id', $regs->pluck('id')->all())->orderBy('id')->get()->groupBy('event_registration_id');
+            \App\Support\TeamMemberCodes::ensure($regs->pluck('id')->all());
+            $teamMap = $db::table('registration_teams')->whereIn('event_registration_id', $regs->pluck('id')->all())->whereIn('status', ['terdaftar', 'disetujui', 'lunas'])->orderBy('id')->get()->groupBy('event_registration_id');
+        }
+
+        // Lomba tim: yang di-check-in adalah anggota (undangan diterima), bukan tim atau pendaftar.
+        $memMap = collect();
+        $allTeamIds = $teamMap->flatten(1)->pluck('id')->all();
+        if ($allTeamIds && \Illuminate\Support\Facades\Schema::hasColumn('team_invitations', 'participant_code')) {
+            $memMap = $db::table('team_invitations as i')
+                ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+                ->whereIn('i.registration_team_id', $allTeamIds)->where('i.status', 'diterima')
+                ->orderBy('i.registration_team_id')->orderBy('i.slot')
+                ->get(['i.id', 'i.registration_team_id as tid', 'i.email', 'i.participant_code', 'i.checked_in_at', 'u.name as uname'])
+                ->groupBy('tid');
         }
 
         $out = collect();
         foreach ($regs as $r) {
             $sub = $titles ? ($titles[$r->event_id] ?? null) : null;
             $teams = $teamMap->get($r->id);
-            if ($teams && $teams->isNotEmpty() && $teams->every(fn ($t) => $t->team_code)) {
+            if ($teams && $teams->isNotEmpty()) {
                 foreach ($teams as $t) {
-                    $out->push([
-                        'code' => $t->team_code,
-                        'reg_id' => $t->team_code,
-                        'name' => $t->name,
-                        'type' => $cats[$t->participant_category_id] ?? ($cats[$r->participant_category_id] ?? null),
-                        'kind' => 'peserta',
-                        'also' => false,
-                        'buyer' => $r->school ?: ($r->contact_name ?: ($r->user_name ?? null)),
-                        'sub' => $sub,
-                        'today' => \App\Support\DailyUse::doneToday('team', (int) $t->id, $t->checked_in_at),
-                        'at' => $fmt($t->checked_in_at),
-                    ]);
+                    foreach ($memMap->get($t->id, collect()) as $m) {
+                        $out->push([
+                            'code' => (string) $m->participant_code,
+                            'reg_id' => $m->participant_code,
+                            'name' => $m->uname ?: $m->email,
+                            'type' => $cats[$t->participant_category_id] ?? ($cats[$r->participant_category_id] ?? null),
+                            'kind' => 'peserta',
+                            'also' => false,
+                            'buyer' => 'Tim '.$t->name.($r->school ? ' · '.$r->school : ''),
+                            'sub' => $sub,
+                            'today' => \App\Support\DailyUse::doneToday('member', (int) $m->id, $m->checked_in_at),
+                            'at' => $fmt($m->checked_in_at),
+                        ]);
+                    }
                 }
                 continue;
             }
@@ -814,7 +994,7 @@ class EventDashboardController extends EventScopedController
                 'proof' => (bool) $r->payment_proof,
                 'note' => $r->review_note,
                 'at' => \Illuminate\Support\Carbon::parse($r->created_at)->setTimezone($tz)->format('d M Y H:i'),
-                'teams' => $teams->get($r->id, collect())->map(fn ($t) => ['name' => $t->name, 'category' => $cats->get($t->participant_category_id)])->values(),
+                'teams' => $teams->get($r->id, collect())->map(fn ($t) => ['name' => $t->name, 'category' => $cats->get($t->participant_category_id), 'pid' => $t->participant_code ?? null])->values(),
                 'answers' => (object) array_merge((array) \App\Support\RegistrationForm::publicAnswers($r->answers), (array) \App\Support\RegistrationForm::publicAnswers($r->followup_answers)),
                 'followup_done' => $r->completed_at !== null,
             ];
@@ -858,7 +1038,7 @@ class EventDashboardController extends EventScopedController
             'rows' => $rows,
             'link' => url('/events/'.$event->id.'/daftar'),
             'published' => $event->status === Event::PUBLISHED,
-            'formChoice' => $event->registration_form_choice,
+            'formSentAt' => ($sa = $db::table('events')->where('id', $event->id)->value('form_sent_at')) ? \Illuminate\Support\Carbon::parse($sa)->setTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->format('d M Y H:i') : null,
         ]);
     }
 
@@ -877,7 +1057,7 @@ class EventDashboardController extends EventScopedController
             return $this->checkinInduk($event);
         }
 
-        if ($menu === 'tiket' && $isParent) {
+        if ($menu === 'tiket' && $isParent && $event->children()->where('registration_method', 'ticket')->exists()) {
             return $this->tiketInduk($request, $event);
         }
 

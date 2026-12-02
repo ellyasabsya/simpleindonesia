@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, CreditCard, Headphones, Landmark, Loader2, PauseCircle, Percent, Save, Zap } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, Headphones, Landmark, Loader2, PauseCircle, Percent, Save, Wallet, Zap } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/components/admin/admin-layout';
 
@@ -9,6 +9,7 @@ type Bank = { bank_name: string; bank_account_number: string; bank_account_holde
 const TABS = [
     { k: 'bayar', l: 'Pembayaran', Icon: CreditCard },
     { k: 'biaya', l: 'Biaya layanan', Icon: Percent },
+    { k: 'dana', l: 'Penarikan dana', Icon: Wallet },
     { k: 'kontak', l: 'Kontak bantuan', Icon: Headphones },
 ] as const;
 
@@ -39,7 +40,7 @@ function Field({ label, value, onChange, error, placeholder, inputMode }: {
     onChange: (v: string) => void;
     error?: string;
     placeholder?: string;
-    inputMode?: 'numeric' | 'text';
+    inputMode?: 'numeric' | 'text' | 'email';
 }) {
     return (
         <label className="block">
@@ -49,6 +50,7 @@ function Field({ label, value, onChange, error, placeholder, inputMode }: {
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 inputMode={inputMode}
+                {...(inputMode === 'email' ? { type: 'email', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
                 className={`mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm outline-none transition focus:ring-2 dark:bg-white/5 ${
                     error
                         ? 'border-red-300 focus:ring-red-300/40 dark:border-red-500/40'
@@ -60,27 +62,30 @@ function Field({ label, value, onChange, error, placeholder, inputMode }: {
     );
 }
 
-export default function AdminPengaturan({ settings, bank, fee_percent, admin_whatsapp, support_email = '' }: { settings: PaySettings; bank: Bank; fee_percent: number; admin_whatsapp: string; support_email?: string; votingNow?: boolean }) {
+export default function AdminPengaturan({ settings, bank, fee_percent, admin_whatsapp, support_email = '', hold_enabled = true, hold_days = 3 }: { settings: PaySettings; bank: Bank; fee_percent: number; admin_whatsapp: string; support_email?: string; votingNow?: boolean; hold_enabled?: boolean; hold_days?: number }) {
     const { errors } = usePage().props as { errors?: Record<string, string> };
     const [pay, setPay] = useState<PaySettings>(settings);
     const [rek, setRek] = useState<Bank>(bank);
     const [fee, setFee] = useState(String(fee_percent));
+    const [holdOn, setHoldOn] = useState(hold_enabled);
+    const [holdDays, setHoldDays] = useState(String(hold_days));
     const [wa, setWa] = useState(admin_whatsapp);
     const [email, setEmail] = useState(support_email);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
 
-    const dirty = JSON.stringify([pay, rek, fee, wa, email]) !== JSON.stringify([settings, bank, String(fee_percent), admin_whatsapp, support_email]);
+    const dirty = JSON.stringify([pay, rek, fee, wa, email, holdOn, holdDays]) !== JSON.stringify([settings, bank, String(fee_percent), admin_whatsapp, support_email, hold_enabled, String(hold_days)]);
     const votingNow = pay.pay_midtrans || !pay.pay_manual;
     const [tab, setTab] = useState<(typeof TABS)[number]['k']>('bayar');
     const tabErr: Record<string, boolean> = {
         bayar: !!(errors?.pay_midtrans || errors?.bank_name || errors?.bank_account_number || errors?.bank_account_holder),
         biaya: !!errors?.service_fee_percent,
+        dana: !!errors?.hold_days,
         kontak: !!(errors?.admin_whatsapp || errors?.support_email),
     };
 
     const save = () => {
-        router.patch('/admin/pengaturan', { ...pay, ...rek, service_fee_percent: fee, admin_whatsapp: wa, support_email: email }, {
+        router.patch('/admin/pengaturan', { ...pay, ...rek, service_fee_percent: fee, admin_whatsapp: wa, support_email: email, hold_enabled: holdOn, hold_days: holdDays }, {
             preserveScroll: true,
             onStart: () => {
                 setSaving(true);
@@ -259,7 +264,46 @@ export default function AdminPengaturan({ settings, bank, fee_percent, admin_wha
                     </div>
                     <div className="grid gap-4 p-5 md:grid-cols-2">
                         <div>
-                            <Field label="Biaya layanan (%)" placeholder="10" value={fee} onChange={setFee} error={errors?.service_fee_percent} />
+                            <Field label="Biaya layanan (%)" placeholder="5" value={fee} onChange={setFee} error={errors?.service_fee_percent} />
+                        </div>
+                    </div>
+                </div>
+
+                <div className={panel + (tab !== 'dana' ? ' hidden' : '')}>
+                    <div className={panelHead}>
+                        <h3 className="text-base font-extrabold">Penarikan Dana Penyelenggara</h3>
+                        <p className={sub}>Atur apakah dana tiket dan vote ditahan dulu sebelum bisa ditarik lembaga.</p>
+                    </div>
+                    <div className="space-y-4 p-5">
+                        <div className={methodCard(holdOn)}>
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <div className={iconClass(holdOn)}><Wallet className="h-5 w-5" /></div>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h4 className="text-base font-extrabold">Tahan dana</h4>
+                                            {badge(holdOn)}
+                                        </div>
+                                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                                            {holdOn ? 'Dana baru bisa ditarik setelah event selesai + masa tahan' : 'Dana langsung bisa ditarik begitu pembayaran lunas'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <Toggle on={holdOn} label="Tahan dana" onChange={setHoldOn} />
+                            </div>
+                            {holdOn ? (
+                                <div className="mt-4 max-w-xs border-t border-indigo-200/70 pt-4 dark:border-white/10">
+                                    <Field label="Lama tahan setelah event selesai (hari)" placeholder="3" inputMode="numeric" value={holdDays} onChange={setHoldDays} error={errors?.hold_days} />
+                                </div>
+                            ) : (
+                                <p className={`mt-4 border-t border-slate-200 pt-4 dark:border-white/10 ${sub}`}>
+                                    Dana penyelenggara langsung masuk saldo tersedia begitu tiket atau vote lunas.
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                            <div>Perubahan berlaku untuk semua dana, termasuk event yang sedang berjalan. Tanpa masa tahan, lembaga bisa menarik dana sebelum event berakhir.</div>
                         </div>
                     </div>
                 </div>
@@ -274,7 +318,7 @@ export default function AdminPengaturan({ settings, bank, fee_percent, admin_wha
                             <Field label="Nomor WhatsApp" placeholder="081234567890" inputMode="numeric" value={wa} onChange={setWa} error={errors?.admin_whatsapp} />
                         </div>
                         <div>
-                            <Field label="Email bantuan" placeholder="bantuan@simpleindonesia.com" value={email} onChange={setEmail} error={errors?.support_email} />
+                            <Field label="Email bantuan" inputMode="email" placeholder="bantuan@simpleindonesia.com" value={email} onChange={setEmail} error={errors?.support_email} />
                         </div>
                     </div>
                 </div>

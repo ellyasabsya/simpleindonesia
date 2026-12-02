@@ -45,8 +45,7 @@ export default function PosterCard({ event, href, wide, compact, note, className
             <div className={'relative overflow-hidden bg-slate-200 dark:bg-neutral-800 ' + (wide ? 'aspect-[16/10]' : 'aspect-[4/5]')}>
                 {event.poster ? (
                     <>
-                        <img src={event.poster} alt="" aria-hidden loading="lazy" className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-2xl" />
-                        <img src={event.poster} alt={event.title} loading="lazy" className="relative size-full object-contain" />
+                        <img src={event.poster} alt={event.title} loading="lazy" className="absolute inset-0 size-full object-cover" />
                     </>
                 ) : (
                     <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(120%_90%_at_20%_0%,#4f46e5_0%,#1e1b4b_55%,#0b0a1f_100%)]">
@@ -54,7 +53,7 @@ export default function PosterCard({ event, href, wide, compact, note, className
                     </div>
                 )}
 
-                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                     <span className={'size-1.5 rounded-full ' + STATUS[event.status.key]} />
                     {event.status.label}
                 </span>

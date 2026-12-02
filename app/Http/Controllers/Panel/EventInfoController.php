@@ -62,6 +62,7 @@ class EventInfoController extends Controller
             ->map(fn ($r) => [
                 'date' => $this->d($r->date), 'start_time' => $this->t($r->start_time), 'end_time' => $this->t($r->end_time),
                 'title' => $r->title, 'kind' => $r->kind, 'pic' => $r->pic, 'location' => $r->location, 'notes' => $r->notes, 'details' => $this->det($r->details ?? null),
+                'remind_minutes' => isset($r->remind_minutes) ? (int) $r->remind_minutes : null,
             ])->all();
     }
 
@@ -110,7 +111,7 @@ class EventInfoController extends Controller
 
         $data = $request->validate([
             'items' => ['present', 'array', 'max:300'],
-            'items.*.date' => ['required', 'date', 'after_or_equal:'.$start, 'before_or_equal:'.$end],
+            'items.*.date' => ['required', 'date'],
             'items.*.start_time' => ['required', 'date_format:H:i'],
             'items.*.end_time' => ['nullable', 'date_format:H:i'],
             'items.*.title' => ['required', 'string', 'max:150'],
@@ -118,6 +119,7 @@ class EventInfoController extends Controller
             'items.*.pic' => ['nullable', 'string', 'max:100'],
             'items.*.location' => ['nullable', 'string', 'max:150'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
+            'items.*.remind_minutes' => ['nullable', 'integer', 'in:15,60,180,1440,4320'],
             'items.*.details' => ['nullable', 'array', 'max:40'],
             'items.*.details.*.time' => ['nullable', 'date_format:H:i'],
             'items.*.details.*.title' => ['required', 'string', 'max:150'],
@@ -137,6 +139,11 @@ class EventInfoController extends Controller
         }
 
         DB::transaction(function () use ($event, $data) {
+            $keyOf = fn (array $x) => substr((string) $x['date'], 0, 10).'|'.substr((string) $x['start_time'], 0, 5).'|'.$x['title'].'|'.(($x['remind_minutes'] ?? null) ? (int) $x['remind_minutes'] : '');
+            $kept = [];
+            foreach (DB::table('event_rundown_items')->where('event_id', $event->id)->whereNotNull('reminded_at')->get() as $o) {
+                $kept[$keyOf((array) $o)] = $o->reminded_at;
+            }
             DB::table('event_rundown_items')->where('event_id', $event->id)->delete();
             $rows = [];
             foreach ($data['items'] as $i => $it) {
@@ -145,6 +152,8 @@ class EventInfoController extends Controller
                     'end_time' => $it['end_time'] ?? null, 'title' => $it['title'], 'kind' => $it['kind'],
                     'pic' => $it['pic'] ?? null, 'location' => $it['location'] ?? null, 'notes' => $it['notes'] ?? null,
                     'details' => ! empty($it['details']) ? json_encode(array_values($it['details']), JSON_UNESCAPED_UNICODE) : null,
+                    'remind_minutes' => ! empty($it['remind_minutes']) ? (int) $it['remind_minutes'] : null,
+                    'reminded_at' => $kept[$keyOf($it)] ?? null,
                     'sort' => $i, 'created_at' => now(), 'updated_at' => now(),
                 ];
             }

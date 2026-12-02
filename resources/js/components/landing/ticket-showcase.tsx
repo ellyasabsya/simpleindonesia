@@ -36,7 +36,7 @@ export default function TicketShowcase() {
                     endsAt={r.ends_at}
                     location={r.location}
                     ticketName={r.ticket_name}
-                    price={r.price}
+                    price={r.price} feeApplies={(r as { fee_applies?: boolean }).fee_applies}
                     validUntil={r.valid_until}
                     available={r.available}
                     category={r.category}

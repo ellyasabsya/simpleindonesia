@@ -206,7 +206,7 @@ export default function TicketBuyModal({ eventId, onClose }: { eventId: number; 
                                         >
                                             <span className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border-2 ${sel ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-slate-300 dark:border-white/20'}`}>{sel && <Check className="h-3.5 w-3.5" />}</span>
                                             <span className="block pr-8 text-base font-extrabold">{t.name}</span>
-                                            <span className="mt-1 block text-xl font-extrabold text-indigo-600 dark:text-indigo-300">{t.price === 0 ? 'Gratis' : rp(t.price)}</span>
+                                            <span className="mt-1 block text-xl font-extrabold text-indigo-600 dark:text-indigo-300">{t.price > 0 && feePct > 0 && <span className="block text-[10px] font-semibold text-slate-500">Mulai dari</span>}{t.price === 0 ? 'Gratis' : rp(t.price)}</span>
                                             <span className="mt-2 block text-xs text-slate-500">{out ? 'Habis' : `Tersedia ${t.remaining} tiket`}</span>
                                             <span className="mt-0.5 block text-xs text-slate-500">Berlaku {t.valid_from} – {t.valid_until}</span>
                                         </button>

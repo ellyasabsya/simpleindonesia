@@ -259,6 +259,7 @@ function SubsTable({ subs }: { subs: Sub[] }) {
 }
 
 export default function Laporan(p: Props) {
+    const unitMode: string = (p as any).unitMode ?? 'orang';
     const { isParent, summary: s, subs, types, cats, payment, period, prev, attendance, prevAttendance, activity = [], tabs = ['ringkasan'], finance = null } = p;
     const url = usePage().url.split('?')[0];
     const [tab, setTab] = useState(tabs[0] ?? 'ringkasan');
@@ -269,8 +270,8 @@ export default function Laporan(p: Props) {
     const setPeriod = (v: number) => router.get(url, v ? { periode: v } : {}, { preserveScroll: true, preserveState: true });
 
     const stats: { label: string; value: string; Icon: LucideIcon; tone: string; d: React.ReactNode }[] = [
-        { label: 'Total peserta', value: s.total.toLocaleString('id-ID'), Icon: Users, tone: 'bg-indigo-50 text-indigo-600', d: <Delta cur={s.total} prev={prev?.total} /> },
-        { label: 'Peserta terverifikasi', value: s.lunas.toLocaleString('id-ID'), Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600', d: <Delta cur={s.lunas} prev={prev?.lunas} /> },
+        { label: unitMode === 'tim' ? 'Total tim' : unitMode === 'campur' ? 'Total pendaftar' : 'Total peserta', value: unitMode === 'campur' ? `${(s as any).teams.total} tim · ${(s as any).solo.total} orang` : s.total.toLocaleString('id-ID'), Icon: Users, tone: 'bg-indigo-50 text-indigo-600', d: <Delta cur={s.total} prev={prev?.total} /> },
+        { label: unitMode === 'tim' ? 'Tim terverifikasi' : unitMode === 'campur' ? 'Terverifikasi' : 'Peserta terverifikasi', value: unitMode === 'campur' ? `${(s as any).teams.lunas} tim · ${(s as any).solo.lunas} orang` : s.lunas.toLocaleString('id-ID'), Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600', d: <Delta cur={s.lunas} prev={prev?.lunas} /> },
         { label: 'Menunggu', value: s.menunggu.toLocaleString('id-ID'), Icon: Clock, tone: 'bg-amber-50 text-amber-600', d: <Delta cur={s.menunggu} prev={prev?.menunggu} upGood={false} /> },
         { label: 'Batal / kedaluwarsa', value: s.batal.toLocaleString('id-ID'), Icon: UserX, tone: 'bg-rose-50 text-rose-600', d: <Delta cur={s.batal} prev={prev?.batal} upGood={false} /> },
         { label: 'Total pengunjung', value: ((s as { visitors?: number }).visitors ?? 0).toLocaleString('id-ID'), Icon: Users, tone: 'bg-violet-50 text-violet-600', d: <Delta cur={(s as { visitors?: number }).visitors ?? 0} prev={(prev as { visitors?: number } | null)?.visitors} /> },
@@ -357,7 +358,7 @@ export default function Laporan(p: Props) {
                 {tab === 'peserta' && (
                     <>
                         {isParent && <Panel title="Perbandingan per sub-event" Icon={Layers}><SubsTable subs={subs} /></Panel>}
-                        <Panel title="Peserta per kategori" Icon={Users}>
+                        <Panel title={unitMode === 'tim' ? 'Tim per kategori' : unitMode === 'campur' ? 'Pendaftar per kategori' : 'Peserta per kategori'} Icon={Users}>
                             {cats.length === 0 ? <Empty text="Belum ada peserta berkategori." /> : (
                                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                     {cats.map((c) => (
@@ -420,8 +421,27 @@ export default function Laporan(p: Props) {
                     </Panel>
                 )}
 
-                {tab === 'aktivitas' && <Panel title="Aktivitas terbaru" Icon={History}><Activities items={activity} /></Panel>}
+                {tab === 'aktivitas' && <Panel title="Aktivitas terbaru" Icon={History}><PagedActivities items={activity} /></Panel>}
             </div>
         </PanelLayout>
+    );
+}
+
+function PagedActivities({ items, per = 10 }: { items: Act[]; per?: number }) {
+    const [page, setPage] = useState(0);
+    const pages = Math.max(1, Math.ceil(items.length / per));
+    const cur = Math.min(page, pages - 1);
+    const btn = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 disabled:opacity-40 dark:border-white/15 dark:text-slate-300 print:hidden';
+    return (
+        <div>
+            <Activities items={items.slice(cur * per, cur * per + per)} />
+            {pages > 1 && (
+                <div className="mt-4 flex items-center justify-between print:hidden">
+                    <button type="button" disabled={cur === 0} onClick={() => setPage(cur - 1)} className={btn}>Sebelumnya</button>
+                    <span className="text-xs font-bold text-slate-500">{cur + 1}/{pages} · {items.length} aktivitas</span>
+                    <button type="button" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)} className={btn}>Berikutnya</button>
+                </div>
+            )}
+        </div>
     );
 }

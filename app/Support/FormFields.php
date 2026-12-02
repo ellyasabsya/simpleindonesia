@@ -11,7 +11,7 @@ class FormFields
 {
     public static function all(Event $event): array
     {
-        $raw = DB::table('events')->where('id', $event->id)->value('registration_fields');
+        $raw = DB::table('events')->where('id', $event->parent_id ?: $event->id)->value('registration_fields');
         $list = is_string($raw) ? (json_decode($raw, true) ?: []) : (is_array($raw) ? $raw : []);
         $out = [];
         foreach ($list as $f) {
@@ -25,7 +25,7 @@ class FormFields
                 'required' => (bool) ($f['required'] ?? false),
                 'options' => array_values((array) ($f['options'] ?? [])),
                 'archived' => (bool) ($f['archived'] ?? false),
-                'stage' => (($f['stage'] ?? 'after') === 'register' ? 'register' : 'after'), // register = saat daftar, after = setelah disetujui (default)
+                'stage' => 'after', // semua kolom diisi peserta setelah disetujui dan form dikirim panitia
             ];
         }
 

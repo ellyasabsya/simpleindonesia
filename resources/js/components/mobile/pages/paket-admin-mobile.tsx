@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Package as PackageIcon, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,7 +22,13 @@ type Pkg = {
     modules: string[];
     features: string[];
     description: string | null;
+    badge?: string | null;
+    kicker?: string | null;
+    is_featured?: boolean;
     is_active: boolean;
+    event_type?: string;
+    included_sub_events?: number;
+    max_participant_categories?: number | null;
     custom_addons?: CustomAddon[] | null;
     extra_sub_event_price?: number | null;
     assessment_addon_price?: number | null;
@@ -42,7 +48,13 @@ const empty = {
     modules: [] as string[],
     features: [] as string[],
     description: '',
+    badge: '',
+    kicker: '',
+    is_featured: false,
     is_active: true,
+    event_type: 'single',
+    included_sub_events: '' as string | number,
+    max_participant_categories: '' as string | number,
     custom_addons: [] as CustomAddon[],
     extra_sub_event_price: '' as string | number,
     assessment_addon_price: '' as string | number,
@@ -56,6 +68,7 @@ function priceParts(p: Pkg): { main: string; note: string } {
 }
 
 export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[]; catalog: Catalog }) {
+    const feeOn = ((usePage().props as unknown as { fee_applies?: boolean }).fee_applies) === true;
     const [editing, setEditing] = useState<Pkg | null>(null);
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
@@ -91,7 +104,13 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
             modules: p.modules,
             features: p.features.filter((f) => catalog.features[f]),
             description: p.description ?? '',
+            badge: p.badge ?? '',
+            kicker: p.kicker ?? '',
+            is_featured: p.is_featured ?? false,
             is_active: p.is_active,
+            event_type: p.event_type ?? 'single',
+            included_sub_events: p.included_sub_events ?? '',
+            max_participant_categories: p.max_participant_categories ?? '',
             custom_addons: p.custom_addons ?? [],
             extra_sub_event_price: p.extra_sub_event_price ?? '',
             assessment_addon_price: p.assessment_addon_price ?? '',
@@ -188,7 +207,7 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                 </div>
                                 <div className="flex items-baseline gap-2">
                                     <span className="text-base font-semibold text-indigo-600 tabular-nums dark:text-indigo-300">{price.main}</span>
-                                    {price.note && <span className={'text-xs ' + MUTED}>{price.note}</span>}
+                                    {price.note && <span className={'text-xs ' + MUTED}>{price.note}{p.payment_type === 'upfront' && (p.price ?? 0) > 0 && feeOn ? ' · + biaya layanan online' : ''}</span>}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-xs">
                                     {topModule && (
@@ -330,6 +349,32 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
 
                                 <div className="space-y-3">
                                     <div>
+                                        <label className={LABEL + ' !mb-0'}>Jenis &amp; batas paket</label>
+                                        <p className={'text-xs ' + MUTED}>Tampil di kartu paket pada halaman Paket.</p>
+                                    </div>
+                                    <div>
+                                        <label className={LABEL}>Jenis event *</label>
+                                        <select className={INPUT} value={data.event_type} onChange={(e) => setData('event_type', e.target.value)}>
+                                            <option value="single">Single-event (satu event)</option>
+                                            <option value="series">Multi-event (rangkaian + sub-event)</option>
+                                        </select>
+                                    </div>
+                                    {(
+                                        <div>
+                                            <label className={LABEL}>Sub-event termasuk</label>
+                                            <input className={INPUT} type="number" inputMode="numeric" min={0} max={50} placeholder="Contoh: 3" value={data.included_sub_events} onChange={(e) => setData('included_sub_events', e.target.value)} />
+                                            {errors.included_sub_events && <p className="mt-1 text-xs text-rose-500">{errors.included_sub_events}</p>}
+                                        </div>
+                                    )}
+                                    <div>
+                                        <label className={LABEL}>Maks. kategori peserta</label>
+                                        <input className={INPUT} type="number" inputMode="numeric" min={1} max={100} placeholder="Contoh: 5 (kosong = bebas)" value={data.max_participant_categories} onChange={(e) => setData('max_participant_categories', e.target.value)} />
+                                        {errors.max_participant_categories && <p className="mt-1 text-xs text-rose-500">{errors.max_participant_categories}</p>}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    <div>
                                         <label className={LABEL + ' !mb-0'}>Add-on bawaan</label>
                                         <p className={'text-xs ' + MUTED}>Isi harga untuk mengaktifkan. Kosongkan jika tidak tersedia.</p>
                                     </div>
@@ -351,7 +396,7 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                                         {on ? 'Aktif' : 'Tidak tersedia'}
                                                     </span>
                                                 </div>
-                                                <input className={INPUT} type="number" inputMode="numeric" min={0} step={1000} placeholder="Rp, kosong = tidak tersedia" value={v} onChange={(e) => setData(k, e.target.value)} />
+                                                <input className={INPUT} type="number" inputMode="numeric" min={0} step={1000} placeholder="Contoh: 35000" value={v} onChange={(e) => setData(k, e.target.value)} />
                                                 {errors[k] && <p className="mt-1 text-xs text-rose-500">{errors[k]}</p>}
                                             </div>
                                         );
@@ -397,13 +442,26 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                 </div>
 
                                 <div>
-                                    <label className={LABEL}>Deskripsi</label>
+                                    <label className={LABEL}>Slogan (tampil di bawah harga)</label>
                                     <textarea rows={3} maxLength={500} value={data.description} onChange={(e) => setData('description', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-base outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-white/5" />
                                 </div>
 
                                 <label className="flex items-center gap-3 text-sm font-semibold">
                                     <input type="checkbox" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} className="h-4 w-4 accent-indigo-700" />
                                     Paket aktif (bisa dipilih penyelenggara)
+                                </label>
+
+                                <div>
+                                    <label className={LABEL}>Badge (pojok kanan atas kartu)</label>
+                                    <input value={data.badge} maxLength={40} onChange={(e) => setData('badge', e.target.value)} placeholder="Kosong = nama paket" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800" />
+                                </div>
+                                <div>
+                                    <label className={LABEL}>Teks kecil di atas nama</label>
+                                    <input value={data.kicker} maxLength={60} onChange={(e) => setData('kicker', e.target.value)} placeholder="Contoh: Untuk series kegiatan" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base outline-none focus:border-indigo-400 dark:border-white/10 dark:bg-slate-800" />
+                                </div>
+                                <label className="flex items-center gap-3 text-sm font-semibold">
+                                    <input type="checkbox" checked={data.is_featured} onChange={(e) => setData('is_featured', e.target.checked)} className="h-4 w-4 accent-indigo-700" />
+                                    Tandai sebagai paket Populer
                                 </label>
                             </div>
 

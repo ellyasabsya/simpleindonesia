@@ -54,6 +54,7 @@ type Child = {
     poster: string | null;
     quota: number;
     registered: number;
+    my_status?: string | null;
 };
 
 type CommentItem = { id: number; body: string; author: string; created_at: string; mine: boolean; reported: boolean };
@@ -381,7 +382,9 @@ function KegiatanTab({ event }: { event: Detail }) {
             <section className={card}>
                 <SectionTitle icon={Layers}>Rangkaian Kegiatan</SectionTitle>
                 <p className="mt-6 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                    Event ini terdiri dari {event.children.length} kegiatan. Tiket semua kegiatan dibeli sekaligus lewat tombol di bagian atas halaman.
+                    Event ini terdiri dari {event.children.length} kegiatan. {(event.children as any[]).some((c) => c.ticket_price != null)
+                        ? ((event.children as any[]).some((c) => c.competition_type) ? 'Pendaftaran semua kegiatan dilakukan sekaligus lewat tombol di bagian atas halaman.' : 'Tiket semua kegiatan dibeli sekaligus lewat tombol di bagian atas halaman.')
+                        : 'Pilih kegiatan lalu daftar lewat tombol Daftar di bagian atas halaman. Satu akun bisa ikut beberapa kegiatan, tetapi hanya sekali di tiap kegiatan.'}
                 </p>
                 {(event.children.length > 6 || cats.length > 1) && (
                     <div className="mt-5 space-y-3">
@@ -415,7 +418,7 @@ function KegiatanTab({ event }: { event: Detail }) {
                     {shown.map((c) => {
                         const price = c.ticket_price ?? c.registration_fee;
                         const left = c.ticket_left != null ? `sisa ${c.ticket_left} tiket` : c.quota > 0 ? `sisa ${Math.max(0, c.quota - c.registered)} slot` : null;
-                        const daftar = !c.ticket_open && c.registration_method === 'transfer_manual';
+                        const daftar = false as boolean; // satu tombol Daftar ada di event utama
                         return (
                             <article key={c.id} className="flex items-center gap-4 rounded-2xl border border-white/70 bg-white/70 p-3 shadow-sm backdrop-blur md:gap-5 md:p-4 dark:border-white/10 dark:bg-slate-900/50">
                                 <Link href={`/events/${c.slug}`} aria-label={c.title} className="block h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 md:h-28 md:w-24">
@@ -423,6 +426,13 @@ function KegiatanTab({ event }: { event: Detail }) {
                                 </Link>
                                 <div className="min-w-0 flex-1">
                                     {c.category && <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">{c.category}</span>}
+                                    {(c as any).competition_type === 'team' && <span className="ml-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-200">Lomba tim · {(c as any).team_size} orang/tim</span>}
+                                    {((c as any).categories ?? []).length > 1 && <span className="ml-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Kategori: {((c as any).categories as string[]).join(', ')}</span>}
+                                    {c.my_status && (
+                                        <Link href={`/events/${c.id}/daftar`} className={`ml-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${['terdaftar', 'disetujui', 'lunas'].includes(c.my_status) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200' : ['ditolak', 'dibatalkan', 'batal', 'kedaluwarsa'].includes(c.my_status) ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200'}`}>
+                                            {['terdaftar', 'disetujui', 'lunas'].includes(c.my_status) ? 'Sudah daftar' : ['ditolak', 'dibatalkan', 'batal', 'kedaluwarsa'].includes(c.my_status) ? 'Pendaftaran ditutup' : 'Menunggu verifikasi'}
+                                        </Link>
+                                    )}
                                     <h3 className="mt-1 text-lg font-bold"><Link href={`/events/${c.slug}`} className="hover:text-indigo-700 dark:hover:text-indigo-300">{c.title}</Link></h3>
                                     {c.description && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{c.description}</p>}
                                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-600 dark:text-slate-300">
@@ -430,7 +440,7 @@ function KegiatanTab({ event }: { event: Detail }) {
                                             <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />{shortDate(c.starts_at)}{c.ends_at && c.ends_at !== c.starts_at ? ` – ${shortDate(c.ends_at)}` : ''}</span>
                                         )}
                                         {c.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{c.location}</span>}
-                                        <span className="inline-flex items-center gap-1.5"><Ticket className="h-3.5 w-3.5" />{money(price)}{left ? ` · ${left}` : ''}</span>
+                                        <span className="inline-flex items-center gap-1.5"><Ticket className="h-3.5 w-3.5" />{money(price)}{(c as any).competition_type === 'team' && price > 0 ? ' / orang' : ''}{left ? ` · ${left}` : ''}</span>
                                     </div>
                                     {(daftar || c.juknis) && (
                                         <div className="mt-2 flex flex-wrap gap-2 sm:hidden">
@@ -493,14 +503,73 @@ function ContactBlock({ contact }: { contact: NonNullable<Detail['contact']> }) 
     );
 }
 
+function SubEventPicker({ kids, sel, onPick }: { kids: any[]; sel: string; onPick: (slug: string) => void }) {
+    return (
+        <div className="mt-6 grid auto-cols-[minmax(12rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-1">
+            {kids.map((k) => {
+                const on = k.slug === sel;
+                return (
+                    <button key={k.id} type="button" onClick={() => onPick(k.slug)} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-2 pr-4 text-left transition ${on ? 'border-indigo-600 bg-indigo-50 shadow-sm dark:bg-indigo-500/20' : 'border-white/70 bg-white/60 hover:border-indigo-300 dark:border-white/10 dark:bg-slate-900/40'}`}>
+                        <span className="block h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500">
+                            {k.poster && <img src={k.poster} alt={k.title} className="h-full w-full object-cover object-top" />}
+                        </span>
+                        <span className={`min-w-0 truncate text-sm font-bold ${on ? 'text-indigo-700 dark:text-indigo-200' : ''}`}>{k.title}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+function SubEventPanel({ event, c }: { event: Detail; c: any }) {
+    const contact = (c.contact ?? event.contact) as any;
+    return (
+        <>
+            <section className={card}>
+                <SectionTitle icon={Info}>Tentang Event</SectionTitle>
+                {c.description ? (
+                    <p className="mt-6 whitespace-pre-line break-words text-sm leading-7 text-slate-700 dark:text-slate-200">{c.description}</p>
+                ) : (
+                    <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">Deskripsi belum tersedia.</p>
+                )}
+            </section>
+            {c.juknis && (
+                <section id="juknis" className={card}>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <SectionTitle icon={FileText}>Juknis</SectionTitle>
+                        <a href={c.juknis} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold shadow-sm transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/10">
+                            <FileText className="h-4 w-4 text-indigo-700" />
+                            Buka / Unduh PDF
+                        </a>
+                    </div>
+                    <iframe src={c.juknis} title="Juknis" className="mt-6 h-[640px] w-full rounded-2xl border border-slate-200 bg-white dark:border-white/10" />
+                </section>
+            )}
+            <section className={card}>
+                <SectionTitle icon={Phone}>Kontak Panitia</SectionTitle>
+                <div className="mt-6">
+                    {contact ? <ContactBlock contact={contact} /> : <p className="text-sm text-slate-500 dark:text-slate-400">Kontak panitia belum tersedia.</p>}
+                </div>
+            </section>
+        </>
+    );
+}
 function EventDetailSingle() {
     const { event } = usePage<{ event: Detail }>().props;
-    const [tabRaw, setTab] = useState<'kegiatan' | 'info' | 'hadiah' | 'peserta'>(event.children.length > 0 ? 'kegiatan' : 'info');
+    const [tabRaw, setTab] = useState<'kegiatan' | 'info' | 'hadiah' | 'peserta'>('info');
+    const [subSlug, setSubSlug] = useState<string>(() => {
+        const ks = (event.children ?? []) as any[];
+        const h = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+        return ks.some((k) => k.slug === h) ? h : (ks[0]?.slug ?? '');
+    });
+    const pickSub = (slug: string) => { setSubSlug(slug); if (typeof window !== 'undefined') window.history.replaceState(null, '', '#' + slug); };
     const [copied, setCopied] = useState(false);
     const st = STATUS[event.status.key];
     const single = !event.ends_at || event.ends_at === event.starts_at;
     const days = dayCount(event.starts_at, event.ends_at);
-    const parts = (event as unknown as { participants?: Participants }).participants;
+    const partsRaw = (event as unknown as { participants?: Participants }).participants;
+    const selKid: any = (event.children as any[]).find((k) => k.slug === subSlug) ?? (event.children as any[])[0];
+    const parts: Participants | undefined = partsRaw && selKid ? { ...partsRaw, branches: partsRaw.branches.filter((b) => (b as any).event_id === selKid.id) } : partsRaw;
     const hasHadiah = !!(event as unknown as { has_competition?: boolean }).has_competition && (parts?.branches ?? []).some((b) => b.info);
     const tab = tabRaw === 'hadiah' && !hasHadiah ? 'info' : tabRaw;
     const { user } = useAuth();
@@ -510,6 +579,8 @@ function EventDetailSingle() {
         event.children.length > 0
             ? event.children.some((c) => c.ticket_open)
                 ? { label: 'Beli Tiket', Icon: Ticket, href: `/events/${event.id}/tiket` }
+                : event.registration_method === 'transfer_manual'
+                ? { label: 'Daftar', Icon: ClipboardList, href: user ? `/events/${event.id}/daftar-rangkaian` : `/events/${event.id}/masuk` }
                 : { label: 'Pilih kegiatan', Icon: Layers, href: '#kegiatan' }
             : event.registration_method === 'transfer_manual'
             ? { label: 'Daftar', Icon: ClipboardList, href: user ? `/events/${event.id}/daftar` : `/events/${event.id}/masuk` }
@@ -542,7 +613,7 @@ function EventDetailSingle() {
         return (
             <>
                 <Head title={`${event.title} - SIMPLE`} />
-                <EventDetailMobile event={event} parts={parts} hasHadiah={hasHadiah} cta={cta} statusText={st.text(event.status.label) + (event.status.key !== 'selesai' && event.registration_state === 'ditutup' ? ' · Pendaftaran ditutup' : '')} statusDot={st.dot} share={share} copied={copied} />
+                <EventDetailMobile event={event} parts={partsRaw} hasHadiah={!!(event as unknown as { has_competition?: boolean }).has_competition && (partsRaw?.branches ?? []).some((b) => b.info)} cta={cta} statusText={st.text(event.status.label) + (event.status.key !== 'selesai' && event.registration_state === 'ditutup' ? ' · Pendaftaran ditutup' : '')} statusDot={st.dot} share={share} copied={copied} />
             </>
         );
     }
@@ -646,7 +717,7 @@ function EventDetailSingle() {
                                         <div className={infoBox}>
                                             <p className={eyebrow}><Ticket className="h-4 w-4 text-indigo-700" />Biaya Pendaftaran</p>
                                             <p className="mt-3 text-lg font-bold">
-                                                {feeRange(event.registration_fee_min ?? event.registration_fee, event.registration_fee_max ?? event.registration_fee)}
+                                                {(() => { const e = event as any; const mn = e.registration_fee_min ?? e.registration_fee; const mx = e.registration_fee_max ?? e.registration_fee; const base = !e.fee_applies && mn < mx ? `Mulai dari Rp${new Intl.NumberFormat('id-ID').format(mn)}` : feeRange(mn, mx, e.fee_applies); return base + (e.fee_per_person && mx > 0 ? ' / orang' : ''); })()}
                                             </p>
                                         </div>
                                     </div>
@@ -682,7 +753,7 @@ function EventDetailSingle() {
                             </div>
                         </section>
 
-                        {event.children.length > 0 && !event.children.some((c) => c.ticket_price != null) && (
+                        {false && event.children.length > 0 && !event.children.some((c) => c.ticket_price != null) && (
                             <section id="kegiatan" className="mt-6 scroll-mt-28">
                                 <h2 className="text-xl font-bold">Pilih Kegiatan</h2>
                                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Event ini terdiri dari beberapa kegiatan. Pilih salah satu untuk melihat detail dan mendaftar.</p>
@@ -715,9 +786,37 @@ function EventDetailSingle() {
                             </section>
                         )}
 
+                        {false && (() => {
+                            const e = event as any;
+                            const kids = event.children as any[];
+                            const prices = kids.map((c) => Number(c.ticket_price ?? c.registration_fee ?? 0));
+                            const paid = prices.filter((p) => p > 0);
+                            const team = kids.some((c) => c.competition_type === 'team');
+                            const fee = paid.length === 0 ? 'Gratis' : `${new Set(prices).size > 1 ? 'Mulai dari ' : ''}${`Rp${new Intl.NumberFormat('id-ID').format(Math.min(...paid))}`}${team ? ' / orang' : ''}`;
+                            const starts = kids.map((c) => c.starts_at).filter(Boolean).sort();
+                            const ends = kids.map((c) => c.ends_at ?? c.starts_at).filter(Boolean).sort();
+                            const from = starts[0];
+                            const to = ends[ends.length - 1];
+                            const bits = [
+                                `${kids.length} kegiatan`,
+                                from ? (to && to !== from ? `${shortDate(from)} – ${shortDate(to)}` : shortDate(from)) : null,
+                                e.location || kids.find((c) => c.location)?.location || null,
+                                fee,
+                            ].filter(Boolean);
+                            return (
+                                <section className="mt-6 rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur md:p-5 dark:border-white/10 dark:bg-slate-900/50">
+                                    {e.description && <p className="line-clamp-3 whitespace-pre-line text-sm leading-6 text-slate-700 dark:text-slate-200">{e.description}</p>}
+                                    <p className="mt-2 text-sm font-bold text-indigo-700 dark:text-indigo-300">{bits.join(' · ')}</p>
+                                    {team && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Satu akun bisa ikut beberapa kegiatan, tetapi hanya sekali di tiap kegiatan.</p>}
+                                </section>
+                            );
+                        })()}
+
+                        {event.children.length > 0 && <SubEventPicker kids={event.children as any[]} sel={selKid?.slug ?? ''} onPick={pickSub} />}
+
                         {/* Tab */}
                         <div className="mt-6 flex gap-1 rounded-2xl border border-white/70 bg-white/60 p-1.5 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-900/40">
-                            {event.children.length > 0 && <button onClick={() => setTab('kegiatan')} className={tabBtn(tab === 'kegiatan')}>Kegiatan · {event.children.length}</button>}
+                            
                             <button onClick={() => setTab('info')} className={tabBtn(tab === 'info')}>Informasi</button>
                             {hasHadiah && <button onClick={() => setTab('hadiah')} className={tabBtn(tab === 'hadiah')}>Hadiah</button>}
                             <button onClick={() => setTab('peserta')} className={tabBtn(tab === 'peserta')}>Peserta</button>
@@ -729,10 +828,10 @@ function EventDetailSingle() {
                             ) : tab === 'hadiah' ? (
                                 <HadiahTab data={parts} />
                             ) : tab === 'peserta' ? (
-                                <PesertaTab data={(event as unknown as { participants?: Participants }).participants} />
+                                <PesertaTab data={parts} />
                             ) : (
                                 <>
-                                    <section className={card}>
+                                    <section className={card + (event.children.length > 0 ? ' hidden' : '')}>
                                         <SectionTitle icon={Info}>Tentang Event</SectionTitle>
                                         {event.description ? (
                                             <p className="mt-6 whitespace-pre-line break-words text-sm leading-7 text-slate-700 dark:text-slate-200">{event.description}</p>
@@ -740,6 +839,7 @@ function EventDetailSingle() {
                                             <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">Deskripsi belum tersedia.</p>
                                         )}
                                     </section>
+                                    {event.children.length > 0 && selKid && <SubEventPanel event={event} c={selKid} />}
                                     {event.juknis && (
                                         <section id="juknis" className={card}>
                                             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -765,7 +865,7 @@ function EventDetailSingle() {
 
 
 
-                                <section className={card}>
+                                <section className={card + (event.children.length > 0 ? ' hidden' : '')}>
                                     <SectionTitle icon={Phone}>Kontak Panitia</SectionTitle>
                                     {event.children.some((c) => c.contact) ? (
                                         <div className="mt-6 space-y-8">
