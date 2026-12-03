@@ -42,6 +42,7 @@ export default function Checkin({ eventId, rows: initial, subs: subList }: Props
     const [perPage, setPerPage] = useState(10);
     const [busy, setBusy] = useState('');
     const [err, setErr] = useState('');
+    const [fo, setFo] = useState(false);
     const phone = usePhone();
 
     const mark = useCallback((code: string, at: string) => {
@@ -194,34 +195,53 @@ export default function Checkin({ eventId, rows: initial, subs: subList }: Props
                                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                 <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Cari ID, nama, pembeli, kode" className={`${field} h-[42px] w-64 pl-9`} />
                             </div>
-                            {types.length > 1 && (
-                                <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={`${field} h-[42px]`}>
-                                    <option value="">Semua jenis tiket</option>
-                                    {types.map((t) => <option key={t} value={t}>{t}</option>)}
-                                </select>
+                            {(types.length > 1 || showKind || hasSub) && (
+                                <div className="relative">
+                                    <button type="button" onClick={() => setFo((v) => !v)} className={`${field} inline-flex h-[42px] items-center gap-2 font-bold`} aria-expanded={fo}>
+                                        Filter
+                                        {(type ? 1 : 0) + (kind ? 1 : 0) + (sub ? 1 : 0) > 0 && (
+                                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-700 px-1.5 text-[11px] font-extrabold text-white">{(type ? 1 : 0) + (kind ? 1 : 0) + (sub ? 1 : 0)}</span>
+                                        )}
+                                    </button>
+                                    {fo && (
+                                        <>
+                                            <div className="fixed inset-0 z-10" onClick={() => setFo(false)} />
+                                            <div className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-slate-900">
+                                                {showKind && (
+                                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Jenis
+                                                        <select value={kind} onChange={(e) => { setKind(e.target.value as '' | 'pengunjung' | 'peserta'); setPage(1); }} className={`${field} mt-1 h-[42px] w-full normal-case tracking-normal`}>
+                                                            <option value="">Semua · {inSub.filter((r) => r.at).length}/{inSub.length}</option>
+                                                            <option value="pengunjung">Pengunjung · {kindStat.pengunjung.h}/{kindStat.pengunjung.t}</option>
+                                                            <option value="peserta">Peserta · {kindStat.peserta.h}/{kindStat.peserta.t}</option>
+                                                        </select>
+                                                    </label>
+                                                )}
+                                                {hasSub && (
+                                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Sub-event
+                                                        <select value={sub} onChange={(e) => { setSub(e.target.value); setPage(1); }} className={`${field} mt-1 h-[42px] w-full normal-case tracking-normal`}>
+                                                            <option value="">Semua · {rows.filter((r) => r.at).length}/{rows.length}</option>
+                                                            {subs.map((s) => <option key={s} value={s}>{s} · {subStat[s]?.h ?? 0}/{subStat[s]?.t ?? 0}</option>)}
+                                                        </select>
+                                                    </label>
+                                                )}
+                                                {types.length > 1 && (
+                                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Jenis tiket
+                                                        <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={`${field} mt-1 h-[42px] w-full normal-case tracking-normal`}>
+                                                            <option value="">Semua jenis tiket</option>
+                                                            {types.map((t) => <option key={t} value={t}>{t}</option>)}
+                                                        </select>
+                                                    </label>
+                                                )}
+                                                <div className="flex items-center justify-between pt-1">
+                                                    <button type="button" onClick={() => { setType(''); setKind(''); setSub(''); setPage(1); }} className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Reset</button>
+                                                    <button type="button" onClick={() => setFo(false)} className="rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-800">Selesai</button>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
                             )}
                         </div>
-                                                {showKind && (
-                            <div className="flex flex-wrap gap-2">
-                                {([['', 'Semua', { t: inSub.length, h: inSub.filter((r) => r.at).length }], ['pengunjung', 'Pengunjung', kindStat.pengunjung], ['peserta', 'Peserta', kindStat.peserta]] as const).map(([k, l, st]) => (
-                                    <button key={k} type="button" onClick={() => { setKind(k); setPage(1); }} className={chip(kind === k)}>
-                                        {l} · hadir {st.h} dari {st.t}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                        {hasSub && (
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={() => { setSub(''); setPage(1); }} className={chip(sub === '')}>
-                                    Semua sub-event · {rows.filter((r) => r.at).length}/{rows.length}
-                                </button>
-                                {subs.map((s) => (
-                                    <button key={s} type="button" onClick={() => { setSub(s); setPage(1); }} className={chip(sub === s)}>
-                                        {s} · {subStat[s]?.h ?? 0}/{subStat[s]?.t ?? 0}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
                     </div>
                     {err && <p className="px-5 pb-3 text-xs font-semibold text-rose-600">{err}</p>}
 

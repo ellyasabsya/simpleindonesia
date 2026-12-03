@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Jobs\GenerateCertificate;
 use App\Models\Certificate;
 use App\Models\CertificateBatch;
+use App\Models\CertificateRecipient;
 use App\Models\CertificateTemplate;
 use App\Models\Event;
 use App\Models\Institution;
@@ -91,6 +92,23 @@ class CertificateIssueController extends EventScopedController
             ];
         }
 
+        $list = $all->map(function ($r) use ($issued) {
+            $c = $issued->get($r['category'].'|'.$r['key']);
+
+            return [
+                'key' => $r['key'],
+                'category' => $r['category'],
+                'name' => $r['name'],
+                'code' => $r['code'],
+                'source' => $r['source'],
+                'email' => $r['email'],
+                'detail' => $r['detail'] ?? null,
+                'status' => $c?->status ?? 'belum',
+                'manual_id' => str_starts_with($r['key'], 'manual:') ? (int) substr($r['key'], 7) : null,
+                'award_title' => $r['award_title'] ?? null,
+            ];
+        })->sortBy(fn ($r) => mb_strtolower($r['name']))->values()->all();
+
         $recent = Certificate::where('event_id', $event->id)->where('status', Certificate::ISSUED)
             ->orderByDesc('issued_at')->limit(15)
             ->get(['id', 'category', 'recipient_name', 'certificate_number', 'issued_at'])
@@ -104,7 +122,9 @@ class CertificateIssueController extends EventScopedController
 
         return $this->render('panel/events/certificate-issue', $event, [
             'eventId' => $event->id,
+            'kind' => $event->category ?: (($event->competition_type || $event->children()->exists()) ? 'perlombaan' : 'umum'),
             'categories' => $categories,
+            'recipients' => $list,
             'templates' => $this->templates($inst, $event)->orderByDesc('id')->get(['id', 'name', 'orientation'])->all(),
             'batches' => CertificateBatch::where('event_id', $event->id)->orderByDesc('id')->limit(10)->get()
                 ->map(fn ($b) => $this->presentBatch($b))->all(),
@@ -122,6 +142,8 @@ class CertificateIssueController extends EventScopedController
         $data = $request->validate([
             'category' => ['required', 'string'],
             'template_id' => ['required', 'integer'],
+            'keys' => ['nullable', 'array'],
+            'keys.*' => ['string', 'max:200'],
         ], [
             'template_id.required' => 'Pilih template sertifikat.',
         ]);
@@ -153,6 +175,11 @@ class CertificateIssueController extends EventScopedController
                 ->sortBy(fn ($r) => mb_strtolower($r['name']))
                 ->values();
 
+            $keys = $data['keys'] ?? null;
+            if (is_array($keys) && count($keys) > 0) {
+                $todo = $todo->filter(fn ($r) => in_array($r['key'], $keys, true))->values();
+            }
+
             if ($todo->isEmpty()) {
                 return back()->withErrors(['category' => 'Semua penerima kategori ini sudah memiliki sertifikat.']);
             }
@@ -174,6 +201,48 @@ class CertificateIssueController extends EventScopedController
         } finally {
             $lock->release();
         }
+
+        return back();
+    }
+
+    /* ------------------------------------------------------- penerima manual */
+
+    public function storeRecipient(Request $request, Event $event): RedirectResponse
+    {
+        $this->guard($request, $event);
+
+        $data = $request->validate([
+            'category' => ['required', 'string', 'max:20'],
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'award_title' => ['nullable', 'string', 'max:150'],
+        ], [
+            'name.required' => 'Isi nama penerima.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+        abort_unless(CertificateCategories::valid($data['category']), 422);
+
+        CertificateRecipient::create([
+            'event_id' => $event->id,
+            'category' => $data['category'],
+            'name' => trim($data['name']),
+            'email' => $data['email'] ?: null,
+            'award_title' => $data['category'] === 'khusus' ? ($data['award_title'] ?: null) : null,
+        ]);
+
+        return back();
+    }
+
+    public function destroyRecipient(Request $request, Event $event, int $recipient): RedirectResponse
+    {
+        $this->guard($request, $event);
+
+        $m = CertificateRecipient::where('event_id', $event->id)->findOrFail($recipient);
+        $has = Certificate::where('event_id', $event->id)->where('recipient_key', 'manual:'.$m->id)->exists();
+        if ($has) {
+            return back()->withErrors(['recipient' => 'Penerima ini sudah memiliki sertifikat, tidak bisa dihapus.']);
+        }
+        $m->delete();
 
         return back();
     }

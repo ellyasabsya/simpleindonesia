@@ -281,7 +281,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                     <option value="peserta">Peserta ({rows.length - tix})</option>
                                     <option value="pengunjung">Pengunjung ({tix})</option>
                                 </select>
-                                <a href={`/panel/event/${eventId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor CSV</a>
+                                <a href={`/panel/event/${eventId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor Excel</a>
                                 <a href={`/panel/event/${eventId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
                             </div>
                             {list.length === 0 ? (

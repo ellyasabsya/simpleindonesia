@@ -11,6 +11,21 @@ export default function TeamSlots({ eventId, teamId }: { eventId: number; teamId
     const [email, setEmail] = useState('');
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState('');
+    const [hint, setHint] = useState<'' | 'akun' | 'tanpa_akun' | 'self'>('');
+
+    useEffect(() => {
+        setHint('');
+        const v = email.trim();
+        if (openSlot === null || !/^\S+@\S+\.\S+$/.test(v)) return;
+        const ctl = new AbortController();
+        const id = setTimeout(() => {
+            fetch(`${base}/cek?email=${encodeURIComponent(v)}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: ctl.signal })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((j) => { if (j && ['akun', 'tanpa_akun', 'self'].includes(j.status)) setHint(j.status); })
+                .catch(() => undefined);
+        }, 500);
+        return () => { clearTimeout(id); ctl.abort(); };
+    }, [email, openSlot, base]);
 
     const load = useCallback(() => {
         fetch(base, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
@@ -101,7 +116,10 @@ export default function TeamSlots({ eventId, teamId }: { eventId: number; teamId
                         <button type="button" disabled={busy} onClick={() => { setOpenSlot(null); setMsg(''); }} className="rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100">Batal</button>
                     </div>
                     {msg && <p className="mt-2 text-xs font-semibold text-rose-600">{msg}</p>}
-                    <p className="mt-2 text-xs text-slate-500">Yang belum punya akun SIMPLE tetap menerima undangan. Setelah daftar dengan email ini, mereka bisa menerimanya.</p>
+                    {hint === 'akun' && <p className="mt-2 text-xs font-semibold text-emerald-700">Email ini punya akun SIMPLE. Undangan masuk ke notifikasi mereka dan ke emailnya.</p>}
+                    {hint === 'tanpa_akun' && <p className="mt-2 text-xs font-semibold text-amber-700">Email ini belum punya akun SIMPLE. Undangan tetap dikirim lewat email, dan bisa diterima setelah mereka mendaftar dengan email ini.</p>}
+                    {hint === 'self' && <p className="mt-2 text-xs font-semibold text-rose-600">Ini email Anda sendiri.</p>}
+                    {hint === '' && <p className="mt-2 text-xs text-slate-500">Ketik email lengkap, sistem akan mengecek apakah sudah punya akun SIMPLE.</p>}
                 </div>
             )}
         </div>

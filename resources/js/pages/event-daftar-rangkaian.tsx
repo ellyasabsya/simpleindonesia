@@ -328,6 +328,10 @@ export default function EventDaftarRangkaian({ event, items, bank, user, prefill
     const hasMine = registrations.length > 0;
     const active = mine.length === 0 ? 0 : mine.every((i) => OK.includes(i.status ?? '')) ? 2 : 1;
     const identOk = !!d.contact_name.trim() && !!d.contact_phone.trim() && !!d.contact_email.trim();
+    const waitingRegs = registrations.filter((r) => !OK.includes(r.status) && !BAD.includes(r.status));
+    const waiting = justSent && waitingRegs.length > 0;
+    const waitTotal = waitingRegs.reduce((a, r) => a + r.amount, 0);
+    const waitCats = Array.from(new Set(waitingRegs.flatMap((r) => [r.category, ...r.teams.map((t) => t.category)]).filter((x): x is string => !!x))).join(', ');
 
     const setAns = (k: string, v: string | string[] | File | null) => form.setData('answers', { ...d.answers, [k]: v });
     const fieldInput = (f: Props['fields'][number]) => {
@@ -471,13 +475,18 @@ export default function EventDaftarRangkaian({ event, items, bank, user, prefill
                     </div>
                 )}
 
-                {justSent && (
-                    <div className={`${card} flex items-start gap-3 p-5`}>
-                        <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
-                        <div>
-                            <b className="block text-base">Pendaftaran terkirim</b>
-                            <span className="text-sm text-slate-600 dark:text-slate-300">Panitia akan memverifikasi bukti transfer Anda. Status tiap kegiatan tampil di daftar di bawah.</span>
+                {waiting && (
+                    <div className={`${card} p-8 text-center`}>
+                        <Clock className="mx-auto h-14 w-14 text-amber-500" />
+                        <h2 className="mt-4 text-2xl font-extrabold">Pendaftaran terkirim</h2>
+                        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-300">Panitia akan memeriksa data dan bukti transfer Anda. Buka halaman ini lagi untuk melihat statusnya.</p>
+                        <div className="mx-auto mt-6 max-w-md space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-sm dark:bg-white/5">
+                            <div className="flex justify-between"><span className="text-slate-500">Dikirim</span><span className="font-semibold">{waitingRegs[0]?.at}</span></div>
+                            <div className="flex justify-between gap-4"><span className="text-slate-500">Kegiatan</span><span className="text-right font-semibold">{waitingRegs.map((r) => r.title).join(', ')}</span></div>
+                            {waitCats && <div className="flex justify-between gap-4"><span className="text-slate-500">Kategori</span><span className="text-right font-semibold">{waitCats}</span></div>}
+                            {waitTotal > 0 && <div className="flex justify-between"><span className="text-slate-500">Total tagihan</span><span className="font-extrabold text-blue-600">{rupiah(waitTotal)}</span></div>}
                         </div>
+                        <a href={backUrl} className="mt-6 inline-block rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">Kembali ke halaman event</a>
                     </div>
                 )}
 
@@ -491,7 +500,7 @@ export default function EventDaftarRangkaian({ event, items, bank, user, prefill
                     </div>
                 )}
                 {memberForms.map((mf) => <MemberFormCard key={mf.team_id} eventId={event.id} mf={mf} />)}
-                {hasMine && !showForm && (
+                {hasMine && !showForm && !waiting && !(allDone && active === 2) && (
                     <StatusPanel eventId={event.id} regs={registrations} canAdd={items.some((i) => i.state === 'open')} onAdd={() => setShowForm(true)} />
                 )}
                 {hasMine && showForm && (

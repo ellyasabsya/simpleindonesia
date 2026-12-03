@@ -101,7 +101,7 @@ export default function RegistrasiFormMobile(p: Props) {
                                 <option value="">Semua status</option>
                                 {Object.entries(p.statusMap).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
-                            <a href={'/panel/event/' + p.eventId + '/registrasi/export'} className={'flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /> Ekspor CSV</a>
+                            <a href={'/panel/event/' + p.eventId + '/registrasi/export'} className={'flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /> Ekspor Excel</a>
                             <a href={'/panel/event/' + p.eventId + '/checkin'} className={'col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-medium ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /> Buka scanner</a>
                         </div>
                     </>

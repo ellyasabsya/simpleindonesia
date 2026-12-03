@@ -7,6 +7,7 @@ use App\Models\CertificateEvent;
 use App\Models\CertificateRecipient;
 use App\Models\Event;
 use App\Support\CertificateCategories;
+use App\Support\CertificateRecipients;
 use App\Support\Judging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,7 +29,11 @@ class CertificateController extends EventScopedController
         $this->guard($request, $event);
 
         $category = (string) $request->query('kategori', 'peserta');
-        if (! CertificateCategories::valid($category)) {
+        $awardPick = null;
+        if (str_starts_with($category, 'award:')) {
+            $awardPick = trim(substr($category, 6));
+            $category = 'khusus';
+        } elseif (! CertificateCategories::valid($category)) {
             $category = 'peserta';
         }
         $search = trim((string) $request->query('cari', ''));
@@ -39,12 +44,34 @@ class CertificateController extends EventScopedController
             ->unique(fn ($c) => $c->category.'|'.$c->recipient_key)
             ->keyBy(fn ($c) => $c->category.'|'.$c->recipient_key);
 
-        $all = $this->recipients($event);
+        $all = CertificateRecipients::all($event);
+
+        // Kategori buatan sendiri = penerima manual kategori 'khusus' dengan judul penghargaan.
+        $manualIds = $all->where('category', 'khusus')
+            ->filter(fn ($r) => str_starts_with($r['key'], 'manual:'))
+            ->map(fn ($r) => (int) substr($r['key'], 7))
+            ->all();
+        $titles = $manualIds ? CertificateRecipient::whereIn('id', $manualIds)->pluck('award_title', 'id') : collect();
+        $all = $all->map(function ($r) use ($titles) {
+            $t = null;
+            if ($r['category'] === 'khusus' && str_starts_with($r['key'], 'manual:')) {
+                $t = trim((string) ($titles[(int) substr($r['key'], 7)] ?? ''));
+            }
+            $r['award_title'] = ($t !== null && $t !== '') ? $t : null;
+
+            return $r;
+        });
+        $awardTitles = $all->pluck('award_title')->filter()->unique()->sort()->values();
+        if ($awardPick !== null && ! $awardTitles->contains($awardPick)) {
+            $awardPick = null;
+            $category = 'peserta';
+        }
 
         // Statistik per kategori
         $counts = [];
         foreach (CertificateCategories::keys() as $key) {
-            $rows = $all->where('category', $key);
+            $rows = $all->where('category', $key)
+                ->filter(fn ($r) => $key !== 'khusus' || empty($r['award_title']));
             $statuses = $rows->map(fn ($r) => $issued->get($key.'|'.$r['key'])?->status ?? 'belum');
             $counts[] = [
                 'key' => $key,
@@ -53,6 +80,19 @@ class CertificateController extends EventScopedController
                 'issued' => $statuses->filter(fn ($s) => $s === Certificate::ISSUED)->count(),
                 'revoked' => $statuses->filter(fn ($s) => $s === Certificate::REVOKED)->count(),
                 'manual' => in_array($key, CertificateCategories::MANUAL, true),
+            ];
+        }
+
+        foreach ($awardTitles as $t) {
+            $aRows = $all->where('category', 'khusus')->filter(fn ($r) => ($r['award_title'] ?? null) === $t);
+            $aStatuses = $aRows->map(fn ($r) => $issued->get('khusus|'.$r['key'])?->status ?? 'belum');
+            $counts[] = [
+                'key' => 'award:'.$t,
+                'label' => $t,
+                'total' => $aRows->count(),
+                'issued' => $aStatuses->filter(fn ($s) => $s === Certificate::ISSUED)->count(),
+                'revoked' => $aStatuses->filter(fn ($s) => $s === Certificate::REVOKED)->count(),
+                'manual' => true,
             ];
         }
 
@@ -66,17 +106,21 @@ class CertificateController extends EventScopedController
 
         // Daftar penerima kategori terpilih (cari + halaman)
         $rows = $all->where('category', $category)
+            ->filter(fn ($r) => $awardPick !== null
+                ? ($r['award_title'] ?? null) === $awardPick
+                : ($category !== 'khusus' || empty($r['award_title'])))
             ->when($search !== '', fn (Collection $c) => $c->filter(
                 fn ($r) => str_contains(mb_strtolower($r['name'].' '.$r['code']), mb_strtolower($search))
             ))
             ->sortBy(fn ($r) => mb_strtolower($r['name']))
             ->values();
 
+        $perPage = in_array((int) $request->query('per', 10), [10, 25, 50], true) ? (int) $request->query('per', 10) : 10;
         $page = max(1, (int) $request->query('halaman', 1));
-        $pages = max(1, (int) ceil($rows->count() / self::PER_PAGE));
+        $pages = max(1, (int) ceil($rows->count() / $perPage));
         $page = min($page, $pages);
 
-        $list = $rows->slice(($page - 1) * self::PER_PAGE, self::PER_PAGE)->values()->map(function ($r) use ($issued, $category) {
+        $list = $rows->slice(($page - 1) * $perPage, $perPage)->values()->map(function ($r) use ($issued, $category, $awardPick) {
             $c = $issued->get($category.'|'.$r['key']);
 
             return [
@@ -84,6 +128,7 @@ class CertificateController extends EventScopedController
                 'name' => $r['name'],
                 'code' => $r['code'],
                 'source' => $r['source'],
+                'detail' => $awardPick !== null ? null : ($r['detail'] ?? null),
                 'status' => $c?->status ?? 'belum',
                 'number' => $c?->certificate_number,
                 'issued_at' => $c?->issued_at?->toIso8601String(),
@@ -105,12 +150,13 @@ class CertificateController extends EventScopedController
             ])->all();
 
         return $this->render('panel/events/certificates', $event, [
+            'kind' => $event->category ?: (($event->competition_type || $event->children()->exists()) ? 'perlombaan' : 'umum'),
             'stats' => $stats,
             'categories' => $counts,
-            'active' => $category,
+            'active' => $awardPick !== null ? 'award:'.$awardPick : $category,
             'search' => $search,
             'recipients' => $list,
-            'paging' => ['page' => $page, 'pages' => $pages, 'total' => $rows->count()],
+            'paging' => ['page' => $page, 'pages' => $pages, 'total' => $rows->count(), 'per' => $perPage],
             'history' => $history,
         ]);
     }
@@ -147,120 +193,4 @@ class CertificateController extends EventScopedController
         );
     }
 
-    /* ------------------------------------------------------------- penerima */
-
-    /**
-     * Semua calon penerima event (induk + sub-event) dengan kunci stabil.
-     * Bentuk: ['category','key','name','code','source'].
-     */
-    private function recipients(Event $event): Collection
-    {
-        $ids = array_merge([$event->id], $event->children()->pluck('id')->all());
-
-        return $this->participants($ids)
-            ->concat($this->judges($ids))
-            ->concat($this->winners($ids))
-            ->concat($this->manual($event))
-            ->unique(fn ($r) => $r['category'].'|'.$r['key'])
-            ->values();
-    }
-
-    private function participants(array $ids): Collection
-    {
-        $tickets = DB::table('ticket_holders as h')
-            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-            ->whereIn('h.event_id', $ids)
-            ->where('o.status', 'lunas')
-            ->whereNotNull('h.reg_code')
-            ->orderBy('h.id')
-            ->get(['h.reg_code', 'h.holder_name'])
-            ->map(fn ($h) => [
-                'category' => 'peserta',
-                'key' => 'ticket:'.$h->reg_code,
-                'name' => $h->holder_name ?: '-',
-                'code' => (string) $h->reg_code,
-                'source' => 'Tiket',
-            ]);
-
-        $regs = DB::table('event_registrations')
-            ->whereIn('event_id', $ids)
-            ->whereNotNull('reg_code')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn ($r) => in_array(mb_strtolower((string) $r->status), self::APPROVED, true));
-
-        $users = DB::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->pluck('name', 'id');
-
-        return $tickets->concat($regs->map(fn ($r) => [
-            'category' => 'peserta',
-            'key' => 'reg:'.$r->reg_code,
-            'name' => $r->contact_name ?: ($users[$r->user_id] ?? '-'),
-            'code' => (string) $r->reg_code,
-            'source' => 'Pendaftaran',
-        ]));
-    }
-
-    private function judges(array $ids): Collection
-    {
-        return DB::table('judges')->whereIn('event_id', $ids)->orderBy('id')->get()->map(fn ($j) => [
-            'category' => 'juri',
-            'key' => 'judge:'.$j->id,
-            'name' => data_get($j, 'name') ?: 'Juri '.$j->id,
-            'code' => 'JURI-'.str_pad((string) $j->id, 4, '0', STR_PAD_LEFT),
-            'source' => 'Juri',
-        ]);
-    }
-
-    /** Juara 1-3 dibaca dari sistem penilaian yang sudah ada (hanya setelah dikunci/final). */
-    private function winners(array $ids): Collection
-    {
-        $out = collect();
-
-        foreach ($ids as $eventId) {
-            try {
-                $final = DB::table('judging_overall')->where('event_id', $eventId)->whereNotNull('finalized_at')->exists();
-                if (! $final) {
-                    continue;
-                }
-
-                foreach (Judging::categories($eventId) as $cat) {
-                    $names = collect(Judging::participants($eventId, (int) $cat['id']));
-                    $ranking = Judging::ranking($eventId, (int) $cat['id']);
-                    $place = 0;
-
-                    foreach ($ranking as $row) {
-                        if (++$place > 3) {
-                            break;
-                        }
-                        $pid = data_get($row, 'id');
-                        $p = $names->first(fn ($x) => (string) data_get($x, 'id') === (string) $pid);
-                        $code = (string) (data_get($p, 'code') ?? data_get($row, 'code') ?? $pid);
-
-                        $out->push([
-                            'category' => 'juara_'.$place,
-                            'key' => 'win:'.$eventId.':'.(int) $cat['id'].':'.$code,
-                            'name' => (string) (data_get($p, 'name') ?? data_get($row, 'name') ?? '-'),
-                            'code' => $code,
-                            'source' => 'Juara · '.$cat['name'],
-                        ]);
-                    }
-                }
-            } catch (\Throwable $e) {
-                report($e); // skema penilaian berbeda: lewati, jangan menjatuhkan halaman
-            }
-        }
-
-        return $out;
-    }
-
-    private function manual(Event $event): Collection
-    {
-        return CertificateRecipient::where('event_id', $event->id)->orderBy('id')->get()->map(fn ($m) => [
-            'category' => (string) $m->category,
-            'key' => 'manual:'.$m->id,
-            'name' => (string) $m->name,
-            'code' => 'MAN-'.str_pad((string) $m->id, 4, '0', STR_PAD_LEFT),
-            'source' => 'Manual',
-        ]);
-    }
 }

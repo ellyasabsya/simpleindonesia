@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Daftar calon penerima sertifikat satu event (induk + sub-event) dengan kunci stabil.
- * Logika yang sama dengan halaman Sertifikat Digital (Tahap 3), ditambah email dan user_id
- * untuk penerbitan dan notifikasi.
  *
- * Bentuk: ['category','key','name','code','source','email','user_id','award_title'].
+ * Aturan penerima:
+ * - Peserta = satu baris per orang. Lomba tim: anggota tim (team_invitations diterima), bukan akun pendaftar. Pengunjung (tiket) tidak dapat.
+ * - Juri dan panitia tidak otomatis: ditambahkan manual lewat "Tambah penerima".
+ * - Juara 1-3 otomatis setelah penilaian dikunci.
+ *
+ * Bentuk: ['category','key','name','code','source','email','user_id','award_title','detail'].
  */
 class CertificateRecipients
 {
@@ -23,7 +26,6 @@ class CertificateRecipients
         $ids = array_merge([$event->id], $event->children()->pluck('id')->all());
 
         return self::participants($ids)
-            ->concat(self::judges($ids))
             ->concat(self::winners($ids))
             ->concat(self::manual($event))
             ->unique(fn ($r) => $r['category'].'|'.$r['key'])
@@ -35,7 +37,7 @@ class CertificateRecipients
         return self::all($event)->where('category', $category)->values();
     }
 
-    private static function row(string $category, string $key, $name, string $code, string $source, $email = null, $userId = null, $award = null): array
+    private static function row(string $category, string $key, $name, string $code, string $source, $email = null, $userId = null, $award = null, $detail = null): array
     {
         return [
             'category' => $category,
@@ -46,51 +48,69 @@ class CertificateRecipients
             'email' => $email ? (string) $email : null,
             'user_id' => $userId ? (int) $userId : null,
             'award_title' => $award ? (string) $award : null,
+            'detail' => $detail ? (string) $detail : null,
         ];
     }
 
+    /**
+     * Peserta per orang. Lomba individu: pendaftar. Lomba tim: anggota tim yang sudah menerima undangan
+     * (akun pendaftar/ketua pendaftaran tidak ikut kecuali dia sendiri tercatat sebagai anggota).
+     */
     private static function participants(array $ids): Collection
     {
-        $holders = DB::table('ticket_holders as h')
-            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-            ->whereIn('h.event_id', $ids)
-            ->where('o.status', 'lunas')
-            ->whereNotNull('h.reg_code')
-            ->orderBy('h.id')
-            ->get(['h.reg_code', 'h.holder_name', 'h.ticket_order_id']);
+        $teamEventIds = DB::table('events')->whereIn('id', $ids)->where('competition_type', 'team')
+            ->pluck('id')->map(fn ($i) => (int) $i)->all();
 
-        $orders = DB::table('ticket_orders')
-            ->whereIn('id', $holders->pluck('ticket_order_id')->unique()->all())
-            ->get()->keyBy('id');
-
-        $tickets = $holders->map(function ($h) use ($orders) {
-            $o = $orders->get($h->ticket_order_id);
-
-            return self::row('peserta', 'ticket:'.$h->reg_code, $h->holder_name, (string) $h->reg_code, 'Tiket',
-                data_get($o, 'buyer_email'), data_get($o, 'user_id'));
-        });
-
-        $regs = DB::table('event_registrations')
+        $approved = DB::table('event_registrations')
             ->whereIn('event_id', $ids)
-            ->whereNotNull('reg_code')
             ->orderBy('id')
             ->get()
             ->filter(fn ($r) => in_array(mb_strtolower((string) $r->status), self::APPROVED, true));
 
-        $users = DB::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->pluck('name', 'id');
+        $solo = $approved->filter(fn ($r) => $r->reg_code && ! in_array((int) $r->event_id, $teamEventIds, true));
+        $teamRegIds = $approved->filter(fn ($r) => in_array((int) $r->event_id, $teamEventIds, true))->pluck('id')->all();
 
-        return $tickets->concat($regs->map(fn ($r) => self::row(
-            'peserta', 'reg:'.$r->reg_code, $r->contact_name ?: ($users[$r->user_id] ?? '-'), (string) $r->reg_code,
-            'Pendaftaran', $r->contact_email, $r->user_id
-        )));
-    }
+        $members = $teamRegIds
+            ? DB::table('team_invitations as ti')
+                ->join('registration_teams as rt', 'rt.id', '=', 'ti.registration_team_id')
+                ->whereIn('rt.event_registration_id', $teamRegIds)
+                ->where('ti.status', 'diterima')
+                ->whereNotNull('ti.user_id')
+                ->orderBy('ti.id')
+                ->get(['ti.user_id', 'ti.participant_code as ti_code', 'rt.participant_code as rt_code', 'rt.reg_code as rt_reg'])
+            : collect();
 
-    private static function judges(array $ids): Collection
-    {
-        return DB::table('judges')->whereIn('event_id', $ids)->orderBy('id')->get()->map(fn ($j) => self::row(
-            'juri', 'judge:'.$j->id, data_get($j, 'name') ?: 'Juri '.$j->id,
-            'JURI-'.str_pad((string) $j->id, 4, '0', STR_PAD_LEFT), 'Juri', data_get($j, 'email'), data_get($j, 'user_id')
+        $entries = collect();
+        foreach ($solo->filter(fn ($r) => $r->user_id) as $r) {
+            $entries->push(['uid' => (int) $r->user_id, 'code' => (string) ($r->participant_code ?: $r->reg_code), 'name' => $r->contact_name, 'email' => $r->contact_email]);
+        }
+        foreach ($members as $m) {
+            $entries->push(['uid' => (int) $m->user_id, 'code' => (string) ($m->ti_code ?: $m->rt_code ?: $m->rt_reg), 'name' => null, 'email' => null]);
+        }
+
+        $users = DB::table('users')
+            ->whereIn('id', $entries->pluck('uid')->unique()->all())
+            ->get(['id', 'name', 'email'])
+            ->keyBy('id');
+
+        $perUser = $entries->groupBy('uid')->map(function ($g, $uid) use ($users) {
+            $u = $users->get($uid);
+            $first = $g->first();
+            $code = (string) ($g->pluck('code')->filter()->first() ?: ('USR-'.$uid));
+
+            return self::row(
+                'peserta', 'user:'.$uid, data_get($u, 'name') ?: $first['name'], $code, 'Pendaftaran',
+                data_get($u, 'email') ?: $first['email'], $uid, null, $g->count().' lomba'
+            );
+        })->values();
+
+        // Pendaftaran individu tanpa akun tetap tampil supaya tidak hilang diam-diam.
+        $tanpaAkun = $solo->filter(fn ($r) => ! $r->user_id)->map(fn ($r) => self::row(
+            'peserta', 'reg:'.$r->reg_code, $r->contact_name, (string) $r->reg_code, 'Pendaftaran',
+            $r->contact_email, null, null, 'Tanpa akun'
         ));
+
+        return $perUser->concat($tanpaAkun)->values();
     }
 
     /** Juara 1-3 dari sistem penilaian yang ada, hanya setelah dikunci/final. */
@@ -136,7 +156,7 @@ class CertificateRecipients
     {
         return CertificateRecipient::where('event_id', $event->id)->orderBy('id')->get()->map(fn ($m) => self::row(
             (string) $m->category, 'manual:'.$m->id, $m->name, 'MAN-'.str_pad((string) $m->id, 4, '0', STR_PAD_LEFT),
-            'Manual', $m->email, $m->user_id, $m->award_title
+            'Manual', $m->email, $m->user_id, $m->award_title, $m->award_title
         ));
     }
 }

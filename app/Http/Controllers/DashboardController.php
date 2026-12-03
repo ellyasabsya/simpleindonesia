@@ -180,7 +180,7 @@ class DashboardController extends Controller
             'history' => $history,
             'isJudge' => \Illuminate\Support\Facades\DB::table('judges')->where('user_id', $user->id)->where('active', 1)->exists(),
             'judgeTasks' => \Illuminate\Support\Facades\DB::table('judges')->where('user_id', $user->id)->where('active', 1)->where('category_id', '!=', -1)->count(),
-            'invitations' => collect(\App\Support\JudgeInvites::forUser($user->id))->concat(\App\Models\InstitutionMember::where('user_id', $user->id)
+            'invitations' => collect(\App\Support\JudgeInvites::forUser($user->id))->concat($this->teamInvites($user))->concat(\App\Models\InstitutionMember::where('user_id', $user->id)
                 ->where('status', 'menunggu')
                 ->latest('id')->get()
                 ->map(function ($m) {
@@ -204,5 +204,26 @@ class DashboardController extends Controller
                 ['label' => 'Event tayang', 'done' => $published > 0],
             ],
         ]);
+    }
+
+    /** Undangan jadi peserta tim yang masih menunggu, untuk email akun ini. id = token, dipakai tombol Terima/Tolak. */
+    private function teamInvites($user): array
+    {
+        return \Illuminate\Support\Facades\DB::table('team_invitations as i')
+            ->join('registration_teams as t', 't.id', '=', 'i.registration_team_id')
+            ->join('events as c', 'c.id', '=', 'i.event_id')
+            ->leftJoin('users as u', 'u.id', '=', 'i.invited_by')
+            ->where('i.status', 'menunggu')
+            ->where('t.status', 'terdaftar')
+            ->whereRaw('lower(i.email) = ?', [mb_strtolower(trim((string) $user->email))])
+            ->orderByDesc('i.id')
+            ->get(['i.token', 'i.created_at', 't.name as team', 'c.title', 'u.name as inviter'])
+            ->map(fn ($r) => [
+                'id' => $r->token,
+                'kind' => 'event',
+                'from' => $r->inviter ?: 'Panitia tim',
+                'title' => 'Diundang ke tim '.$r->team.' · '.$r->title,
+                'date' => \Illuminate\Support\Carbon::parse($r->created_at)->toDateString(),
+            ])->values()->all();
     }
 }

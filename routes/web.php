@@ -43,6 +43,7 @@ Route::get('/events/{event}/daftar-rangkaian', [\App\Http\Controllers\SeriesRegi
 Route::post('/events/{event}/daftar-rangkaian/kegiatan/{reg}/data', [\App\Http\Controllers\SeriesRegistrationController::class, 'saveData'])->whereNumber('event')->whereNumber('reg')->middleware(['auth', 'verified', 'throttle:20,1'])->name('daftar.rangkaian.data');
 Route::post('/events/{event}/daftar-rangkaian/tim/{team}/data-anggota', [\App\Http\Controllers\SeriesRegistrationController::class, 'saveMemberData'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified', 'throttle:20,1'])->name('daftar.rangkaian.anggota');
 Route::get('/events/{event}/daftar-rangkaian/tim/{team}/undangan', [\App\Http\Controllers\TeamInvitationController::class, 'index'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified'])->name('tim.undangan.index');
+Route::get('/events/{event}/daftar-rangkaian/tim/{team}/undangan/cek', [\App\Http\Controllers\TeamInvitationController::class, 'lookup'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified', 'throttle:30,1'])->name('tim.undangan.cek');
 Route::post('/events/{event}/daftar-rangkaian/tim/{team}/undangan', [\App\Http\Controllers\TeamInvitationController::class, 'store'])->whereNumber('event')->whereNumber('team')->middleware(['auth', 'verified', 'throttle:20,1'])->name('tim.undangan.store');
 Route::delete('/events/{event}/daftar-rangkaian/tim/{team}/undangan/{slot}', [\App\Http\Controllers\TeamInvitationController::class, 'cancel'])->whereNumber('event')->whereNumber('team')->whereNumber('slot')->middleware(['auth', 'verified'])->name('tim.undangan.cancel');
 Route::get('/undangan/{token}', [\App\Http\Controllers\TeamInvitationController::class, 'show'])->middleware('auth')->name('undangan.show');
@@ -242,6 +243,7 @@ Route::middleware([
         Route::put('event/{event}/registrasi/form', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'update'])->name('event.form');
         Route::post('event/{event}/registrasi/form/kirim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'send'])->name('event.form.send');
         Route::get('event/{event}/registrasi/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'export'])->name('event.form.export');
+        Route::get('event/{event}/registrasi/export-tim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportTim'])->name('event.form.export-tim');
         Route::delete('event/{event}/registrasi/pendaftar/{reg}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'destroy'])->whereNumber('reg')->name('event.form.destroy');
         Route::get('event/{event}/registrasi/berkas/{reg}/{key}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'berkas'])->whereNumber('reg')->where('key', 'f_[a-z0-9]+')->name('event.form.file');
         Route::patch('event/{event}/registrasi/pendaftar/{reg}/status', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'review'])->whereNumber('reg')->name('event.form.review');
@@ -252,6 +254,8 @@ Route::middleware([
         Route::get('event/{event}/sertifikat/terbitkan', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'index'])->whereNumber('event')->name('event.sertifikat.terbit');
         Route::post('event/{event}/sertifikat/terbitkan', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'start'])->whereNumber('event')->name('event.sertifikat.terbit.mulai');
         Route::get('event/{event}/sertifikat/terbitkan/progres', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'progress'])->whereNumber('event')->name('event.sertifikat.terbit.progres');
+        Route::post('event/{event}/sertifikat/terbitkan/penerima', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'storeRecipient'])->whereNumber('event')->name('event.sertifikat.terbit.penerima.simpan');
+        Route::delete('event/{event}/sertifikat/terbitkan/penerima/{recipient}', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'destroyRecipient'])->whereNumber(['event', 'recipient'])->name('event.sertifikat.terbit.penerima.hapus');
         Route::get('event/{event}/sertifikat/berkas/{certificate}', [\App\Http\Controllers\Panel\CertificateIssueController::class, 'file'])->whereNumber(['event', 'certificate'])->name('event.sertifikat.berkas');
         Route::get('event/{event}/sertifikat/desain', [\App\Http\Controllers\Panel\CertificateDesignController::class, 'index'])->whereNumber('event')->name('event.sertifikat.desain');
         Route::post('event/{event}/sertifikat/desain', [\App\Http\Controllers\Panel\CertificateDesignController::class, 'store'])->whereNumber('event')->name('event.sertifikat.desain.simpan');

@@ -282,79 +282,204 @@ class RegistrationFormController extends Controller
         return back();
     }
 
+    /** Ekspor pendaftar ke Excel. Event induk: semua kegiatan di bawahnya, dengan kolom Sub-event. */
     public function export(Request $request, Event $event): StreamedResponse
     {
         $this->own($request, $event);
-        $isTeam = $event->competition_type === 'team';
-        $fields = $isTeam ? [] : \App\Support\FormFields::all($event);
+        $kids = Event::where('parent_id', $event->id)->orderBy('sub_order')->orderBy('id')->get();
+        $multi = $kids->isNotEmpty();
+        $events = $multi ? $kids : collect([$event]);
+        $fields = $events->every(fn ($e) => $e->competition_type === 'team') ? [] : \App\Support\FormFields::all($event);
         $tz = config('app.agenda_timezone', 'Asia/Jakarta');
-        $cats = DB::table('event_participant_categories')->where('event_id', $event->id)->pluck('name', 'id');
-        // Cegah rumus spreadsheet dari isian pendaftar.
-        $safe = fn ($v) => is_string($v) && $v !== '' && str_contains("=+-@\t\r", $v[0]) ? "'".$v : $v;
-        $name = 'pendaftar-'.Str::slug($event->title ?: 'event').'.csv';
+        $name = 'pendaftar-'.Str::slug($event->title ?: 'event').'.xlsx';
 
-        return response()->streamDownload(function () use ($event, $fields, $tz, $cats, $safe) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_merge(
-                ['Nama', 'Email', 'WhatsApp', 'Sekolah / Instansi', 'Kategori', 'Tim', 'Status', 'Total tagihan', 'Waktu daftar', 'Kehadiran'],
-                array_map(fn ($f) => $safe($f['label']), $fields)
-            ), ',', '"', '\\');
+        return response()->streamDownload(function () use ($events, $tz) {
+            $writer = new \OpenSpout\Writer\XLSX\Writer();
+            $writer->openToFile('php://output');
+            $writer->getCurrentSheet()->setName('Pendaftar');
+            $put = function (array $vals, ?\OpenSpout\Common\Entity\Style\Style $style = null) use ($writer) {
+                $cells = array_map(
+                    fn ($v) => (is_int($v) || is_float($v))
+                        ? \OpenSpout\Common\Entity\Cell::fromValue($v, $style)
+                        : \OpenSpout\Common\Entity\Cell::fromValue((string) ($v ?? ''), $style),
+                    $vals
+                );
+                $writer->addRow(new \OpenSpout\Common\Entity\Row($cells));
+            };
 
-            DB::table('event_registrations')->where('event_id', $event->id)->orderBy('id')->chunk(500, function ($chunk) use ($out, $fields, $tz, $cats, $safe) {
-                $users = DB::table('users')->whereIn('id', $chunk->pluck('user_id'))->get(['id', 'name', 'email'])->keyBy('id');
-                $teams = DB::table('registration_teams')->whereIn('event_registration_id', $chunk->pluck('id'))->orderBy('id')->get()->groupBy('event_registration_id');
-                foreach ($chunk as $r) {
-                    $u = $users->get($r->user_id);
-                    $a = array_merge(json_decode((string) $r->answers, true) ?: [], json_decode((string) $r->followup_answers, true) ?: []);
-                    $row = [
-                        $r->contact_name ?: ($u->name ?? ''),
-                        $r->contact_email ?: ($u->email ?? ''),
-                        $r->contact_phone,
-                        $r->school,
-                        $cats->get($r->participant_category_id),
-                        $teams->get($r->id, collect())->map(fn ($t) => $t->name.($cats->get($t->participant_category_id) ? ' ('.$cats->get($t->participant_category_id).')' : ''))->implode('; '),
-                        $r->status,
-                        (int) $r->total_fee,
-                        Carbon::parse($r->created_at)->setTimezone($tz)->format('Y-m-d H:i'),
-                        $r->checked_in_at ? 'Hadir '.Carbon::parse($r->checked_in_at)->setTimezone($tz)->format('Y-m-d H:i') : 'Belum hadir',
-                    ];
-                    foreach ($fields as $f) {
-                        $v = $a[$f['key']] ?? '';
-                        if (is_array($v) && isset($v['path'])) {
-                            $v = $v['name'] ?? 'berkas';
-                        }
-                        $row[] = is_array($v) ? implode(', ', $v) : $v;
-                    }
-                    fputcsv($out, array_map($safe, $row), ',', '"', '\\');
+            $ids = $events->pluck('id')->all();
+            $titles = $events->pluck('title', 'id');
+            $cats = DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
+            // ATURAN BAKU: hanya tiket peserta (bukan pengunjung/umum).
+            $pesertaTypes = DB::table('ticket_types')->whereIn('event_id', $ids)
+                ->where(fn ($q) => $q->whereNull('audience')->orWhere('audience', 'peserta')->orWhere('name', 'like', 'Pendaftaran%'))
+                ->pluck('id')->all();
+            $typeName = DB::table('ticket_types')->whereIn('event_id', $ids)->pluck('name', 'id');
+            $fmt = fn ($d) => $d ? Carbon::parse($d)->setTimezone($tz)->format('d M Y H:i') : '';
+            $cell = fn ($v) => is_array($v) ? (isset($v['name']) && ! array_is_list($v) ? (string) $v['name'] : implode(', ', array_map(fn ($x) => is_array($x) ? ($x['name'] ?? '') : (string) $x, $v))) : ($v === null ? '' : (string) $v);
+
+            // Kolom form tambahan: sama seperti panel (sub-event non-tim, non-tiket).
+            $fields = [];
+            foreach ($events as $c) {
+                if ($c->competition_type === 'team' || $c->registration_method === 'ticket') {
+                    continue;
                 }
-            });
-            $tixTypes = DB::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
-            $tixRows = DB::table('ticket_holders as h')
-                ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-                ->where('h.event_id', $event->id)->where('o.status', 'lunas')
-                ->orderBy('h.id')
-                ->get(['h.holder_name', 'h.created_at', 'h.checked_in_at', 'h.ticket_type_id', 'o.buyer_name', 'o.buyer_email', 'o.buyer_phone', 'o.quantity', 'o.subtotal']);
-            foreach ($tixRows as $h) {
-                $row = [
-                    $h->holder_name ?: $h->buyer_name,
-                    $h->buyer_email,
-                    $h->buyer_phone,
-                    '',
-                    $tixTypes->get($h->ticket_type_id, 'Tiket'),
-                    '',
-                    'tiket lunas',
-                    (int) $h->quantity > 0 ? intdiv((int) $h->subtotal, (int) $h->quantity) : (int) $h->subtotal,
-                    Carbon::parse($h->created_at)->setTimezone($tz)->format('Y-m-d H:i'),
-                    $h->checked_in_at ? 'Hadir '.Carbon::parse($h->checked_in_at)->setTimezone($tz)->format('Y-m-d H:i') : 'Belum hadir',
-                ];
-                foreach ($fields as $f) {
-                    $row[] = '';
+                foreach (\App\Support\FormFields::all($c) as $f) {
+                    $fields[$f['key']] ??= $f;
                 }
-                fputcsv($out, array_map($safe, $row), ',', '"', '\\');
             }
-            fclose($out);
-        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+            $fields = array_values($fields);
+
+            $rows = [];
+
+            // Pemegang tiket (sama seperti panel).
+            $orders = DB::table('ticket_orders')->whereIn('event_id', $ids)->whereIn('ticket_type_id', $pesertaTypes)->orderByDesc('id')->get();
+            $holders = DB::table('ticket_holders')->whereIn('event_id', $ids)->whereIn('ticket_type_id', $pesertaTypes)->get()->groupBy('ticket_order_id');
+            foreach ($orders as $o) {
+                $st = in_array($o->status, ['lunas', 'paid', 'terdaftar'], true) ? 'terdaftar' : (string) $o->status;
+                $type = $typeName[$o->ticket_type_id] ?? '';
+                $i = strrpos($type, ' - ');
+                $cat = $i !== false ? trim(substr($type, $i + 3)) : $type;
+                $list = ($holders[$o->id] ?? collect())->values();
+                $mk = fn ($rid, $name) => [
+                    'rid' => $rid, 'name' => $name, 'by' => '', 'sub' => $titles[$o->event_id] ?? '-',
+                    'school' => '', 'cat' => $cat, 'amount' => (int) $o->quantity > 0 ? intdiv((int) $o->subtotal, (int) $o->quantity) : (int) $o->subtotal, 'proof' => '-', 'status' => $st,
+                    'at' => $fmt($o->created_at), 'ans' => [],
+                ];
+                foreach ($list as $h) {
+                    $rows[] = $mk($h->participant_code ?? $h->reg_code, $h->holder_name ?: '-');
+                }
+                if ($list->isEmpty()) {
+                    foreach ((json_decode((string) $o->holders, true) ?: []) as $n) {
+                        $rows[] = $mk(null, (string) $n);
+                    }
+                }
+            }
+
+            // Pendaftar formulir: satu baris per tim, atau per pendaftar bila bukan tim.
+            $regs = DB::table('event_registrations')->whereIn('event_id', $ids)->orderByDesc('id')->get();
+            $users = DB::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->get(['id', 'name', 'email'])->keyBy('id');
+            $teams = DB::table('registration_teams')->whereIn('event_registration_id', $regs->pluck('id')->all())->orderBy('id')->get()->groupBy('event_registration_id');
+            foreach ($regs as $r) {
+                $u = $users->get($r->user_id);
+                $by = $r->contact_name ?: ($u->name ?? '-');
+                $tl = $teams->get($r->id, collect());
+                $units = $tl->isEmpty() ? [null] : $tl->all();
+                $nt = max(1, $tl->count());
+                $ans = array_merge(
+                    (array) \App\Support\RegistrationForm::publicAnswers($r->answers),
+                    (array) \App\Support\RegistrationForm::publicAnswers($r->followup_answers)
+                );
+                foreach ($units as $tm) {
+                    $rows[] = [
+                        'rid' => $tm ? ($tm->participant_code ?? null) : ($r->participant_code ?? $r->reg_code),
+                        'name' => $tm ? $tm->name : $by,
+                        'by' => $tm ? $by : '',
+                        'sub' => $titles[$r->event_id] ?? '-',
+                        'school' => (string) $r->school,
+                        'cat' => $tm ? ($cats->get($tm->participant_category_id) ?? '') : ($cats->get($r->participant_category_id) ?? ($tl->isEmpty() ? '' : $tl->count().' tim')),
+                        'amount' => $tm ? (int) round($r->total_fee / $nt) : (int) $r->total_fee,
+                        'proof' => $r->payment_proof ? 'Ada' : '-',
+                        'status' => $tm ? (string) (($tm->status ?? null) ?: $r->status) : (string) $r->status,
+                        'at' => $fmt($r->created_at),
+                        'ans' => $ans,
+                    ];
+                }
+            }
+
+            usort($rows, fn ($a, $b) => strcmp((string) ($a['rid'] ?? '~'), (string) ($b['rid'] ?? '~')));
+
+            $put(array_merge(
+                ['ID Peserta', 'Peserta', 'Didaftarkan oleh', 'Sub-event', 'Sekolah / instansi', 'Jenis / kategori', 'Tagihan', 'Bukti', 'Status', 'Waktu'],
+                array_map(fn ($f) => $f['label'].(! empty($f['archived']) ? ' (arsip)' : ''), $fields)
+            ), (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true));
+
+            foreach ($rows as $x) {
+                $put(array_merge([
+                    $x['rid'] ?? '-', $x['name'], $x['by'], $x['sub'], $x['school'], $x['cat'],
+                    (is_int($x['amount']) && $x['amount'] > 0) ? $x['amount'] : '-',
+                    $x['proof'], $x['status'], $x['at'],
+                ], array_map(fn ($f) => $cell($x['ans'][$f['key']] ?? ''), $fields)));
+            }
+            $writer->close();
+        }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    public function exportTim(Request $request, Event $event): StreamedResponse
+    {
+        $this->own($request, $event);
+        $kids = Event::where('parent_id', $event->id)->orderBy('sub_order')->orderBy('id')->get();
+        $kids = ($kids->isNotEmpty() ? $kids : collect([$event]))
+            ->filter(fn ($c) => $c->competition_type === 'team' && $c->registration_method !== 'ticket');
+        $ids = $kids->pluck('id')->all();
+        $name = 'manajemen-tim-'.Str::slug($event->title ?: 'event').'.xlsx';
+
+        return response()->streamDownload(function () use ($ids, $kids) {
+            $writer = new \OpenSpout\Writer\XLSX\Writer();
+            $options = $writer->getOptions();
+            foreach ([1 => 6, 2 => 20, 3 => 20, 4 => 22, 5 => 14, 6 => 24, 7 => 10, 8 => 26, 9 => 12, 10 => 30, 11 => 18, 12 => 24] as $col => $w) {
+                $options->setColumnWidth($w, $col);
+            }
+            $writer->openToFile('php://output');
+            $writer->getCurrentSheet()->setName('Manajemen Tim');
+            $bold = (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true);
+            $C = fn ($v) => \OpenSpout\Common\Entity\Cell::fromValue((string) ($v ?? ''));
+
+            $writer->addRow(new \OpenSpout\Common\Entity\Row(array_map(
+                fn ($h) => \OpenSpout\Common\Entity\Cell::fromValue($h, $bold),
+                ['No', 'ID tim', 'Nama tim', 'Sub-event', 'Kategori', 'Sekolah / instansi', 'Anggota ke', 'Nama anggota', 'Peran', 'Email', 'Telepon', 'Kelengkapan']
+            )));
+
+            if ($ids) {
+                $titles = $kids->pluck('title', 'id');
+                $cats = DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
+                $teams = DB::table('registration_teams as t')
+                    ->join('event_registrations as r', 'r.id', '=', 't.event_registration_id')
+                    ->whereIn('r.event_id', $ids)->where('t.status', 'terdaftar')
+                    ->orderBy('r.event_id')->orderBy('t.id')
+                    ->get(['t.id', 't.name', 't.participant_code', 't.participant_category_id', 'r.event_id', 'r.school']);
+                $tids = $teams->pluck('id')->all();
+                $stats = \App\Support\TeamCompleteness::stats($tids);
+                $mem = DB::table('team_invitations as i')
+                    ->leftJoin('users as u', 'u.id', '=', 'i.user_id')
+                    ->whereIn('i.registration_team_id', $tids)->where('i.status', 'diterima')
+                    ->orderBy('i.slot')
+                    ->get(['i.registration_team_id as tid', 'i.slot', 'i.email', 'u.name as uname', 'u.phone as uphone'])
+                    ->groupBy('tid');
+
+                $no = 0;
+                foreach ($teams as $t) {
+                    $members = $mem->get($t->id, collect())->values();
+                    $st = $stats[$t->id] ?? ['accepted' => $members->count(), 'size' => $members->count()];
+                    $full = (int) $st['accepted'] >= (int) $st['size'];
+                    $status = ($full ? 'Tim lengkap' : 'Menunggu anggota').' · '.$st['accepted'].'/'.$st['size'];
+                    $head = [
+                        $C($t->participant_code ?? '-'),
+                        $C($t->name),
+                        $C($titles[$t->event_id] ?? '-'),
+                        $C($cats[$t->participant_category_id] ?? '-'),
+                        $C($t->school ?? '-'),
+                    ];
+                    $list = $members->isEmpty() ? [null] : $members->all();
+                    foreach ($list as $i => $m) {
+                        $no++;
+                        $writer->addRow(new \OpenSpout\Common\Entity\Row(array_merge(
+                            [\OpenSpout\Common\Entity\Cell::fromValue($no)],
+                            $head,
+                            $m ? [
+                                \OpenSpout\Common\Entity\Cell::fromValue($i + 1),
+                                $C($m->uname ?: $m->email),
+                                $C('Peserta'),
+                                $C($m->email),
+                                $C($m->uphone),
+                            ] : [$C(''), $C(''), $C(''), $C(''), $C('')],
+                            [$C($status)]
+                        )));
+                    }
+                }
+            }
+            $writer->close();
+        }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function berkas(Request $request, Event $event, int $reg, string $key)

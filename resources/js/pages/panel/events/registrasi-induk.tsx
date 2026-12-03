@@ -156,12 +156,19 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
     );
 }
 
-function TeamManagement({ teams }: { teams: TeamCard[] }) {
+function TeamManagement({ teams, parentId }: { teams: TeamCard[]; parentId: number | string }) {
     const [q, setQ] = useState('');
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
+    const [fo, setFo] = useState(false);
+    const [fSub, setFSub] = useState('');
+    const [fCat, setFCat] = useState('');
+    const [fDone, setFDone] = useState('');
+    const subOpts = Array.from(new Set(teams.map((t) => t.sub).filter(Boolean) as string[]));
+    const catOpts = Array.from(new Set(teams.map((t) => t.category).filter(Boolean) as string[]));
+    const nFilter = (fSub ? 1 : 0) + (fCat ? 1 : 0) + (fDone ? 1 : 0);
     const k = q.trim().toLowerCase();
-    const list = teams.filter((t) => !k || [t.name, t.sub ?? '', t.school ?? '', t.code ?? '', ...t.members.flatMap((m) => [m.name, m.email])].some((v) => v.toLowerCase().includes(k)));
+    const list = teams.filter((t) => (!fSub || t.sub === fSub) && (!fCat || t.category === fCat) && (!fDone || (fDone === 'lengkap') === (t.accepted >= t.size)) && (!k || [t.name, t.sub ?? '', t.school ?? '', t.code ?? '', ...t.members.flatMap((m) => [m.name, m.email])].some((v) => v.toLowerCase().includes(k))));
     const pages = Math.max(1, Math.ceil(list.length / perPage));
     const pg = Math.min(page, pages);
     const view = list.slice((pg - 1) * perPage, pg * perPage);
@@ -171,6 +178,47 @@ function TeamManagement({ teams }: { teams: TeamCard[] }) {
         <div className={`${card} overflow-hidden`}>
             <div className="flex flex-wrap items-center gap-3 p-4">
                 <h3 className="mr-auto text-lg font-bold">Manajemen Tim <span className="text-sm font-semibold text-slate-500">({list.length})</span></h3>
+                <div className="relative">
+                    <button type="button" onClick={() => setFo((v) => !v)} aria-expanded={fo} className={`${field} inline-flex h-[42px] items-center gap-2 font-bold`}>
+                        Filter
+                        {nFilter > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-700 px-1.5 text-[11px] font-extrabold text-white">{nFilter}</span>}
+                    </button>
+                    {fo && (
+                        <>
+                            <div className="fixed inset-0 z-10" onClick={() => setFo(false)} />
+                            <div className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-slate-900">
+                                {subOpts.length > 1 && (
+                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Sub-event
+                                        <select value={fSub} onChange={(e) => { setFSub(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                            <option value="">Semua sub-event</option>
+                                            {subOpts.map((x) => <option key={x} value={x}>{x} · {teams.filter((t) => t.sub === x).length}</option>)}
+                                        </select>
+                                    </label>
+                                )}
+                                {catOpts.length > 1 && (
+                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Kategori
+                                        <select value={fCat} onChange={(e) => { setFCat(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                            <option value="">Semua kategori</option>
+                                            {catOpts.map((x) => <option key={x} value={x}>{x} · {teams.filter((t) => t.category === x).length}</option>)}
+                                        </select>
+                                    </label>
+                                )}
+                                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Kelengkapan
+                                    <select value={fDone} onChange={(e) => { setFDone(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                        <option value="">Semua</option>
+                                        <option value="lengkap">Tim lengkap · {teams.filter((t) => t.accepted >= t.size).length}</option>
+                                        <option value="menunggu">Menunggu anggota · {teams.filter((t) => t.accepted < t.size).length}</option>
+                                    </select>
+                                </label>
+                                <div className="flex items-center justify-between pt-1">
+                                    <button type="button" onClick={() => { setFSub(''); setFCat(''); setFDone(''); setPage(1); }} className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Reset</button>
+                                    <button type="button" onClick={() => setFo(false)} className="rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-800">Selesai</button>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+                <a href={`/panel/event/${parentId}/registrasi/export-tim`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor Excel</a>
                 <div className="relative min-w-[220px]">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Cari tim, anggota, atau sekolah" className={`${field} w-full pl-9`} />
@@ -260,6 +308,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
     const [sub, setSub] = useState('');
     const [tab, setTab] = useState<'data' | 'form'>('data');
     const [showTeams, setShowTeams] = useState(false);
+    const [fo, setFo] = useState(false);
     const [q, setQ] = useState('');
     const [st, setSt] = useState('');
     const [tp, setTp] = useState('');
@@ -342,7 +391,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
             {statCard(cur?.isTeam ? 'Tim terdaftar' : 'Pendaftar', String(open(scoped)), cur?.quota ? `dari kuota ${cur.quota}` : sub ? 'sub-event ini' : 'dari semua sub-event', Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300')}
             {statCard('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300')}
             {statCard('Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300')}
-            {statCard('Total pendapatan', rupiah(scoped.filter((r) => r.kind === 'form' && r.status === 'terdaftar').reduce((t, r) => t + r.amount, 0)), 'transfer terverifikasi (tiket belum termasuk)', Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
+            {statCard('Total pendapatan', rupiah(scoped.filter((r) => r.status === 'terdaftar').reduce((t, r) => t + r.amount, 0)), 'transfer terverifikasi + tiket lunas', Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
         </div>
     );
 
@@ -552,24 +601,49 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                     <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={mode === 'ticket' ? 'Cari ID, nama, pembeli, kode' : 'Cari ID, nama, sekolah, sub-event'} className={`${field} w-64 pl-9`} />
                                 </div>
-                                <select value={sub} onChange={(e) => pickSub(e.target.value)} aria-label="Filter sub-event" style={selH} className={field}>
-                                    <option value="">Semua sub-event · {open(rows)}</option>
-                                    {subs.map((c) => <option key={c.id} value={String(c.id)}>{c.title} · {c.count}</option>)}
-                                </select>
-                                {mode === 'ticket' && (
-                                    <select value={tp} onChange={(e) => { setTp(e.target.value); setPage(1); }} style={selH} className={field}>
-                                        <option value="">Semua jenis tiket</option>
-                                        {ticketTypes.map((t) => <option key={t} value={t}>{t}</option>)}
-                                    </select>
+                                <div className="relative">
+                                    <button type="button" onClick={() => setFo((v) => !v)} aria-expanded={fo} style={selH} className={`${field} inline-flex items-center gap-2 font-bold`}>
+                                        Filter
+                                        {(sub ? 1 : 0) + (st ? 1 : 0) + (tp ? 1 : 0) > 0 && (
+                                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-700 px-1.5 text-[11px] font-extrabold text-white">{(sub ? 1 : 0) + (st ? 1 : 0) + (tp ? 1 : 0)}</span>
+                                        )}
+                                    </button>
+                                    {fo && (
+                                        <>
+                                            <div className="fixed inset-0 z-10" onClick={() => setFo(false)} />
+                                            <div className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-slate-900">
+                                                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Sub-event
+                                                    <select value={sub} onChange={(e) => pickSub(e.target.value)} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                                        <option value="">Semua sub-event · {open(rows)}</option>
+                                                        {subs.map((c) => <option key={c.id} value={String(c.id)}>{c.title} · {c.count}</option>)}
+                                                    </select>
+                                                </label>
+                                                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Status
+                                                    <select value={st} onChange={(e) => { setSt(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                                        <option value="">Semua status</option>
+                                                        {statuses.map((x) => <option key={x} value={x}>{STATUS[x]?.label ?? x}</option>)}
+                                                    </select>
+                                                </label>
+                                                {mode === 'ticket' && (
+                                                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Jenis tiket
+                                                        <select value={tp} onChange={(e) => { setTp(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`}>
+                                                            <option value="">Semua jenis tiket</option>
+                                                            {ticketTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+                                                        </select>
+                                                    </label>
+                                                )}
+                                                <div className="flex items-center justify-between pt-1">
+                                                    <button type="button" onClick={() => { pickSub(''); setSt(''); setTp(''); setPage(1); }} className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Reset</button>
+                                                    <button type="button" onClick={() => setFo(false)} className="rounded-lg bg-indigo-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-800">Selesai</button>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                                {(mode === 'form' || mode === 'all') && (
+                                    <a href={`/panel/event/${cur ? cur.id : parentId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor Excel</a>
                                 )}
-                                <select value={st} onChange={(e) => { setSt(e.target.value); setPage(1); }} style={selH} className={field}>
-                                    <option value="">Semua status</option>
-                                    {statuses.map((s) => <option key={s} value={s}>{STATUS[s]?.label ?? s}</option>)}
-                                </select>
-                                {mode === 'form' && cur && (
-                                    <a href={`/panel/event/${cur.id}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor CSV</a>
-                                )}
-                                <a href={`/panel/event/${scanId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
+                                <a href={`/panel/event/${scanId}/checkin`} title="Buka scanner" aria-label="Buka scanner" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /><span className="sr-only">Buka scanner</span></a>
                             </div>
                             {cats.length > 1 && (
                                 <div className="flex flex-wrap items-center gap-2">
@@ -588,11 +662,11 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                             </p>
                         ) : (
                             <div className="overflow-x-auto border-t border-slate-200 dark:border-white/10">
-                                {mode === 'all' && (
+                                {(mode === 'all' || mode === 'form') && (
                                     <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
                                         <thead className="bg-slate-50 dark:bg-white/5">
                                             <tr>
-                                                <th className={`${th} whitespace-nowrap`}>ID Peserta</th><th className={`${th} whitespace-nowrap`}>Peserta</th><th className={`${th} whitespace-nowrap`}>Sub-event</th><th className={`${th} whitespace-nowrap`}>Sekolah / instansi</th><th className={`${th} whitespace-nowrap`}>Jenis / kategori</th><th className={`${th} whitespace-nowrap`}>Tagihan</th><th className={`${th} whitespace-nowrap`}>Bukti</th><th className={`${th} whitespace-nowrap`}>Status</th><th className={`${th} whitespace-nowrap`}>Waktu</th><th className={th} />
+                                                <th className={`${th} whitespace-nowrap`}>ID Peserta</th><th className={`${th} whitespace-nowrap`}>Peserta</th><th className={`${th} whitespace-nowrap`}>Sub-event</th><th className={`${th} whitespace-nowrap`}>Sekolah / instansi</th><th className={`${th} whitespace-nowrap`}>Jenis / kategori</th><th className={`${th} whitespace-nowrap`}>Tagihan</th><th className={`${th} whitespace-nowrap`}>Bukti</th><th className={`${th} whitespace-nowrap`}>Status</th><th className={`${th} whitespace-nowrap`}>Waktu</th>{shown.map((f) => <th key={f.key} className={`${th} whitespace-nowrap`}>{f.label}{f.archived ? ' (arsip)' : ''}</th>)}<th className={th} />
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100 dark:divide-white/10">
@@ -607,7 +681,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                                                     <td className={`${td} font-semibold`}>{r.sub}</td>
                                                     <td className={td}>{r.school ?? ''}</td>
                                                     <td className={td}>{r.is_team && r.teams.length > 0 ? r.teams.map((t, j) => <div key={j} className="flex h-8 items-center">{t.category ? <span className={pill}>{t.category}</span> : <span className="text-xs text-slate-400">-</span>}</div>) : r.category ? <span className={pill}>{catLabel(r)}</span> : r.teams.length > 0 ? `${r.teams.length} tim` : ''}</td>
-                                                    <td className={`${td} whitespace-nowrap`}>{r.kind === 'form' && r.amount > 0 ? rupiah(r.amount) : '-'}</td>
+                                                    <td className={`${td} whitespace-nowrap`}>{r.amount > 0 ? rupiah(r.amount) : '-'}</td>
                                                     <td className={td}>
                                                         {r.kind === 'form' && r.proof ? <a href={`/panel/event/${r.sub_id}/registrasi/bukti/${r.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"><Paperclip className="h-3.5 w-3.5" />Lihat</a> : '-'}
                                                     </td>
@@ -616,9 +690,11 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                                                         {r.status === 'ditolak' && r.note && <div className="mt-1 max-w-[200px] text-xs text-slate-500">{r.note}</div>}
                                                     </td>
                                                     <td className={`${td} whitespace-nowrap`}>{r.at}</td>
+                                                    {shown.map((f) => <td key={f.key} className={td}>{showAnswer(r, f.key)}</td>)}
                                                     <td className={`${td} whitespace-nowrap`}>
                                                         {r.kind === 'form' && r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
                                                         {r.kind === 'form' && r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
+                                                        {mode === 'form' && r.kind === 'form' && <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${r.sub_id}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -652,51 +728,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                                     </table>
                                 )}
 
-                                {mode === 'form' && cur && (
-                                    <table className="w-full min-w-[900px] text-left text-sm">
-                                        <thead className="bg-slate-50 dark:bg-white/5">
-                                            <tr className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                                                <th className="px-5 py-3">{cur.isTeam ? 'Penanggung jawab' : 'Peserta'}</th>
-                                                <th className={th}>Sekolah / instansi</th>
-                                                <th className={th}>{cur.isTeam ? 'Tim' : 'Kategori'}</th>
-                                                {cur.fee > 0 && <th className={th}>Tagihan</th>}
-                                                {cur.fee > 0 && <th className={th}>Bukti</th>}
-                                                <th className={th}>Status</th>
-                                                <th className={th}>Waktu</th>
-                                                {shown.map((f) => <th key={f.key} className={th}>{f.label}{f.archived ? ' (arsip)' : ''}</th>)}
-                                                <th />
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 dark:divide-white/10">
-                                            {view.map((r) => (
-                                                <tr key={r.id} className="align-top">
-                                                    <td className="px-5 py-3"><div className="font-semibold">{r.name}</div><div className="text-xs text-slate-500">{r.email}</div><div className="text-xs text-slate-500">{r.phone}</div></td>
-                                                    <td className="px-3 py-3">{r.school ?? ''}</td>
-                                                    <td className="px-3 py-3">{cur.isTeam ? r.teams.map((t, j) => <div key={j}>{t.name}{t.category ? <span className="text-xs text-slate-500"> ({t.category})</span> : null}</div>) : r.category ?? ''}</td>
-                                                    {cur.fee > 0 && <td className="whitespace-nowrap px-3 py-3">{rupiah(r.amount)}</td>}
-                                                    {cur.fee > 0 && (
-                                                        <td className="px-3 py-3">
-                                                            {r.proof ? <a href={`/panel/event/${r.sub_id}/registrasi/bukti/${r.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"><Paperclip className="h-3.5 w-3.5" />Lihat</a> : '-'}
-                                                        </td>
-                                                    )}
-                                                    <td className="px-3 py-3">
-                                                        {badge(r.status)}<TeamProgress r={r} />
-                                                        {r.status === 'ditolak' && r.note && <div className="mt-1 max-w-[200px] text-xs text-slate-500">{r.note}</div>}
-                                                        {r.status === 'terdaftar' && !cur.isTeam && hasAfter && <div className="mt-1 text-xs text-slate-500">{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</div>}
-                                                    </td>
-                                                    <td className="whitespace-nowrap px-3 py-3">{r.at}</td>
-                                                    {shown.map((f) => <td key={f.key} className="px-3 py-3">{showAnswer(r, f.key)}</td>)}
-                                                    <td className="whitespace-nowrap px-3 py-2">
-                                                        {r.status !== 'terdaftar' && <button type="button" className={`${iconBtn} text-emerald-700`} aria-label="Setujui" title="Setujui" onClick={() => review(r, 'terdaftar')}><Check className="h-4 w-4" /></button>}
-                                                        {r.status !== 'ditolak' && <button type="button" className={`${iconBtn} text-amber-700`} aria-label="Tolak" title="Tolak" onClick={() => review(r, 'ditolak')}><X className="h-4 w-4" /></button>}
-                                                        <button type="button" className={`${iconBtn} text-rose-600`} aria-label="Hapus pendaftar" title="Hapus" onClick={() => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${r.sub_id}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}><Trash2 className="h-4 w-4" /></button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                )}
-                            </div>
+                                                            </div>
                         )}
 
                         {list.length > 0 && (
@@ -720,7 +752,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
                     </div>
                 )}
 
-                {showTeams && <TeamManagement teams={teams} />}
+                {showTeams && <TeamManagement teams={teams} parentId={parentId} />}
 
                 {tab === 'form' && !showTeams && (
                     <div className="flex flex-col gap-4">

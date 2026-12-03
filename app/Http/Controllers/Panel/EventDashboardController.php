@@ -571,6 +571,11 @@ class EventDashboardController extends EventScopedController
         $children = $event->children()->get();
         $ids = $children->pluck('id')->all();
         $titles = $children->pluck('title', 'id');
+        // ATURAN BAKU: Registrasi = peserta lomba saja (form transfer manual + tiket peserta sub-event).
+        // Pengunjung (audience 'umum') hanya di menu Tiket dan Check-in.
+        $pesertaTypes = $db::table('ticket_types')->whereIn('event_id', $ids)
+            ->where(fn ($q) => $q->whereNull('audience')->orWhere('audience', 'peserta')->orWhere('name', 'like', 'Pendaftaran%'))
+            ->pluck('id')->all();
         $typeName = $db::table('ticket_types')->whereIn('event_id', $ids)->pluck('name', 'id');
         $cats = $db::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
         $norm = function ($s) {
@@ -596,9 +601,9 @@ class EventDashboardController extends EventScopedController
         }
 
         // Sub-event bertiket: pemegang tiket (hanya dilihat).
-        $orders = $db::table('ticket_orders')->whereIn('event_id', $ids)->orderByDesc('id')
-            ->get(['id', 'event_id', 'code', 'ticket_type_id', 'buyer_name', 'buyer_email', 'status', 'quantity', 'holders', 'holder_details', 'support_choice', 'created_at']);
-        $holders = $db::table('ticket_holders')->whereIn('event_id', $ids)
+        $orders = $db::table('ticket_orders')->whereIn('event_id', $ids)->whereIn('ticket_type_id', $pesertaTypes)->orderByDesc('id')
+            ->get(['id', 'event_id', 'code', 'ticket_type_id', 'buyer_name', 'buyer_email', 'status', 'quantity', 'subtotal', 'holders', 'holder_details', 'support_choice', 'created_at']);
+        $holders = $db::table('ticket_holders')->whereIn('event_id', $ids)->whereIn('ticket_type_id', $pesertaTypes)
             ->get(['ticket_order_id', 'code', 'reg_code', 'participant_code', 'holder_name'])->groupBy('ticket_order_id');
         foreach ($orders as $o) {
             $st = $norm($o->status);
@@ -624,7 +629,7 @@ class EventDashboardController extends EventScopedController
                 'school' => null,
                 'category' => $typeName[$o->ticket_type_id] ?? null,
                 'status' => $st,
-                'amount' => 0,
+                'amount' => (int) $o->quantity > 0 ? intdiv((int) $o->subtotal, (int) $o->quantity) : (int) $o->subtotal,
                 'proof' => false,
                 'note' => null,
                 'at' => $fmt($o->created_at),

@@ -129,8 +129,8 @@ export default function RegistrasiIndukMobile(p: Props) {
                                     {p.cats.map((c) => <option key={c.name} value={c.name}>{c.name} · {c.n}</option>)}
                                 </select>
                             )}
-                            {mode === 'form' && cur && (
-                                <a href={'/panel/event/' + cur.id + '/registrasi/export'} className={'flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /> Ekspor CSV</a>
+                            {(mode === 'form' || mode === 'all') && (
+                                <a href={'/panel/event/' + (cur ? cur.id : (window.location.pathname.match(/\/panel\/event\/(\d+)/)?.[1] ?? '')) + '/registrasi/export'} className={'flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /> Ekspor Excel</a>
                             )}
                             <a href={'/panel/event/' + p.scanId + '/checkin'} className={'col-span-full flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-medium ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /> Buka scanner</a>
                         </div>

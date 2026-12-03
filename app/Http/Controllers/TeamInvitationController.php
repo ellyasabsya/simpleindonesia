@@ -111,6 +111,18 @@ class TeamInvitationController extends Controller
             throw ValidationException::withMessages(['email' => 'Slot sudah terisi atau email ini sudah terdaftar di lomba dan kategori ini. '.self::SAMA]);
         }
 
+        if ($account) {
+            try {
+                \App\Models\User::find($account->id)?->notify(new \App\Notifications\AdminAlert(
+                    'Undangan jadi peserta tim',
+                    'Anda diundang ke tim "'.$t->name.'" di lomba "'.$t->title.'". Buka untuk menerima atau menolak.',
+                    '/dashboard?tab=undangan'
+                ));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         try {
             Mail::to($email)->send(new TeamInvitationMail($t->name, $t->title, (string) $request->user()->name, url('/undangan/'.$token)));
         } catch (\Throwable $e) {
@@ -120,6 +132,22 @@ class TeamInvitationController extends Controller
         }
 
         return back();
+    }
+
+    /** Cek apakah email sudah punya akun SIMPLE (hanya untuk pemilik tim). */
+    public function lookup(Request $request, Event $event, int $team): JsonResponse
+    {
+        $this->team($request, $event, $team);
+        $email = mb_strtolower(trim((string) $request->query('email')));
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['status' => 'invalid']);
+        }
+        if (mb_strtolower((string) $request->user()->email) === $email) {
+            return response()->json(['status' => 'self']);
+        }
+        $has = DB::table('users')->whereRaw('lower(email) = ?', [$email])->exists();
+
+        return response()->json(['status' => $has ? 'akun' : 'tanpa_akun']);
     }
 
     public function cancel(Request $request, Event $event, int $team, int $slot): RedirectResponse
@@ -134,7 +162,7 @@ class TeamInvitationController extends Controller
     }
 
     /** Halaman konfirmasi undangan (tidak mengubah data, aman dari pemindai email). */
-    public function show(Request $request, string $token): Response
+    public function show(Request $request, string $token): RedirectResponse|Response
     {
         $i = $this->invite($token);
         $mine = mb_strtolower((string) $request->user()->email) === $i->email;
@@ -144,6 +172,7 @@ class TeamInvitationController extends Controller
         if (! $mine) {
             return $this->page('Akun tidak cocok', '<p>Undangan ini ditujukan untuk <b>'.e($i->email).'</b>, sedangkan Anda masuk sebagai <b>'.e($request->user()->email).'</b>. Keluar lalu masuk (atau daftar) dengan email yang diundang.</p>');
         }
+        return redirect('/dashboard?tab=undangan');
         $csrf = csrf_field()->toHtml();
         $form = '<form method="POST" action="'.e(url('/undangan/'.$token.'/terima')).'">'.$csrf.'<button style="background:#2563eb;color:#fff;border:0;padding:12px 20px;border-radius:10px;font-weight:bold">Terima undangan</button></form>'
             .'<form method="POST" action="'.e(url('/undangan/'.$token.'/tolak')).'" style="margin-top:10px">'.$csrf.'<button style="background:#fff;border:1px solid #cbd5e1;padding:10px 20px;border-radius:10px">Tolak</button></form>';
@@ -151,18 +180,19 @@ class TeamInvitationController extends Controller
         return $this->page('Undangan peserta', '<p>Anda diundang ke tim <b>'.e($i->team_name).'</b> di lomba <b>'.e($i->event_title).'</b>.</p>'.$form);
     }
 
-    public function accept(Request $request, string $token): RedirectResponse|Response
+    public function accept(Request $request, string $token): RedirectResponse
     {
         $i = $this->invite($token);
         $user = $request->user();
+        $back = redirect('/dashboard?tab=undangan');
         if ($i->status !== 'menunggu' || mb_strtolower((string) $user->email) !== $i->email) {
-            return $this->page('Tidak bisa diterima', '<p>Undangan tidak berlaku atau bukan untuk akun ini.</p>');
+            return $back->with('error', 'Undangan tidak berlaku atau bukan untuk akun ini.');
         }
         if (\App\Support\ParticipantRules::isJudge((int) $user->id, (int) $i->event_id)) {
-            return $this->page('Tidak bisa diterima', '<p>'.e(\App\Support\ParticipantRules::JUDGE_MSG).'</p>');
+            return $back->with('error', \App\Support\ParticipantRules::JUDGE_MSG);
         }
         if ($i->team_status !== 'terdaftar') {
-            return $this->page('Tim belum aktif', '<p>Tim ini tidak lagi berstatus disetujui, jadi undangan tidak bisa diterima.</p>');
+            return $back->with('error', 'Tim ini tidak lagi berstatus disetujui, jadi undangan tidak bisa diterima.');
         }
 
         $err = null;
@@ -185,7 +215,7 @@ class TeamInvitationController extends Controller
             DB::table('registration_teams')->where('id', $i->registration_team_id)->update(['members' => json_encode(array_values($m), JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
         });
         if ($err) {
-            return $this->page('Tidak bisa diterima', '<p>'.e($err).'</p>');
+            return $back->with('error', $err);
         }
 
         try {
@@ -211,14 +241,16 @@ class TeamInvitationController extends Controller
         return redirect('/events/'.$i->parent_id.'/daftar-rangkaian?undangan=diterima');
     }
 
-    public function decline(Request $request, string $token): RedirectResponse|Response
+    public function decline(Request $request, string $token): RedirectResponse
     {
         $i = $this->invite($token);
         if ($i->status === 'menunggu' && mb_strtolower((string) $request->user()->email) === $i->email) {
             DB::table('team_invitations')->where('id', $i->id)->update(['status' => 'ditolak', 'active_key' => null, 'person_key' => null, 'updated_at' => now()]);
+
+            return redirect('/dashboard?tab=undangan')->with('success', 'Undangan ditolak.');
         }
 
-        return redirect('/');
+        return redirect('/dashboard?tab=undangan')->with('error', 'Undangan tidak berlaku atau bukan untuk akun ini.');
     }
 
     private function invite(string $token): object
