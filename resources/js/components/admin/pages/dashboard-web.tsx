@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import VisitorDaily from '@/components/admin/visitor-daily';
 import AdminLayout from '@/components/admin/admin-layout';
 
 type Stat = { label: string; value: number | string; note?: string };
@@ -76,6 +77,8 @@ export default function AdminDashboard({ pending, platform }: { pending: Stat[];
                     ))}
                 </div>
             </section>
+
+            <VisitorDaily />
         </AdminLayout>
     );
 }

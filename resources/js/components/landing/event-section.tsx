@@ -1,3 +1,4 @@
+import FeaturedSlot from '../mobile/pages/featured-slot';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, CalendarDays, Dumbbell, Layers, MapPin, PartyPopper, Presentation, Store, Tag, Trophy, User } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -159,6 +160,7 @@ export default function EventSection() {
             linkLabel="Lihat Semua Event"
         >
             {events.length === 0 ? (
+                <FeaturedSlot page="event" className="mx-auto max-w-md" fallback={
                 <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-white/70 p-8 text-center backdrop-blur dark:border-white/10 dark:bg-white/5">
                     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
                         <CalendarDays className="h-7 w-7" />
@@ -179,6 +181,7 @@ export default function EventSection() {
                         <a href={waLink('Halo SIMPLE, saya ingin bertanya tentang membuat event.')} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-white px-6 py-3 font-bold text-slate-900 shadow transition hover:bg-slate-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/20">Tanya via WhatsApp</a>
                     </div>
                 </div>
+                } />
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {events.slice(0, 4).map((e) => (

@@ -1,3 +1,4 @@
+import FeaturedSlot from '../pages/featured-slot';
 import { waLink } from '@/lib/contact';
 import { Link } from '@inertiajs/react';
 import { CalendarDays, Check, ChevronDown, Layers, MapPin, Newspaper, Ticket, Trophy } from 'lucide-react';
@@ -231,6 +232,7 @@ export function EventPanel({ events }: { events: EventCard[] }) {
     const [hero, ...others] = events;
     if (!hero)
         return (
+            <FeaturedSlot page="event" fallback={
             <div className={'flex flex-col items-center gap-3 rounded-3xl px-5 py-12 text-center ' + FIELD}>
                 <CalendarDays className="size-7" strokeWidth={1.5} />
                 <p className="text-base font-semibold">Event pertama akan segera hadir</p>
@@ -242,6 +244,7 @@ export function EventPanel({ events }: { events: EventCard[] }) {
                     Atau tanya via WhatsApp
                 </a>
             </div>
+            } />
         );
 
     const soon = others.filter((e) => e.status.key === 'segera').slice(0, 4);

@@ -13,6 +13,8 @@ class DashboardController extends Controller
     {
         // Angka event, tiket, dan transaksi diisi setelah tabelnya dibuat.
         return Inertia::render('admin/dashboard', [
+            'visitorMonthly' => \App\Support\VisitorStats::tiles(),
+            'visitorDaily' => \App\Support\VisitorStats::daily(),
             'pending' => [
                 ['label' => 'Event menunggu review', 'value' => \App\Models\Event::whereNull('parent_id')->where('status', 'pending')->count()],
                 ['label' => 'Pesanan tiket menunggu verifikasi', 'value' => \Illuminate\Support\Facades\DB::table('ticket_orders')->where('status', 'menunggu_verifikasi')->count()],

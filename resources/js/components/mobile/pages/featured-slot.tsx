@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 type Promo = { id: number; title: string; image: string; href: string };
 
@@ -19,8 +19,9 @@ function Gold() {
     );
 }
 
-export default function FeaturedSlot({ page }: { page?: 'event' | 'tiket' | 'voting' }) {
+export default function FeaturedSlot({ page, fallback, className = '', flat = false }: { page?: 'event' | 'tiket' | 'voting'; fallback?: ReactNode; className?: string; flat?: boolean }) {
     const [promos, setPromos] = useState<Promo[]>([]);
+    const [loaded, setLoaded] = useState(false);
     const [idx, setIdx] = useState(0);
     const box = useRef<HTMLDivElement>(null);
     const hold = useRef(0);
@@ -33,7 +34,10 @@ export default function FeaturedSlot({ page }: { page?: 'event' | 'tiket' | 'vot
             .then((d) => {
                 if (!off && Array.isArray(d)) setPromos(d);
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => {
+                if (!off) setLoaded(true);
+            });
         return () => {
             off = true;
         };
@@ -51,7 +55,10 @@ export default function FeaturedSlot({ page }: { page?: 'event' | 'tiket' | 'vot
         return () => clearInterval(t);
     }, [promos.length]);
 
-    if (promos.length === 0) return <Gold />;
+    if (promos.length === 0) {
+        if (fallback !== undefined) return loaded ? <>{fallback}</> : null;
+        return <Gold />;
+    }
 
     return (
         <div
@@ -59,7 +66,7 @@ export default function FeaturedSlot({ page }: { page?: 'event' | 'tiket' | 'vot
             role="region"
             aria-roledescription="carousel"
             aria-label="Promo"
-            className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl shadow-[0_8px_24px_rgba(230,168,0,0.35)] ring-1 ring-amber-200/80"
+            className={'relative aspect-[4/5] w-full overflow-hidden ' + (flat ? '' : 'rounded-3xl shadow-[0_8px_24px_rgba(230,168,0,0.35)] ring-1 ring-amber-200/80 ') + className}
         >
             <div
                 ref={box}

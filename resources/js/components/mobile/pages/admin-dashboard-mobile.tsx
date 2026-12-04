@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import VisitorDaily from '@/components/admin/visitor-daily';
 import { CARD, MUTED } from '../kit/soft';
 
 type Stat = { label: string; value: number | string; note?: string };
@@ -53,6 +54,8 @@ export default function AdminDashboardMobile({ pending, platform, total }: { pen
                     ))}
                 </div>
             </section>
+
+            <VisitorDaily />
         </div>
     );
 }

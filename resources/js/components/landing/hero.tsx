@@ -1,3 +1,4 @@
+import FeaturedSlot from '../mobile/pages/featured-slot';
 import { useAuth } from '@/lib/auth';
 import { Link, usePage } from '@inertiajs/react';
 import { goTo } from '@/lib/scroll';
@@ -77,9 +78,9 @@ function PhoneCarousel() {
         return (
             <div className="relative w-[270px] overflow-hidden rounded-[2.8rem] border-[10px] border-slate-900 bg-white shadow-2xl shadow-indigo-900/30 dark:border-slate-700 dark:bg-slate-900">
                 <div className="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" />
-                <div className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-b from-indigo-900 via-blue-700 to-purple-600 px-6 text-center text-sm font-semibold text-white/90">
+                <FeaturedSlot page="event" flat fallback={<div className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-b from-indigo-900 via-blue-700 to-purple-600 px-6 text-center text-sm font-semibold text-white/90">
                     Event akan tampil di sini
-                </div>
+                </div>} />
                 <div className="space-y-1.5 px-4 pb-4 pt-3 text-center">
                     <p className="text-base font-black leading-tight text-slate-900 dark:text-white">Belum ada event</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Event yang dipublikasikan akan muncul di sini.</p>
