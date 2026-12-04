@@ -26,7 +26,7 @@ export default function BeritaFormMobile({ news }: { news: Item | null }) {
         cover: File | null;
         remove_cover: boolean;
     }>({
-        _method: editing ? 'put' : 'post',
+        _method: 'post',
         title: news?.title ?? '',
         summary: news?.summary ?? '',
         body: news?.body ?? '',
