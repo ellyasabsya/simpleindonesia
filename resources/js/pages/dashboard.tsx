@@ -129,7 +129,7 @@ export default function Dashboard({ history = [], friends = [], followingList = 
     const years = [...new Set(hp.rows.map((i) => i.date.slice(0, 4)))];
 
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const shareUrl = `${origin}/u/${user.username ?? user.id ?? ''}`;
+    const shareUrl = `${origin}/u/${user.username || user.id || ''}`;
     const joined = user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : null;
 
     const checks = [
@@ -346,7 +346,7 @@ export default function Dashboard({ history = [], friends = [], followingList = 
                             ) : (
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     {fp.rows.map((f) => (
-                                        <Link key={f.id} href={f.username ? `/u/${f.username}` : '#'} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/70 p-4 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-white/10 dark:bg-white/5">
+                                        <Link key={f.id} href={`/u/${f.username || f.id}`} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/70 p-4 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-white/10 dark:bg-white/5">
                                             <Avatar name={f.name} src={f.avatar} className="h-14 w-14 shrink-0 rounded-2xl" />
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate font-extrabold">{f.name}</p>

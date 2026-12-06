@@ -213,7 +213,7 @@ export default function DashboardMobile(p: any) {
                                         leading={<Avatar name={f.name} src={f.avatar} size={40} />}
                                         label={f.name}
                                         sub={[f.username ? `@${f.username}` : null, f.city].filter(Boolean).join(' · ')}
-                                        href={f.username ? `/u/${f.username}` : undefined}
+                                        href={`/u/${f.username || f.id}`}
                                     />
                                 ))}
                             </Section>

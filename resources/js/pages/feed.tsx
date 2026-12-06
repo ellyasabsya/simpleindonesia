@@ -482,7 +482,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                                     <div key={p.id} className="flex items-start gap-3 text-sm">
                                         <Avatar name={p.name} src={p.avatar} className="h-10 w-10 shrink-0 rounded-full text-sm" />
                                         <span className="min-w-0 flex-1">
-                                            <Link href={`/u/${p.username ?? p.id}`} className="block truncate font-extrabold hover:underline">{p.name}</Link>
+                                            <Link href={`/u/${p.username || p.id}`} className="block truncate font-extrabold hover:underline">{p.name}</Link>
                                             <span className="line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{p.reason}</span>
                                             <span className="text-xs text-slate-400">{p.followers} pengikut</span>
                                         </span>
