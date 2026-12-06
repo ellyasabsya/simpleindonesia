@@ -60,7 +60,7 @@ export default function UserScreen({ title, name, email, avatar, panel, dark, to
                     <AppBar
                         title={title}
                         leading={
-                            <AppBarButton href="/?publik=1" label="Halaman utama">
+                            <AppBarButton circle href="/?publik=1" label="Halaman utama">
                                 <HomeIcon />
                             </AppBarButton>
                         }

@@ -41,7 +41,7 @@ export default function HomeMobile() {
                 <div className="pb-[calc(7rem+env(safe-area-inset-bottom))]">
                     <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between bg-transparent px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-2">
                         {user ? (
-                            <Link href="/dashboard" aria-label="Dashboard" className="flex min-w-0 items-center gap-3">
+                            <Link href="/dashboard" aria-label="Beranda" className="flex min-w-0 items-center gap-3">
                                 <Avatar name={user.name ?? 'Pengguna'} src={user.avatar ?? null} className="size-10 shrink-0 rounded-full text-sm" />
                                 <span className="min-w-0">
                                     <span className={'block text-[11px] ' + MUTED}>Selamat datang</span>
@@ -86,7 +86,7 @@ export default function HomeMobile() {
                                 href="/dashboard"
                                 className={'flex h-10 shrink-0 items-center rounded-full bg-indigo-600 px-5 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}
                             >
-                                Dashboard
+                                Beranda
                             </Link>
                         </section>
                     )}
