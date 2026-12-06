@@ -1,4 +1,5 @@
-import { GraduationCap, Landmark, LayoutGrid, Medal, Music, Palette, PartyPopper, Search, Sparkles, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { Award, GraduationCap, Landmark, LayoutGrid, Medal, Music, Palette, PartyPopper, Search, Sparkles, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { LUX_CSS, PRESS } from '../kit/soft';
 
 type Category = { key: string; label: string; count: number };
@@ -49,6 +50,7 @@ function Chip({ active, label, Icon, onClick }: { active: boolean; label: string
 
 /** Pengganti app bar di halaman Semua Event: pencarian + chip kategori, menempel di atas saat digulir. */
 export default function EventsBar({ q, setQ, onVisit, categories, kategori }: Props) {
+    const { auth } = usePage<{ auth?: { user?: unknown } }>().props;
     return (
         <header
             data-mobile-appbar="events"
@@ -82,6 +84,15 @@ export default function EventsBar({ q, setQ, onVisit, categories, kategori }: Pr
             </form>
 
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+                {auth?.user && (
+                    <Link
+                        href="/sertifikat-saya"
+                        className={'inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-3.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/15 ' + PRESS}
+                    >
+                        <Award className="size-4" strokeWidth={1.75} />
+                        Sertifikat saya
+                    </Link>
+                )}
                 <Chip active={!kategori} label="Semua" Icon={LayoutGrid} onClick={() => onVisit({ q })} />
                 {categories.map((c) => (
                     <Chip key={c.key} active={kategori === c.key} label={c.label} Icon={iconFor(c.label)} onClick={() => onVisit({ q, kategori: c.key })} />
