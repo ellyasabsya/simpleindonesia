@@ -1,10 +1,12 @@
 import './lib/auto-capitalize';
 import { createInertiaApp } from '@inertiajs/react';
+import { setupInstallBanner } from './lib/install-banner';
 import { registerServiceWorker } from './lib/register-sw';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 registerServiceWorker();
+setupInstallBanner();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
