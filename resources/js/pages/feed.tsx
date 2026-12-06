@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar, { assetUrl } from '@/components/user/avatar';
 import UserLayout from '@/components/user/user-layout';
 import { Pager } from '@/lib/pager';
+import { usePhone } from '@/components/mobile/use-phone';
 
 type Who = { name: string; username?: string | null; avatar?: string | null; key?: string | number | null };
 type Cmt = { id: number; parent_id: number | null; body: string; at: string; who: Who; mine: boolean; can_delete: boolean };
@@ -417,13 +418,13 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
 import { Newspaper as BeritaIcon, Package as PaketIcon } from 'lucide-react';
 
 function HomeShortcuts({ me }: { me: Me }) {
-    const tile = 'flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-indigo-50 text-[11px] font-medium text-indigo-700 active:opacity-70 dark:bg-white/10 dark:text-indigo-200';
+    const tile = 'flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/15 text-[11px] font-medium text-white ring-1 ring-white/20 active:opacity-70';
     return (
         <div className="pb-3 lg:hidden">
-            <div className="flex items-center gap-3 rounded-3xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/[0.06] dark:bg-white/5 dark:ring-white/10">
-                <Avatar name={me.name} src={me.avatar} className="size-11 shrink-0 rounded-full text-base" />
+            <div className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3 text-white shadow-md">
+                <Avatar name={me.name} src={me.avatar} className="size-11 shrink-0 rounded-full text-base ring-2 ring-white/40" />
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Selamat datang kembali</p>
+                    <p className="text-xs text-white/80">Selamat datang kembali</p>
                     <p className="truncate text-[17px] leading-tight font-semibold">{me.name.split(' ')[0]}</p>
                 </div>
                 <Link href="/berita" className={tile}>
@@ -452,6 +453,24 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
         return () => { mq.removeEventListener('change', apply); document.documentElement.style.overflow = ''; };
     }, []);
     useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [paging.page, mode]);
+    const phone = usePhone();
+    const stickyRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const firstPage = useRef(true);
+    // HP: ganti halaman atau tab menggulir ke awal daftar kiriman, tepat di bawah bagian yang menempel.
+    useEffect(() => {
+        if (firstPage.current) {
+            firstPage.current = false;
+            return;
+        }
+        const list = listRef.current;
+        const bar = stickyRef.current;
+        if (!phone || !list || !bar) {
+            return;
+        }
+        const target = list.getBoundingClientRect().top + window.scrollY - bar.getBoundingClientRect().bottom;
+        window.scrollTo({ top: Math.max(target, 0) });
+    }, [paging.page, mode]);
 
     const items = feed.map((it) =>
         it.type === 'post' ? <PostCard key={it.key} it={it} verified={me.verified} />
@@ -511,20 +530,44 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 </aside>
 
                 <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
-                    <HomeShortcuts me={me} />
-                    <div className="pb-3 lg:shrink-0">
-                        <div className={`${solid} overflow-hidden`}>
-                            <div className="flex border-b border-slate-200/70 dark:border-white/10">
+                    {phone ? (
+                        <>
+                            <div ref={stickyRef} className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#f4f6fc] px-4 pt-1 dark:bg-[#0a0c1a]">
+                                <HomeShortcuts me={me} />
+                                <div className="pb-3">
+                                    <div className={`${solid} overflow-hidden`}>
+                                        <div className="flex border-b border-slate-200/70 dark:border-white/10">
                                 <Link href="/dashboard" className={tab(mode === 'untuk')}>Untuk Anda</Link>
                                 <Link href="/dashboard?feed=terbaru" className={tab(mode === 'terbaru')}>Terbaru</Link>
                                 <Link href="/dashboard?feed=mengikuti" className={tab(mode === 'mengikuti')}>Mengikuti</Link>
                             </div>
-                            <Composer me={me} />
-                        </div>
-                    </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="pb-3">
+                                <div className={`${solid} overflow-hidden`}>
+                                    <Composer me={me} />
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <HomeShortcuts me={me} />
+                            <div className="pb-3 lg:shrink-0">
+                                <div className={`${solid} overflow-hidden`}>
+                                    <div className="flex border-b border-slate-200/70 dark:border-white/10">
+                                <Link href="/dashboard" className={tab(mode === 'untuk')}>Untuk Anda</Link>
+                                <Link href="/dashboard?feed=terbaru" className={tab(mode === 'terbaru')}>Terbaru</Link>
+                                <Link href="/dashboard?feed=mengikuti" className={tab(mode === 'mengikuti')}>Mengikuti</Link>
+                            </div>
+                                    <Composer me={me} />
+                                </div>
+                            </div>
+                        </>
+                    )}
 
                     <div ref={scroller} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-10 lg:[scrollbar-width:none] lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]">
-                        <div className={`${card} overflow-hidden`}>
+                        <div ref={listRef} className={`${card} overflow-hidden`}>
                             {me.pct < 100 && (
                                 <div className={`${row} flex flex-wrap items-center gap-3 lg:hidden`}>
                                     <p className="min-w-0 flex-1 text-sm font-extrabold">Lengkapi profil Anda · {me.pct}%</p>
