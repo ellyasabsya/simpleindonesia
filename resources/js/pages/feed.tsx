@@ -295,9 +295,9 @@ function Comments({ postId, comments, verified }: { postId: number; comments: Cm
                     {reply && (
                         <p className="mb-2 flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">Membalas {reply.who.name} <button onClick={() => setReply(null)} aria-label="Batal membalas"><X className="h-3.5 w-3.5" /></button></p>
                     )}
-                    <div className="flex items-end gap-2">
+                    <div className="flex items-end gap-2 max-md:flex-col max-md:items-stretch">
                         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={1} placeholder={reply ? 'Tulis jawaban…' : 'Tulis komentar…'} className="min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-900" />
-                        <button onClick={send} disabled={!text.trim() || busy} className="shrink-0 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">Kirim</button>
+                        <button onClick={send} disabled={!text.trim() || busy} className="shrink-0 rounded-full bg-indigo-600 px-4 max-md:self-end py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">Kirim</button>
                     </div>
                     {err && <p className="mt-1 text-xs text-rose-500">{err}</p>}
                 </div>
