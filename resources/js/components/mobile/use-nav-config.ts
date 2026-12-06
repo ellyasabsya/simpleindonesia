@@ -1,44 +1,13 @@
 import { usePage } from '@inertiajs/react';
-import { DashboardIcon, HomeIcon } from './home-icon';
-import {
-    BuildingIcon,
-    CalendarIcon,
-    PersonIcon,
-    TicketIcon,
-    VoteIcon,
-    WalletIcon,
-} from './nav-icons';
+import { HomeIcon } from './home-icon';
+import { CalendarIcon, PersonIcon, TicketIcon, VoteIcon, WalletIcon } from './nav-icons';
 import type { NavConfig, NavItem, NavVariant } from './nav-types';
 
 // ============================================================
 // DAFTAR MENU BOTTOM NAV. Ubah di sini saja: berlaku untuk iOS
 // dan Android sekaligus. Tombol bulat di tengah = `home`.
+// Satu menu untuk semua orang: Event, Tiket, Home, Voting, Profil.
 // ============================================================
-
-const PUBLIC: NavConfig = {
-    home: { label: 'Home', href: '/', icon: HomeIcon, exact: true },
-    left: [
-        { label: 'Event', href: '/events', icon: CalendarIcon },
-        { label: 'Tiket', href: '/tickets', icon: TicketIcon },
-    ],
-    right: [
-        { label: 'Voting', href: '/voting', icon: VoteIcon },
-        { label: 'Saya', href: '/login', icon: PersonIcon },
-    ],
-};
-
-const USER_HOME: NavItem = {
-    label: 'Beranda',
-    href: '/dashboard',
-    icon: DashboardIcon,
-};
-const USER_LEFT: NavItem[] = [
-    { label: 'Event', href: '/events', icon: CalendarIcon },
-    { label: 'Tiket', href: '/tickets', icon: TicketIcon },
-];
-const USER_RIGHT: NavItem[] = [
-    { label: 'Profil', href: '/profil', icon: PersonIcon },
-];
 
 const PANEL_HOME: NavItem = {
     label: 'Ringkasan',
@@ -61,72 +30,27 @@ const PANEL_LEFT: NavItem[] = [
     },
 ];
 
-const AREA_KEY = 'area-nav';
-
-// Area aktif: halaman utama (publik) atau Beranda (pengguna). Diingat selama tab terbuka.
-function currentArea(url: string): 'publik' | 'user' {
-    const path = url.split('?')[0];
-    let area: 'publik' | 'user' | null = null;
-
-    if (path === '/dashboard') {
-        area = 'user';
-    } else if (/[?&]publik=1(&|$)/.test(url)) {
-        area = 'publik';
-    }
-
-    if (typeof window === 'undefined') {
-        return area ?? 'user';
-    }
-
-    try {
-        if (area) {
-            sessionStorage.setItem(AREA_KEY, area);
-        } else {
-            area = sessionStorage.getItem(AREA_KEY) === 'publik' ? 'publik' : 'user';
-        }
-    } catch {
-        area = area ?? 'user';
-    }
-
-    return area;
-}
-
-export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig {
+export function useNavConfig(variant: NavVariant, _hasPanel?: boolean): NavConfig {
     const page = usePage<{
         panelPerms?: string[] | null;
         panelOwner?: boolean;
         auth?: { user?: unknown } | null;
     }>();
     const shared = page.props;
-    const publicView = /[?&]publik=1(&|$)/.test(page.url);
-    const loggedIn = Boolean(shared.auth?.user);
-    const kind: NavVariant =
-        variant === 'panel' ? 'panel' : !loggedIn ? 'public' : currentArea(page.url) === 'publik' ? 'public' : 'user';
 
-    if (kind === 'public') {
-        const base: NavConfig = publicView || loggedIn ? { ...PUBLIC, home: { ...PUBLIC.home, href: '/?publik=1' } } : PUBLIC;
-        // "Saya": tamu ke halaman masuk, yang sudah login ke halaman akun.
-        if (!shared.auth?.user) {
-            return base;
-        }
+    if (variant !== 'panel') {
+        const loggedIn = Boolean(shared.auth?.user);
 
         return {
-            ...base,
-            right: base.right.map((i) =>
-                i.label === 'Saya' ? { ...i, href: '/profil' } : i,
-            ),
-        };
-    }
-
-    if (kind === 'user') {
-        const last: NavItem = hasPanel
-            ? { label: 'Lembaga', href: '/panel', icon: BuildingIcon }
-            : { label: 'Lembaga', href: '/lembaga/daftar', icon: BuildingIcon };
-
-        return {
-            home: USER_HOME,
-            left: USER_LEFT,
-            right: [last, ...USER_RIGHT],
+            home: { label: 'Home', href: loggedIn ? '/dashboard' : '/', icon: HomeIcon, exact: true },
+            left: [
+                { label: 'Event', href: '/events', icon: CalendarIcon },
+                { label: 'Tiket', href: '/tickets', icon: TicketIcon },
+            ],
+            right: [
+                { label: 'Voting', href: '/voting', icon: VoteIcon },
+                { label: 'Profil', href: loggedIn ? '/profil' : '/login', icon: PersonIcon },
+            ],
         };
     }
 

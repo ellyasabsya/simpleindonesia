@@ -44,6 +44,8 @@ function Avatar({ name, src, size }: { name: string; src?: string | null; size: 
     );
 }
 
+import { Building2 as LembagaIcon } from 'lucide-react';
+
 /** Halaman profil peserta untuk HP: daftar bergrup native, tanpa banner dan kartu ala web. */
 export default function DashboardMobile(p: any) {
     const [sheet, setSheet] = useState<null | 'qr' | 'scan'>(null);
@@ -137,6 +139,7 @@ export default function DashboardMobile(p: any) {
                 {QUICK.map((q) => (
                     <Row key={q.label} icon={q.icon} tint={q.tint} label={q.label} sub={q.sub} href={q.href} />
                 ))}
+                <Row icon={LembagaIcon} tint="#4F46E5" label="Lembaga" sub={lembagaReady ? 'Buka panel lembaga' : 'Daftarkan lembaga Anda'} href={lembagaReady ? '/panel' : '/lembaga/daftar'} />
             </Section>
 
             <Section title="Data diri" footer={pct < 100 ? (<span className="mt-0.5 flex items-center gap-3"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/15"><span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${Math.max(pct, 4)}%` }} /></span><span className="shrink-0 font-medium text-indigo-700 dark:text-indigo-300">{pct}% lengkap</span></span>) : undefined}>

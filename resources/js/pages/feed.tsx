@@ -414,6 +414,21 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
     );
 }
 
+function HomeShortcuts({ name }: { name: string }) {
+    const chip = 'inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-100 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/10';
+    return (
+        <div className="pb-3 lg:hidden">
+            <p className="px-1 pb-2 text-sm text-slate-500 dark:text-slate-400">
+                Selamat datang kembali, <b className="text-slate-900 dark:text-white">{name.split(' ')[0]}</b>
+            </p>
+            <div className="flex gap-2">
+                <Link href="/berita" className={chip}>Berita</Link>
+                <Link href="/paket" className={chip}>Paket</Link>
+            </div>
+        </div>
+    );
+}
+
 export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0, size: 8 }, feed = [], upcoming = [], votings = [], popular = [], organizers = [], suggest = [] }: Props) {
     const pg = usePage().props as { userHasPanel?: boolean };
     const panel = Boolean(pg.userHasPanel);
@@ -439,7 +454,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
     const navItem = (on: boolean) => `flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] font-bold transition ${on ? 'bg-indigo-50 text-indigo-700 dark:bg-white/10 dark:text-white' : 'hover:bg-slate-100 dark:hover:bg-white/5'}`;
 
     return (
-        <UserLayout title="Beranda" hasPanel={panel}>
+        <UserLayout title="Home" hasPanel={panel}>
             <div className="grid gap-6 lg:h-[calc(100vh-7rem)] lg:grid-cols-[230px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
                 <aside className="hidden lg:block lg:h-full lg:min-h-0">
                     <div className="flex h-full flex-col gap-4 overflow-y-auto pb-6 [scrollbar-width:none]">
@@ -486,6 +501,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 </aside>
 
                 <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+                    <HomeShortcuts name={me.name} />
                     <div className="pb-3 lg:shrink-0">
                         <div className={`${solid} overflow-hidden`}>
                             <div className="flex border-b border-slate-200/70 dark:border-white/10">
