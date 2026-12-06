@@ -246,12 +246,12 @@ function CommentRow({ c, canReply, onReply, nested }: { c: Cmt; canReply: boolea
         <div className="flex gap-3">
             <Avatar name={c.who.name} src={c.who.avatar} className={`${nested ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 rounded-full text-xs`} />
             <div className="min-w-0 flex-1">
-                <p className="text-sm"><Name who={c.who} /> <span className="text-xs text-slate-500 dark:text-slate-400">{ago(c.at)}</span></p>
+                <p className="text-sm"><Name who={c.who} /> <span className="text-[13px] text-slate-500 dark:text-slate-400">{ago(c.at)}</span></p>
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{c.body}</p>
-                <div className="mt-1 flex items-center gap-3 text-xs font-bold text-slate-500">
+                <div className="mt-1 flex items-center gap-3 text-[13px] font-bold text-slate-500">
                     {canReply && <button onClick={() => onReply(c)} className="hover:text-indigo-600">Jawab</button>}
                     {c.can_delete && <button onClick={del} className="hover:text-rose-600">Hapus</button>}
-                    {!c.mine && <button onClick={report} className="inline-flex items-center gap-1 hover:text-amber-600"><Flag className="h-3 w-3" /> Lapor</button>}
+                    {!c.mine && <button onClick={report} className="inline-flex items-center gap-1 hover:text-amber-600"><Flag className="h-3.5 w-3.5" /> Lapor</button>}
                 </div>
             </div>
         </div>
@@ -379,7 +379,7 @@ function ActivityPost({ who, verb, event, at }: { who: Who; verb: string; event:
             <p className="min-w-0 flex-1 text-sm">
                 <Name who={who} /> {verb}{' '}
                 <Link href={event.href} className="font-extrabold text-indigo-700 hover:underline dark:text-indigo-300">{event.title}</Link>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">{ago(at)}</span>
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400">{ago(at)}</span>
             </p>
         </article>
     );

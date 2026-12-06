@@ -109,6 +109,12 @@ html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
+/* Teks HP: ukuran dasar sedikit lebih besar supaya mudah dibaca. */
+@media (max-width: 767px) {
+    html {
+        font-size: 17px;
+    }
+}
 /* iOS Safari memperbesar halaman saat input berfont < 16px difokuskan. */
 @media (max-width: 767px) {
     input:is([class~='text-xs'], [class~='text-sm']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
