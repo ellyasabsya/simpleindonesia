@@ -27,7 +27,7 @@ class FeedController extends Controller
             return redirect('/profil?tab='.urlencode((string) $request->query('tab')));
         }
 
-        $mode = $request->query('feed') === 'mengikuti' ? 'mengikuti' : 'untuk';
+        $mode = in_array($request->query('feed'), ['mengikuti', 'terbaru'], true) ? $request->query('feed') : 'untuk';
         $tz = config('app.agenda_timezone', 'Asia/Jakarta');
         $today = now($tz)->toDateString();
         $home = app(HomeController::class);
@@ -126,7 +126,72 @@ class FeedController extends Controller
             $ids = array_merge([(int) $user->id], $followingIds);
             $feed = array_values(array_filter($feed, fn ($i) => in_array($i['uid'] ?? 0, $ids, true)));
         }
-        usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
+        $rank = function (array $items) use ($user, $friendIds, $followingIds) {
+            $now = time();
+            $fr = array_flip(array_map('intval', $friendIds));
+            $fo = array_flip($followingIds);
+            foreach ($items as $k => $i) {
+                $h = max(0, ($now - strtotime($i['at'])) / 3600);
+                $s = 100 / (1 + $h / 12);
+                if ($h < 3) {
+                    $s += 50;
+                }
+                $s += match ($i['type']) {
+                    'post' => 10,
+                    'event' => 8,
+                    'aksi' => -15,
+                    default => 0,
+                };
+                $uid = (int) ($i['uid'] ?? 0);
+                if ($uid) {
+                    if ($uid === (int) $user->id) {
+                        $s += 20;
+                    }
+                    if (isset($fo[$uid])) {
+                        $s += 40;
+                    }
+                    if (isset($fr[$uid])) {
+                        $s += 15;
+                    }
+                }
+                if ($i['type'] === 'post' && $h < 72) {
+                    $s += min((int) ($i['likes'] ?? 0), 20) * 1.5;
+                }
+                $items[$k]['_s'] = $s;
+            }
+            usort($items, fn ($a, $b) => $b['_s'] <=> $a['_s']);
+            $out = [];
+            $recent = [];
+            while ($items) {
+                $pick = null;
+                foreach ($items as $k => $i) {
+                    $a = $i['uid'] ?? 'x'.$i['type'];
+                    $sameA = count(array_filter($recent, fn ($r) => $r[0] === $a));
+                    $sameT = $i['type'] === 'aksi' ? count(array_filter($recent, fn ($r) => $r[1] === 'aksi')) : 0;
+                    if ($sameA < 2 && $sameT < 1) {
+                        $pick = $k;
+                        break;
+                    }
+                }
+                $pick ??= array_key_first($items);
+                $i = $items[$pick];
+                unset($items[$pick]);
+                $out[] = $i;
+                $recent[] = [$i['uid'] ?? 'x'.$i['type'], $i['type']];
+                $recent = array_slice($recent, -5);
+            }
+
+            return array_map(function ($i) {
+                unset($i['_s']);
+
+                return $i;
+            }, $out);
+        };
+        if ($mode === 'untuk') {
+            $feed = $rank($feed);
+        } else {
+            usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
+        }
 
         $per = 8;
         $total = count($feed);
@@ -180,7 +245,7 @@ class FeedController extends Controller
 
         $organizers = DB::table('institutions as i')->join('events as e', 'e.institution_id', '=', 'i.id')
             ->where('i.status', 'approved')->where('e.status', Event::PUBLISHED)->whereNull('e.parent_id')
-            ->groupBy('i.id', 'i.name', 'i.logo_path')->orderByDesc(DB::raw('count(*)'))->limit(4)
+            ->groupBy('i.id', 'i.name', 'i.logo_path')->orderByDesc(DB::raw('count(*)'))->limit(12)
             ->get(['i.id', 'i.name', 'i.logo_path', DB::raw('count(*) as n')])
             ->map(fn ($r) => ['id' => (int) $r->id, 'name' => $r->name, 'logo' => $r->logo_path ? '/storage/'.$r->logo_path : null, 'events' => (int) $r->n])
             ->values()->all();
@@ -190,9 +255,33 @@ class FeedController extends Controller
             ->whereNotIn('u.id', array_merge([$mineId], $followingIds))
             ->selectRaw('u.id, u.name, u.username, u.avatar, u.bio, u.city, (select count(*) from follows f where f.followed_id = u.id) as followers')
             ->orderByRaw('(select count(*) from event_registrations r1 where r1.user_id = u.id and r1.event_id in (select r2.event_id from event_registrations r2 where r2.user_id = '.$mineId.')) desc')
-            ->orderByDesc('u.id')->limit(6)->get()
+            ->orderByDesc('u.id')->limit(80)->get()
             ->map(fn ($u) => ['id' => (int) $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatar, 'bio' => $u->bio, 'city' => $u->city, 'followers' => (int) $u->followers])
             ->values()->all();
+
+        $seed = (string) crc32($mineId.'|'.now($tz)->toDateString());
+        $cand = collect($suggest);
+        $shared = $cand->isEmpty() ? [] : DB::table('event_registrations as a')
+            ->join('event_registrations as b', 'b.event_id', '=', 'a.event_id')
+            ->where('b.user_id', $mineId)->whereIn('a.user_id', $cand->pluck('id')->all())
+            ->groupBy('a.user_id')->selectRaw('a.user_id, count(distinct a.event_id) as n')->pluck('n', 'user_id')->all();
+        $myCity = mb_strtolower(trim((string) $user->city));
+        $suggest = $cand->map(function ($p) use ($shared, $myCity, $seed) {
+            $p['_s'] = ($shared[$p['id']] ?? 0) * 3
+                + ($myCity !== '' && mb_strtolower(trim((string) $p['city'])) === $myCity ? 4 : 0)
+                + min(log(1 + $p['followers']), 3) * 2
+                + ($p['avatar'] ? 1 : 0) + ($p['bio'] ? 1 : 0)
+                + (crc32($seed.'|'.$p['id']) % 1000) / 1000 * 5;
+
+            return $p;
+        })->sortByDesc('_s')->take(6)->map(function ($p) {
+            unset($p['_s']);
+
+            return $p;
+        })->values()->all();
+        $organizers = collect($organizers)
+            ->sortByDesc(fn ($o) => $o['events'] * 2 + (crc32($seed.'|o'.$o['id']) % 1000) / 1000 * 4)
+            ->take(4)->values()->all();
 
         $socials = json_decode((string) ($user->socials ?? '[]'), true) ?: [];
         $checks = [(bool) $user->avatar, (bool) $user->bio, (bool) $user->city, (bool) $user->phone, (bool) $user->birth_date, (bool) array_filter($socials)];

@@ -18,7 +18,7 @@ type Person = { id: number; name: string; username?: string | null; avatar?: str
 type Me = { name: string; username?: string | null; avatar?: string | null; pct: number; friends: number; verified: boolean; followers: number; following: number };
 type Props = {
     me: Me;
-    mode: 'untuk' | 'mengikuti';
+    mode: 'untuk' | 'terbaru' | 'mengikuti';
     paging: { page: number; pages: number; total: number; size: number };
     feed: Item[];
     upcoming: { id: number; title: string; starts_at: string; location?: string | null; href: string }[];
@@ -389,6 +389,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                         <div className={`${solid} overflow-hidden`}>
                             <div className="flex border-b border-slate-200/70 dark:border-white/10">
                                 <Link href="/dashboard" className={tab(mode === 'untuk')}>Untuk Anda</Link>
+                                <Link href="/dashboard?feed=terbaru" className={tab(mode === 'terbaru')}>Terbaru</Link>
                                 <Link href="/dashboard?feed=mengikuti" className={tab(mode === 'mengikuti')}>Mengikuti</Link>
                             </div>
                             <Composer me={me} />
@@ -423,7 +424,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                                     <Link href={mode === 'mengikuti' ? '/dashboard' : '/events'} className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">{mode === 'mengikuti' ? 'Lihat Untuk Anda' : 'Jelajahi event'}</Link>
                                 </div>
                             ) : items}
-                            <div className="px-5 py-4"><Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', mode === 'mengikuti' ? { page: n, feed: mode } : { page: n }, { preserveState: true, only: ['feed', 'paging'] })} /></div>
+                            <div className="px-5 py-4"><Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', mode !== 'untuk' ? { page: n, feed: mode } : { page: n }, { preserveState: true, only: ['feed', 'paging'] })} /></div>
                         </div>
                     </div>
                 </main>
