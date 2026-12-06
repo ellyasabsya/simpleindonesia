@@ -316,6 +316,16 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
 export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0, size: 8 }, feed = [], upcoming = [], votings = [], popular = [], organizers = [], suggest = [] }: Props) {
     const pg = usePage().props as { userHasPanel?: boolean };
     const panel = Boolean(pg.userHasPanel);
+    const scroller = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const mq = window.matchMedia('(min-width: 1024px)');
+        const apply = () => { document.documentElement.style.overflow = mq.matches ? 'hidden' : ''; };
+        apply();
+        mq.addEventListener('change', apply);
+        return () => { mq.removeEventListener('change', apply); document.documentElement.style.overflow = ''; };
+    }, []);
+    useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [paging.page, mode]);
 
     const items = feed.map((it) =>
         it.type === 'post' ? <PostCard key={it.key} it={it} verified={me.verified} />
@@ -325,24 +335,31 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
     if (suggest.length > 0 && mode === 'untuk') items.splice(Math.min(3, items.length), 0, <Suggested key="saran" people={suggest} />);
 
     const tab = (active: boolean) => `flex-1 py-3 text-center text-sm font-extrabold transition ${active ? 'border-b-2 border-indigo-600 text-indigo-700 dark:text-white' : 'border-b-2 border-transparent text-slate-500 hover:bg-slate-50 dark:hover:bg-white/5'}`;
+    const navItem = (on: boolean) => `flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] font-bold transition ${on ? 'bg-indigo-50 text-indigo-700 dark:bg-white/10 dark:text-white' : 'hover:bg-slate-100 dark:hover:bg-white/5'}`;
 
     return (
         <UserLayout title="Beranda" hasPanel={panel}>
-            <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)_320px]">
-                <aside className="hidden lg:block">
-                    <div className="sticky top-28 flex h-[calc(100vh-8rem)] flex-col gap-4">
+            <div className="grid gap-6 lg:h-[calc(100vh-9.5rem)] lg:grid-cols-[230px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
+                <aside className="hidden lg:block lg:h-full lg:min-h-0">
+                    <div className="flex h-full flex-col gap-4 overflow-y-auto pb-1 [scrollbar-width:none]">
+                        <Link href={panel ? '/panel' : '/lembaga/daftar'} className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 p-4 text-white shadow-md transition hover:brightness-110">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Building2 className="h-6 w-6" /></span>
+                            <span className="min-w-0">
+                                <b className="block leading-tight">{panel ? 'Panel Lembaga' : 'Daftarkan Lembaga'}</b>
+                                <span className="text-xs text-white/80">{panel ? 'Kelola event Anda' : 'Mulai selenggarakan event'}</span>
+                            </span>
+                        </Link>
                         <nav className={`${card} space-y-1 p-3`}>
                             {NAV.map((n) => {
                                 const Icon = n.icon;
-                                const on = n.href === '/dashboard';
                                 return (
-                                    <Link key={n.href} href={n.href} className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] font-bold transition ${on ? 'bg-indigo-50 text-indigo-700 dark:bg-white/10 dark:text-white' : 'hover:bg-slate-100 dark:hover:bg-white/5'}`}>
+                                    <Link key={n.href} href={n.href} className={navItem(n.href === '/dashboard')}>
                                         <Icon className="h-5 w-5" /> {n.label}
                                     </Link>
                                 );
                             })}
-                            <Link href={panel ? '/panel/ajukan' : '/lembaga/daftar'} className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-110">
-                                <Sparkles className="h-4 w-4" /> Buat event
+                            <Link href={panel ? '/panel/ajukan' : '/lembaga/daftar'} className={navItem(false)}>
+                                <Sparkles className="h-5 w-5" /> Buat event
                             </Link>
                         </nav>
                         <div className={`${card} mt-auto p-4`}>
@@ -360,15 +377,15 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><span className="block h-full rounded-full bg-indigo-600" style={{ width: `${Math.max(me.pct, 4)}%` }} /></span>
                                 </Link>
                             )}
-                            <button onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('composer')?.focus(); }} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 py-2.5 text-sm font-extrabold hover:bg-slate-100 dark:border-white/20 dark:hover:bg-white/10">
+                            <button onClick={() => { scroller.current?.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('composer')?.focus(); }} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 py-2.5 text-sm font-extrabold hover:bg-slate-100 dark:border-white/20 dark:hover:bg-white/10">
                                 <Plus className="h-4 w-4" /> Tulis kiriman
                             </button>
                         </div>
                     </div>
                 </aside>
 
-                <main className="min-w-0">
-                    <div className="z-20 pb-3 backdrop-blur-md lg:sticky lg:top-24">
+                <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+                    <div className="pb-3 lg:shrink-0">
                         <div className={`${solid} overflow-hidden`}>
                             <div className="flex border-b border-slate-200/70 dark:border-white/10">
                                 <Link href="/dashboard" className={tab(mode === 'untuk')}>Untuk Anda</Link>
@@ -378,39 +395,41 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                         </div>
                     </div>
 
-                    <div className={`${card} overflow-hidden`}>
-                        {me.pct < 100 && (
-                            <div className={`${row} flex flex-wrap items-center gap-3 lg:hidden`}>
-                                <p className="min-w-0 flex-1 text-sm font-extrabold">Lengkapi profil Anda · {me.pct}%</p>
-                                <Link href="/profil/edit" className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-bold dark:border-white/20">Lengkapi</Link>
-                            </div>
-                        )}
-                        {upcoming.length > 0 && (
-                            <div className={row}>
-                                <p className="mb-2 flex items-center gap-2 text-sm font-extrabold"><Ticket className="h-4 w-4 text-amber-500" /> Tiket Anda akan datang</p>
-                                <div className="space-y-2">
-                                    {upcoming.map((u) => (
-                                        <Link key={u.id} href={u.href} className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm dark:bg-amber-500/10">
-                                            <span className="min-w-0"><b className="block truncate">{u.title}</b><span className="text-xs text-slate-500 dark:text-slate-400">{[shortDate(u.starts_at), u.location].filter(Boolean).join(' · ')}</span></span>
-                                            <span className="shrink-0 text-xs font-bold text-amber-700 dark:text-amber-300">Lihat tiket</span>
-                                        </Link>
-                                    ))}
+                    <div ref={scroller} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4 lg:[scrollbar-width:none]">
+                        <div className={`${card} overflow-hidden`}>
+                            {me.pct < 100 && (
+                                <div className={`${row} flex flex-wrap items-center gap-3 lg:hidden`}>
+                                    <p className="min-w-0 flex-1 text-sm font-extrabold">Lengkapi profil Anda · {me.pct}%</p>
+                                    <Link href="/profil/edit" className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-bold dark:border-white/20">Lengkapi</Link>
                                 </div>
-                            </div>
-                        )}
-                        {items.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 p-10 text-center">
-                                <p className="text-lg font-extrabold">{mode === 'mengikuti' ? 'Belum ada kiriman dari yang Anda ikuti' : 'Belum ada kabar'}</p>
-                                <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">{mode === 'mengikuti' ? 'Ikuti beberapa akun dari kotak saran, lalu kiriman mereka muncul di sini.' : 'Jadilah yang pertama menulis kiriman, atau jelajahi event.'}</p>
-                                <Link href={mode === 'mengikuti' ? '/dashboard' : '/events'} className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">{mode === 'mengikuti' ? 'Lihat Untuk Anda' : 'Jelajahi event'}</Link>
-                            </div>
-                        ) : items}
-                        <div className="px-5 py-4"><Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', mode === 'mengikuti' ? { page: n, feed: mode } : { page: n }, { preserveState: true, only: ['feed', 'paging'] })} /></div>
+                            )}
+                            {upcoming.length > 0 && (
+                                <div className={row}>
+                                    <p className="mb-2 flex items-center gap-2 text-sm font-extrabold"><Ticket className="h-4 w-4 text-amber-500" /> Tiket Anda akan datang</p>
+                                    <div className="space-y-2">
+                                        {upcoming.map((u) => (
+                                            <Link key={u.id} href={u.href} className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm dark:bg-amber-500/10">
+                                                <span className="min-w-0"><b className="block truncate">{u.title}</b><span className="text-xs text-slate-500 dark:text-slate-400">{[shortDate(u.starts_at), u.location].filter(Boolean).join(' · ')}</span></span>
+                                                <span className="shrink-0 text-xs font-bold text-amber-700 dark:text-amber-300">Lihat tiket</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            {items.length === 0 ? (
+                                <div className="flex flex-col items-center gap-3 p-10 text-center">
+                                    <p className="text-lg font-extrabold">{mode === 'mengikuti' ? 'Belum ada kiriman dari yang Anda ikuti' : 'Belum ada kabar'}</p>
+                                    <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">{mode === 'mengikuti' ? 'Ikuti beberapa akun dari kotak saran, lalu kiriman mereka muncul di sini.' : 'Jadilah yang pertama menulis kiriman, atau jelajahi event.'}</p>
+                                    <Link href={mode === 'mengikuti' ? '/dashboard' : '/events'} className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">{mode === 'mengikuti' ? 'Lihat Untuk Anda' : 'Jelajahi event'}</Link>
+                                </div>
+                            ) : items}
+                            <div className="px-5 py-4"><Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', mode === 'mengikuti' ? { page: n, feed: mode } : { page: n }, { preserveState: true, only: ['feed', 'paging'] })} /></div>
+                        </div>
                     </div>
                 </main>
 
-                <aside className="hidden lg:block">
-                    <div className="sticky top-28 max-h-[calc(100vh-8rem)] space-y-4 overflow-y-auto pb-4 [scrollbar-width:none]">
+                <aside className="hidden lg:block lg:h-full lg:min-h-0">
+                    <div className="h-full space-y-4 overflow-y-auto pb-1 [scrollbar-width:none]">
                         {suggest.length > 0 && (
                             <Box title="Saran untuk diikuti" icon={UserPlus}>
                                 {suggest.slice(0, 5).map((p) => (
