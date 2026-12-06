@@ -296,8 +296,8 @@ function Comments({ postId, comments, verified }: { postId: number; comments: Cm
                         <p className="mb-2 flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">Membalas {reply.who.name} <button onClick={() => setReply(null)} aria-label="Batal membalas"><X className="h-3.5 w-3.5" /></button></p>
                     )}
                     <div className="flex items-end gap-2">
-                        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={1} placeholder={reply ? 'Tulis jawaban…' : 'Tulis komentar…'} className="min-h-[2.5rem] flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-900" />
-                        <button onClick={send} disabled={!text.trim() || busy} className="rounded-full bg-indigo-600 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">Kirim</button>
+                        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={1} placeholder={reply ? 'Tulis jawaban…' : 'Tulis komentar…'} className="min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-slate-900" />
+                        <button onClick={send} disabled={!text.trim() || busy} className="shrink-0 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40">Kirim</button>
                     </div>
                     {err && <p className="mt-1 text-xs text-rose-500">{err}</p>}
                 </div>
@@ -319,7 +319,7 @@ function PostCard({ it, verified }: { it: PostItem; verified: boolean }) {
                 <Avatar name={it.who.name} src={it.who.avatar} className="h-11 w-11 rounded-full text-base" />
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <p className="min-w-0 flex-1 truncate"><Name who={it.who} /> <span className="text-sm text-slate-500 dark:text-slate-400">{ago(it.at)}</span></p>
+                        <p className="min-w-0 flex-1"><span className="block truncate"><Name who={it.who} /></span><span className="block text-[13px] text-slate-500 dark:text-slate-400">{ago(it.at)}</span></p>
                         {it.can_delete && <button onClick={del} aria-label="Hapus kiriman" className="rounded-full p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><Trash2 className="h-4 w-4" /></button>}
                         {!it.mine && <button onClick={report} aria-label="Laporkan kiriman" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"><Flag className="h-4 w-4" /></button>}
                     </div>
