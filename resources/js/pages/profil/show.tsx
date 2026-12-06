@@ -49,7 +49,7 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                         {isMe ? (
                             <Link href="/profil/edit" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-md"><Pencil className="h-4 w-4" /> Edit profil</Link>
                         ) : isFriend ? (
-                            <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-5 py-2.5 text-sm font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"><Check className="h-4 w-4" /> Teman{since ? ` sejak ${d(since, { month: 'short', year: 'numeric' })}` : ''}</span>
+                            <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-5 py-2.5 text-sm font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"><Check className="h-4 w-4" /> Saling mengikuti{since ? ` sejak ${d(since, { month: 'short', year: 'numeric' })}` : ''}</span>
                         ) : (
                             <button onClick={() => router.post(`/ikuti/${person.id}`, {}, { preserveScroll: true })} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-md"><UserPlus className="h-4 w-4" /> {follow?.following ? 'Mengikuti' : 'Ikuti'}</button>
                         )}

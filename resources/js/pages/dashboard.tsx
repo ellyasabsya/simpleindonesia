@@ -25,7 +25,7 @@ const quick = [
     { label: 'Tiket saya', desc: 'Tiket yang Anda beli', href: '/tiket', icon: Ticket, grad: 'from-amber-400 to-orange-500' },
     { label: 'Voting', desc: 'Berikan suara favorit', href: '/voting', icon: Vote, grad: 'from-emerald-400 to-teal-600' },
 ];
-const kinds = { juri: 'Undangan menjadi juri', event: 'Undangan event', teman: 'Permintaan pertemanan', lembaga: 'Undangan bergabung ke lembaga' };
+const kinds = { juri: 'Undangan menjadi juri', event: 'Undangan event', teman: 'Pengikut baru', lembaga: 'Undangan bergabung ke lembaga' };
 
 const demoHistory: Item[] = [
     { id: 1, role: 'peserta', title: 'Batam Bernyanyi 2026', subtitle: 'Lomba vokal · Ballroom Hotel Pacific', date: '2026-11-17', status: 'Juara 2' },
@@ -40,7 +40,7 @@ const demoFriends: Friend[] = [
 ];
 const demoInvites: Invite[] = [
     { id: 1, kind: 'juri', from: 'Lembaga Seni Batam', title: 'Juri Lomba Vokal Kepri', date: '2026-12-02' },
-    { id: 2, kind: 'teman', from: 'Rina Marlina', title: 'ingin berteman dengan Anda' },
+    { id: 2, kind: 'teman', from: 'Rina Marlina', title: 'mulai mengikuti Anda' },
 ];
 
 const fmt = (d: string) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -271,7 +271,7 @@ export default function Dashboard({ history = [], friends = [], followingList = 
                     <div className={`${card} flex items-center gap-4 p-5`}>
                         <div className="rounded-2xl bg-white p-2 shadow-sm"><QRCodeSVG value={shareUrl} size={72} /></div>
                         <div>
-                            <p className="font-extrabold">QR pertemanan</p>
+                            <p className="font-extrabold">QR profil</p>
                             <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Tunjukkan agar orang lain bisa mengikuti Anda.</p>
                             <button onClick={() => setModal('qr')} className="text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-300">Perbesar</button>
                         </div>
@@ -367,7 +367,7 @@ export default function Dashboard({ history = [], friends = [], followingList = 
                             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 py-14 text-center dark:border-white/15">
                                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 dark:bg-white/10"><Bell className="h-6 w-6 text-amber-500" /></span>
                                 <p className="text-lg font-extrabold">Tidak ada undangan</p>
-                                <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">Undangan juri, event, dan pertemanan akan masuk ke sini.</p>
+                                <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">Undangan juri, event, dan lembaga akan masuk ke sini.</p>
                             </div>
                         ) : (
                             <div className="space-y-3">

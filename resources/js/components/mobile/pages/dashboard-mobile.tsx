@@ -28,7 +28,7 @@ const QUICK = [
 ];
 
 const INFO_TINT: Record<string, string> = { Email: '#4F46E5', Telepon: '#059669', Kota: '#DC2626', Lahir: '#D97706' };
-const KINDS: Record<string, string> = { juri: 'Undangan menjadi juri', event: 'Undangan event', teman: 'Permintaan pertemanan', lembaga: 'Undangan bergabung ke lembaga' };
+const KINDS: Record<string, string> = { juri: 'Undangan menjadi juri', event: 'Undangan event', teman: 'Pengikut baru', lembaga: 'Undangan bergabung ke lembaga' };
 const KIND_ICON: Record<string, typeof Bell> = { juri: Gavel, teman: UserPlus, event: CalendarDays, lembaga: CalendarDays };
 const KIND_TINT: Record<string, string> = { juri: '#D97706', teman: '#059669', event: '#4F46E5', lembaga: '#4F46E5' };
 
@@ -225,7 +225,7 @@ export default function DashboardMobile(p: any) {
                 {tab === 'undangan' && (
                     <div className="space-y-4">
                         {invites.length === 0 ? (
-                            <EmptyState icon={Bell} title="Tidak ada undangan" text="Undangan juri, event, dan pertemanan akan masuk ke sini." />
+                            <EmptyState icon={Bell} title="Tidak ada undangan" text="Undangan juri, event, dan lembaga akan masuk ke sini." />
                         ) : (
                             ip.rows.map((i: any) => (
                                 <Section key={i.id} title={KINDS[i.kind]}>

@@ -105,7 +105,7 @@ export default function EditProfil() {
                 </aside>
 
                 <div className="space-y-6">
-                    <Section title="Identitas" hint="Nama dan username yang dikenal teman Anda.">
+                    <Section title="Identitas" hint="Nama dan username yang dikenal pengikut Anda.">
                         {field('name', 'Nama lengkap', User)}
                         {field('username', 'Username', AtSign, 'text', 'contoh: masell')}
                     </Section>

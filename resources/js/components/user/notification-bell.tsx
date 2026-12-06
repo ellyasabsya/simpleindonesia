@@ -109,7 +109,7 @@ export default function NotificationBell() {
                             <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
                                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 dark:bg-white/10"><Bell className="h-5 w-5 text-sky-500" /></span>
                                 <p className="font-extrabold">Belum ada notifikasi</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Kabar pertemanan dan undangan muncul di sini.</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Kabar pengikut dan undangan muncul di sini.</p>
                             </div>
                         ) : items.map((n) => (
                             <Link key={n.id} href={n.url ?? '/dashboard'} onClick={() => { setOpen(false); if (!n.read) { const tk = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ?? ''); fetch(`/notifikasi/${n.id}/baca`, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-XSRF-TOKEN': tk, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' } }).catch(() => {}); } }} className={`flex items-start gap-3 px-5 py-3.5 transition hover:bg-slate-50 dark:hover:bg-white/5 ${n.read ? '' : 'bg-indigo-50/70 dark:bg-indigo-500/10'}`}>

@@ -58,7 +58,7 @@ export default function ProfilMobile({ person, isMe, isFriend, since, joined, fr
                     )}
                     <span className={chip}>
                         <Users className="size-3.5 text-indigo-600 dark:text-indigo-300" />
-                        {friendsCount} teman
+                        {follow?.followers ?? 0} pengikut
                     </span>
                 </div>
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -78,7 +78,7 @@ export default function ProfilMobile({ person, isMe, isFriend, since, joined, fr
                     {isFriend && (
                         <p className={'flex items-center justify-center gap-2 rounded-3xl px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300 ' + CARD}>
                             <Check className="size-4" />
-                            Teman{since ? ' sejak ' + since : ''}
+                            Saling mengikuti{since ? ' sejak ' + since : ''}
                         </p>
                     )}
                 </div>
