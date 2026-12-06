@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { HomeIcon } from './home-icon';
+import { DashboardIcon, HomeIcon } from './home-icon';
 import {
     BuildingIcon,
     CalendarIcon,
@@ -30,7 +30,7 @@ const PUBLIC: NavConfig = {
 const USER_HOME: NavItem = {
     label: 'Beranda',
     href: '/dashboard',
-    icon: HomeIcon,
+    icon: DashboardIcon,
 };
 const USER_LEFT: NavItem[] = [
     { label: 'Event', href: '/events', icon: CalendarIcon },
