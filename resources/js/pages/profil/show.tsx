@@ -61,7 +61,7 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                         {person.city && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><MapPin className="h-3.5 w-3.5 text-rose-500" /> {person.city}</span>}
                         <SocialChips socials={person.socials} />
                         {person.created_at && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><CalendarDays className="h-3.5 w-3.5 text-indigo-500" /> Bergabung {d(person.created_at, { month: 'long', year: 'numeric' })}</span>}
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><Users className="h-3.5 w-3.5 text-emerald-600" /> {friendsCount} teman</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><Users className="h-3.5 w-3.5 text-emerald-600" /> {follow?.followers ?? 0} pengikut</span>
                         {follow && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10">{follow.followers} pengikut · {follow.following_count} mengikuti</span>}
                         
                     </div>

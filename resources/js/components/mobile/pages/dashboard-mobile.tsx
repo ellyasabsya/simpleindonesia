@@ -11,7 +11,7 @@ import Sheet from '../kit/sheet';
 import { Row, Section } from '../kit/section';
 import { CARD, MUTED } from '../kit/soft';
 
-type Tab = 'riwayat' | 'teman' | 'undangan';
+type Tab = 'riwayat' | 'teman' | 'mengikuti' | 'undangan';
 type Role = 'peserta' | 'penyelenggara' | 'juri';
 
 const ROLE = {
@@ -70,7 +70,7 @@ export default function DashboardMobile(p: any) {
         { key: 'peserta', label: 'Peserta', n: count('peserta') },
         { key: 'penyelenggara', label: 'Penyelenggara', n: count('penyelenggara') },
         { key: 'juri', label: 'Juri', n: count('juri') },
-        { key: 'teman', label: 'Teman', n: friendList.length },
+        { key: 'teman', label: 'Pengikut', n: friendList.length },
     ];
     const pickStat = (k: Role | 'teman') => {
         if (k === 'teman') return setTab('teman');
@@ -151,7 +151,8 @@ export default function DashboardMobile(p: any) {
                     onChange={setTab}
                     options={[
                         { value: 'riwayat', label: 'Riwayat' },
-                        { value: 'teman', label: 'Teman' },
+                        { value: 'teman', label: 'Pengikut' },
+                        { value: 'mengikuti', label: 'Mengikuti' },
                         { value: 'undangan', label: 'Undangan', badge: invites.length },
                     ]}
                 />
@@ -200,10 +201,10 @@ export default function DashboardMobile(p: any) {
                     </div>
                 )}
 
-                {tab === 'teman' && (
+                {(tab === 'teman' || tab === 'mengikuti') && (
                     <div className="space-y-4">
-                        {friendList.length === 0 ? (
-                            <EmptyState icon={Users} title="Belum ada teman" text="Pindai QR teman atau tunjukkan QR Anda untuk mulai terhubung." />
+                        {fp.total === 0 ? (
+                            <EmptyState icon={Users} title={tab === 'mengikuti' ? 'Belum mengikuti siapa pun' : 'Belum ada pengikut'} text={tab === 'mengikuti' ? 'Ikuti akun dari beranda, atau pindai QR pengguna lain.' : 'Pengikut muncul di sini setelah ada yang mengikuti Anda.'} />
                         ) : (
                             <Section>
                                 {fp.rows.map((f: any) => (
@@ -260,7 +261,7 @@ export default function DashboardMobile(p: any) {
                     <div className="rounded-2xl bg-white p-4 shadow-sm">
                         <QRCodeSVG value={shareUrl} size={200} level="M" />
                     </div>
-                    <p className={`text-center text-xs ${muted}`}>Minta teman memindai kode ini untuk terhubung.</p>
+                    <p className={`text-center text-xs ${muted}`}>Minta orang lain memindai kode ini untuk mengikuti Anda.</p>
                     <div className="w-full">
                         <Button full variant="tonal" icon={copied ? Check : Copy} onClick={copy}>
                             {copied ? 'Tersalin' : 'Salin tautan profil'}
@@ -269,7 +270,7 @@ export default function DashboardMobile(p: any) {
                 </div>
             </Sheet>
 
-            <Sheet open={sheet === 'scan'} onClose={closeSheet} title="Pindai QR teman">
+            <Sheet open={sheet === 'scan'} onClose={closeSheet} title="Pindai QR pengguna">
                 {scanned ? (
                     <div className="space-y-4 text-center">
                         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600">

@@ -11,7 +11,7 @@ type Role = 'peserta' | 'penyelenggara' | 'juri';
 type Item = { id: number | string; role: Role; title: string; subtitle?: string | null; date: string; status?: string | null; tone?: 'ok' | 'wait' | 'bad'; href?: string };
 type Friend = { username?: string | null; since?: string | null; id: number | string; name: string; avatar?: string | null; city?: string | null; mutual?: number };
 type Invite = { id: number | string; member_id?: number; kind: 'juri' | 'event' | 'teman' | 'lembaga'; from: string; title: string; date?: string | null };
-type Props = { history?: Item[]; friends?: Friend[]; invitations?: Invite[]; isJudge?: boolean; judgeTasks?: number };
+type Props = { history?: Item[]; friends?: Friend[]; followingList?: Friend[]; invitations?: Invite[]; isJudge?: boolean; judgeTasks?: number };
 
 const roles: Record<Role, { label: string; verb: string; icon: LucideIcon; grad: string; soft: string; text: string }> = {
     peserta: { label: 'Peserta', verb: 'Event yang diikuti', icon: CalendarCheck, grad: 'from-pink-500 to-rose-500', soft: 'bg-rose-50 dark:bg-rose-500/15', text: 'text-rose-600 dark:text-rose-300' },
@@ -92,22 +92,22 @@ function Scanner({ onResult }: { onResult: (t: string) => void }) {
     return (
         <div>
             <div id="qr-reader" className="overflow-hidden rounded-2xl bg-slate-900" />
-            {err ? <p className="mt-3 text-sm text-rose-500">{err}</p> : <p className="mt-3 text-center text-sm text-slate-500">Arahkan kamera ke QR teman Anda.</p>}
+            {err ? <p className="mt-3 text-sm text-rose-500">{err}</p> : <p className="mt-3 text-center text-sm text-slate-500">Arahkan kamera ke QR pengguna yang ingin diikuti.</p>}
         </div>
     );
 }
 
-export default function Dashboard({ history = [], friends = [], invitations = [], isJudge = false, judgeTasks = 0 }: Props) {
+export default function Dashboard({ history = [], friends = [], followingList = [], invitations = [], isJudge = false, judgeTasks = 0 }: Props) {
     const pg = usePage().props as any;
     const lembagaReady = Boolean(pg.hasPanel);
     const user = { ...(pg.auth?.user ?? {}), ...(pg.profile ?? {}) };
     const name: string = user.name ?? '';
     const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
-    const [tab, setTab] = useState<'riwayat' | 'teman' | 'undangan'>('riwayat');
+    const [tab, setTab] = useState<'riwayat' | 'teman' | 'mengikuti' | 'undangan'>('riwayat');
     const pageUrl = usePage().url;
     useEffect(() => {
         const t = new URLSearchParams(pageUrl.split('?')[1] ?? '').get('tab');
-        if (t === 'undangan' || t === 'teman' || t === 'riwayat') setTab(t);
+        if (t === 'undangan' || t === 'teman' || t === 'mengikuti' || t === 'riwayat') setTab(t);
     }, [pageUrl]);
     const [filter, setFilter] = useState<Role | 'semua'>('semua');
     const [modal, setModal] = useState<null | 'qr' | 'scan'>(null);
@@ -123,7 +123,8 @@ export default function Dashboard({ history = [], friends = [], invitations = []
     const notifs: Notif[] = pg.notifications ?? [];
     const unread = notifs.filter((n) => !n.read).length;
     const hp = usePaged(shown, 5);
-    const fp = usePaged(friendList, 6);
+    const shownFriends = tab === 'mengikuti' ? followingList : friendList;
+    const fp = usePaged(shownFriends, 6);
     const ip = usePaged(invites, 5);
     const years = [...new Set(hp.rows.map((i) => i.date.slice(0, 4)))];
 
@@ -224,7 +225,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                             <Users className="absolute -bottom-4 -right-3 h-24 w-24 text-emerald-600 opacity-10 transition group-hover:scale-110 dark:text-emerald-300" />
                             <span className="relative">
                                 <span className="block bg-gradient-to-br from-emerald-400 to-teal-600 bg-clip-text text-4xl font-extrabold leading-none text-transparent">{friendList.length}</span>
-                                <span className="mt-1.5 block text-sm font-bold text-emerald-700 dark:text-emerald-300">Teman</span>
+                                <span className="mt-1.5 block text-sm font-bold text-emerald-700 dark:text-emerald-300">Pengikut</span>
                             </span>
                         </button>
                     </div>
@@ -271,7 +272,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                         <div className="rounded-2xl bg-white p-2 shadow-sm"><QRCodeSVG value={shareUrl} size={72} /></div>
                         <div>
                             <p className="font-extrabold">QR pertemanan</p>
-                            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Tunjukkan untuk ditambahkan teman.</p>
+                            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Tunjukkan agar orang lain bisa mengikuti Anda.</p>
                             <button onClick={() => setModal('qr')} className="text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-300">Perbesar</button>
                         </div>
                     </div>
@@ -279,7 +280,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
 
                 <main className={`${card} p-6`}>
                     <div className="mb-6 flex gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/10">
-                        {([['riwayat', 'Riwayat', History], ['teman', 'Teman', Users], ['undangan', 'Undangan', Bell]] as const).map(([k, l, Icon]) => (
+                        {([['riwayat', 'Riwayat', History], ['teman', 'Pengikut', Users], ['mengikuti', 'Mengikuti', UserPlus], ['undangan', 'Undangan', Bell]] as const).map(([k, l, Icon]) => (
                             <button key={k} onClick={() => setTab(k)} className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition ${tab === k ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-500'}`}>
                                 <Icon className="h-4 w-4" /> {l}
                                 {k === 'undangan' && invites.length > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] text-white">{invites.length}</span>}
@@ -334,13 +335,13 @@ export default function Dashboard({ history = [], friends = [], invitations = []
 
                     {tab === 'riwayat' && <Pager {...hp} />}
 
-                    {tab === 'teman' && (
+                    {(tab === 'teman' || tab === 'mengikuti') && (
                         <div>
-                            {friendList.length === 0 ? (
+                            {shownFriends.length === 0 ? (
                                 <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 py-14 text-center dark:border-white/15">
                                     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-white/10"><Users className="h-6 w-6 text-emerald-600" /></span>
-                                    <p className="text-lg font-extrabold">Belum ada teman</p>
-                                    <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">Pindai QR teman atau tunjukkan QR Anda untuk mulai terhubung.</p>
+                                    <p className="text-lg font-extrabold">{tab === 'mengikuti' ? 'Belum mengikuti siapa pun' : 'Belum ada pengikut'}</p>
+                                    <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">{tab === 'mengikuti' ? 'Ikuti akun dari beranda, atau pindai QR pengguna lain.' : 'Pengikut muncul di sini setelah ada yang mengikuti Anda.'}</p>
                                 </div>
                             ) : (
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -350,7 +351,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate font-extrabold">{f.name}</p>
                                                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">{[f.username ? `@${f.username}` : null, f.city].filter(Boolean).join(' · ')}</p>
-                                                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"><Check className="h-3 w-3" /> Teman{f.since ? ` sejak ${new Date(f.since).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })}` : ''}</span>
+                                                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"><Check className="h-3 w-3" /> {tab === 'mengikuti' ? 'Anda ikuti' : 'Mengikuti Anda'}{f.since ? ` sejak ${new Date(f.since).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })}` : ''}</span>
                                             </div>
                                         </Link>
                                     ))}
@@ -359,7 +360,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                         </div>
                     )}
 
-                    {tab === 'teman' && <Pager {...fp} />}
+                    {(tab === 'teman' || tab === 'mengikuti') && <Pager {...fp} />}
 
                     {tab === 'undangan' && (
                         invites.length === 0 ? (
@@ -410,14 +411,14 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                         <Avatar name={name} src={user.avatar} className="h-16 w-16 rounded-2xl text-xl" />
                         <p className="-mt-2 text-lg font-extrabold">{name}</p>
                         <div className="rounded-2xl bg-white p-4 shadow-md"><QRCodeSVG value={shareUrl} size={200} level="M" /></div>
-                        <p className="text-center text-xs text-slate-500">Minta teman memindai kode ini untuk terhubung.</p>
+                        <p className="text-center text-xs text-slate-500">Minta orang lain memindai kode ini untuk mengikuti Anda.</p>
                     </div>
                     <button onClick={copy} className={`${ghost} mt-4 w-full justify-center`}>{copied ? <><Check className="h-4 w-4" /> Tersalin</> : <><Copy className="h-4 w-4" /> Salin tautan profil</>}</button>
                 </Modal>
             )}
 
             {modal === 'scan' && (
-                <Modal title="Pindai QR teman" onClose={closeModal}>
+                <Modal title="Pindai QR pengguna" onClose={closeModal}>
                     {scanned ? (
                         <div className="space-y-4 text-center">
                             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Check className="h-6 w-6" /></span>
@@ -425,7 +426,7 @@ export default function Dashboard({ history = [], friends = [], invitations = []
                             <p className="break-all rounded-xl bg-slate-100 p-3 text-xs text-slate-600 dark:bg-white/10 dark:text-slate-300">{scanned}</p>
                             <div className="flex gap-2">
                                 <button onClick={() => setScanned(null)} className={`${ghost} flex-1 justify-center`}><Camera className="h-4 w-4" /> Ulang</button>
-                                <button onClick={() => router.post('/teman', { code: scanned }, { onSuccess: closeModal })} className={`${primary} flex-1 justify-center`}><UserPlus className="h-4 w-4" /> Tambah</button>
+                                <button onClick={() => router.post('/teman', { code: scanned }, { onSuccess: closeModal })} className={`${primary} flex-1 justify-center`}><UserPlus className="h-4 w-4" /> Ikuti</button>
                             </div>
                         </div>
                     ) : (

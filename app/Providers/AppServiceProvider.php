@@ -56,11 +56,14 @@ class AppServiceProvider extends ServiceProvider
             ])->all()
             : []);
         \Inertia\Inertia::share('friends', fn () => request()->is('dashboard', 'profil') && auth()->check()
-            ? \Illuminate\Support\Facades\DB::table('friendships')
-                ->join('users', 'users.id', '=', 'friendships.friend_id')
-                ->where('friendships.user_id', auth()->id())->where('friendships.status', 'accepted')
-                ->orderByDesc('friendships.created_at')
-                ->get(['users.id', 'users.name', 'users.avatar', 'users.city', 'users.username', 'friendships.created_at as since'])
+            ? DB::table('follows')->join('users', 'users.id', '=', 'follows.follower_id')
+                ->where('follows.followed_id', auth()->id())->orderByDesc('follows.created_at')->limit(200)
+                ->get(['users.id', 'users.name', 'users.avatar', 'users.city', 'users.username', 'follows.created_at as since'])
+            : []);
+        \Inertia\Inertia::share('followingList', fn () => request()->is('dashboard', 'profil') && auth()->check()
+            ? DB::table('follows')->join('users', 'users.id', '=', 'follows.followed_id')
+                ->where('follows.follower_id', auth()->id())->orderByDesc('follows.created_at')->limit(200)
+                ->get(['users.id', 'users.name', 'users.avatar', 'users.city', 'users.username', 'follows.created_at as since'])
             : []);
         \Inertia\Inertia::share('profile', fn () => ($u = auth()->user())
             ? array_merge($u->only(['username', 'avatar', 'bio', 'city', 'phone', 'birth_date', 'created_at']), ['socials' => json_decode($u->socials ?? '[]', true) ?: (object) []])
