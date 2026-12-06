@@ -29,3 +29,9 @@ it('keeps the profile page at /profil', function () {
         ->assertOk()
         ->assertInertia(fn ($p) => $p->component('dashboard'));
 });
+
+it('paginates the feed and clamps the page number', function () {
+    actingAs(User::factory()->create())->get('/dashboard?page=999')
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p->where('paging.page', 1)->where('paging.size', 8));
+});

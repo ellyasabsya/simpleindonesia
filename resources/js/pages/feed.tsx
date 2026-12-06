@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Award, Bell, Building2, CalendarCheck, CalendarDays, LayoutDashboard, MapPin, Sparkles, Ticket, TrendingUp, User, UserPlus, Vote } from 'lucide-react';
 import Avatar, { assetUrl } from '@/components/user/avatar';
 import UserLayout from '@/components/user/user-layout';
+import { Pager } from '@/lib/pager';
 
 type EventCard = { id: number; title: string; poster?: string | null; organizer?: string | null; location?: string | null; starts_at?: string | null; ends_at?: string | null; category?: string | null; status: { key: string; label: string }; href: string };
 type Item =
@@ -9,6 +10,7 @@ type Item =
     | { type: 'teman'; key: string; at: string; who: { name: string; username?: string | null; avatar?: string | null }; event: { title: string; href: string } };
 type Props = {
     me: { name: string; username?: string | null; avatar?: string | null; pct: number; friends: number };
+    paging: { page: number; pages: number; total: number; size: number };
     feed: Item[];
     upcoming: { id: number; title: string; starts_at: string; location?: string | null; href: string }[];
     votings: { id: number; title: string; status: string; href: string }[];
@@ -87,7 +89,7 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
     );
 }
 
-export default function Feed({ me, feed = [], upcoming = [], votings = [], popular = [], organizers = [], people = [] }: Props) {
+export default function Feed({ me, paging = { page: 1, pages: 1, total: 0, size: 8 }, feed = [], upcoming = [], votings = [], popular = [], organizers = [], people = [] }: Props) {
     const pg = usePage().props as { userHasPanel?: boolean; unread?: number };
     const panel = Boolean(pg.userHasPanel);
     return (
@@ -159,6 +161,7 @@ export default function Feed({ me, feed = [], upcoming = [], votings = [], popul
                     ) : (
                         feed.map((it) => (it.type === 'event' ? <EventPost key={it.key} it={it} /> : <FriendPost key={it.key} it={it} />))
                     )}
+                    <Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', { page: n }, { preserveState: true, only: ['feed', 'paging'] })} />
                 </main>
 
                 <aside className="hidden space-y-4 lg:block">

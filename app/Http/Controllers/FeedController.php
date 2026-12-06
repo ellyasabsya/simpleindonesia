@@ -34,7 +34,7 @@ class FeedController extends Controller
         $feed = [];
 
         $events = Event::main()->where('status', Event::PUBLISHED)->whereDate('ends_at', '>=', $today)
-            ->with(['institution', 'children'])->latest('id')->limit(12)->get();
+            ->with(['institution', 'children'])->latest('id')->limit(40)->get();
         foreach ($events as $e) {
             $card = $home->card($e);
             $feed[] = [
@@ -51,7 +51,7 @@ class FeedController extends Controller
                 ->join('users as u', 'u.id', '=', 'r.user_id')
                 ->join('events as e', 'e.id', '=', 'r.event_id')
                 ->whereIn('r.user_id', $friendIds)->whereIn('r.status', ['terdaftar', 'menunggu'])
-                ->orderByDesc('r.id')->limit(8)
+                ->orderByDesc('r.id')->limit(20)
                 ->get(['r.id', 'r.created_at', 'u.name', 'u.username', 'u.avatar', 'e.id as event_id', 'e.title']);
             foreach ($acts as $a) {
                 $feed[] = [
@@ -64,6 +64,11 @@ class FeedController extends Controller
             }
         }
         usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
+
+        $per = 8;
+        $total = count($feed);
+        $pages = max(1, (int) ceil($total / $per));
+        $page = min(max(1, (int) $request->query('page', 1)), $pages);
 
         $upcoming = DB::table('ticket_orders as o')->join('events as e', 'e.id', '=', 'o.event_id')
             ->where('o.status', 'lunas')
@@ -111,7 +116,8 @@ class FeedController extends Controller
                 'pct' => (int) round(count(array_filter($checks)) / count($checks) * 100),
                 'friends' => count($friendIds),
             ],
-            'feed' => array_slice($feed, 0, 20),
+            'feed' => array_slice($feed, ($page - 1) * $per, $per),
+            'paging' => ['page' => $page, 'pages' => $pages, 'total' => $total, 'size' => $per],
             'upcoming' => $upcoming,
             'votings' => $home->latestVotings(3)->map(fn ($v) => ['id' => $v['id'], 'title' => $v['title'], 'status' => $v['status']['label'], 'href' => $v['href']])->values()->all(),
             'popular' => $popular,
