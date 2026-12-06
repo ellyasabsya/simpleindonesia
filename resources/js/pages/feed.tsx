@@ -1,15 +1,9 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Award, Bell, Building2, CalendarCheck, CalendarDays, Flag, Heart, ImagePlus, LayoutDashboard, LogOut, MapPin, Moon, Plus, Sparkles, Sun, Ticket, Trash2, TrendingUp, User, Vote, X } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import PageBackground from '@/components/page-background';
-import { usePhone } from '@/components/mobile/use-phone';
-import NotificationBell from '@/components/user/notification-bell';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Award, Bell, Building2, CalendarCheck, CalendarDays, Flag, Heart, ImagePlus, LayoutDashboard, MapPin, Sparkles, Ticket, Trash2, TrendingUp, User, Vote, X } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import Avatar, { assetUrl } from '@/components/user/avatar';
 import UserLayout from '@/components/user/user-layout';
-import { useIdleLogout } from '@/hooks/use-idle-logout';
-import { useTheme } from '@/hooks/use-theme';
 import { Pager } from '@/lib/pager';
-import { Toast } from '@/lib/toast';
 
 type Who = { name: string; username?: string | null; avatar?: string | null };
 type EventCard = { id: number; title: string; poster?: string | null; organizer?: string | null; location?: string | null; starts_at?: string | null; ends_at?: string | null; category?: string | null; status: { key: string; label: string }; href: string };
@@ -228,38 +222,9 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
     );
 }
 
-function AccountMenu({ me, panel, admin }: { me: Props['me']; panel: boolean; admin: boolean }) {
-    const [open, setOpen] = useState(false);
-    const item = 'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/10';
-    return (
-        <div className="relative">
-            {open && (
-                <>
-                    <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-                    <div className="absolute bottom-full left-0 z-50 mb-2 w-64 rounded-2xl border border-slate-200/70 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-slate-900">
-                        {admin && <a href="/kembali-admin" className={item}>Kembali ke admin</a>}
-                        <Link href="/profil" className={item}><User className="h-4 w-4" /> Profil Saya</Link>
-                        <a href="/sertifikat-saya" className={item}><Award className="h-4 w-4" /> Sertifikat Saya</a>
-                        <Link href={panel ? '/panel' : '/lembaga/daftar'} className={item}><Building2 className="h-4 w-4" /> {panel ? 'Panel Lembaga' : 'Daftarkan Lembaga'}</Link>
-                        <button onClick={() => router.post('/logout')} className={`${item} w-full text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10`}><LogOut className="h-4 w-4" /> Keluar</button>
-                    </div>
-                </>
-            )}
-            <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-white/10">
-                <Avatar name={me.name} src={me.avatar} className="h-10 w-10 rounded-full text-base" />
-                <span className="min-w-0"><b className="block truncate text-sm">{me.name}</b>{me.username && <span className="block truncate text-xs text-slate-500">@{me.username}</span>}</span>
-            </button>
-        </div>
-    );
-}
-
 export default function Feed({ me, paging = { page: 1, pages: 1, total: 0, size: 8 }, feed = [], upcoming = [], votings = [], popular = [], organizers = [], people = [] }: Props) {
     const pg = usePage<{ userHasPanel?: boolean; auth?: { user?: { role?: string } } }>().props;
     const panel = Boolean(pg.userHasPanel);
-    const admin = pg.auth?.user?.role === 'admin';
-    const phone = usePhone();
-    const { dark, toggle } = useTheme();
-    useIdleLogout(30, true);
 
     const items = feed.map((it) =>
         it.type === 'post' ? <PostCard key={it.key} it={it} />
@@ -304,86 +269,57 @@ export default function Feed({ me, paging = { page: 1, pages: 1, total: 0, size:
         </div>
     );
 
-    if (phone) {
-        return <UserLayout title="Beranda" hasPanel={panel}>{content}</UserLayout>;
-    }
-
-    const navItem = 'flex items-center gap-4 rounded-2xl px-4 py-3 text-[16px] font-bold transition hover:bg-slate-100 dark:hover:bg-white/10';
     return (
-        <>
-            <Head title="Beranda - SIMPLE" />
-            <PageBackground />
-            <div className="relative z-10 min-h-screen text-slate-900 dark:text-white">
-                <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(0,640px)_1fr]">
-                    <aside className="hidden lg:block">
-                        <div className="sticky top-0 flex h-screen w-64 flex-col px-4 py-5">
-                            <Link href="/" className="mb-6 flex items-center gap-3 px-3">
-                                <img src="/logo-s-sm.png" alt="SIMPLE" className="h-9 w-9 object-contain" />
-                                <span className="text-lg font-extrabold tracking-[0.2em] text-indigo-900 dark:text-white">SIMPLE</span>
-                            </Link>
-                            <nav className="space-y-1">
-                                {NAV.map((n) => {
-                                    const Icon = n.icon;
-                                    const on = n.href === '/dashboard';
-                                    return (
-                                        <Link key={n.href} href={n.href} className={`${navItem} ${on ? 'bg-slate-100 dark:bg-white/10' : ''}`}><Icon className="h-6 w-6" /> {n.label}</Link>
-                                    );
-                                })}
-                                <Link href={panel ? '/panel/ajukan' : '/lembaga/daftar'} className={navItem}><Sparkles className="h-6 w-6" /> Buat event</Link>
-                            </nav>
-                            <div className="mt-auto space-y-3">
-                                <button onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('composer')?.focus(); }} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3.5 text-[15px] font-extrabold text-white shadow-md transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
-                                    <Plus className="h-5 w-5" /> Tulis kiriman
-                                </button>
-                                <AccountMenu me={me} panel={panel} admin={admin} />
-                            </div>
-                        </div>
-                    </aside>
+        <UserLayout title="Beranda" hasPanel={panel}>
+            <div className="grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)_300px]">
+                <aside className="hidden lg:block">
+                    <nav className={`${card} sticky top-28 space-y-1 p-3`}>
+                        {NAV.map((n) => {
+                            const Icon = n.icon;
+                            const on = n.href === '/dashboard';
+                            return (
+                                <Link key={n.href} href={n.href} className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-[15px] font-bold transition ${on ? 'bg-indigo-50 text-indigo-700 dark:bg-white/10 dark:text-white' : 'hover:bg-slate-100 dark:hover:bg-white/5'}`}>
+                                    <Icon className="h-5 w-5" /> {n.label}
+                                </Link>
+                            );
+                        })}
+                        <Link href={panel ? '/panel/ajukan' : '/lembaga/daftar'} className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-110">
+                            <Sparkles className="h-4 w-4" /> Buat event
+                        </Link>
+                    </nav>
+                </aside>
 
-                    <main className="min-w-0 px-3 pb-16 lg:px-0">
-                        <div className="flex h-20 items-center justify-between px-2">
-                            <h1 className="text-xl font-extrabold">Untuk Anda</h1>
-                            <div className="flex items-center gap-3">
-                                <NotificationBell />
-                                <button onClick={toggle} aria-label="Ganti tema" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/80 shadow-sm transition hover:bg-white dark:bg-white/10 dark:hover:bg-white/20">
-                                    {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                                </button>
-                            </div>
-                        </div>
-                        <Toast />
-                        {content}
-                    </main>
+                <main className="min-w-0">{content}</main>
 
-                    <aside className="hidden lg:block">
-                        <div className="sticky top-0 ml-auto h-screen w-80 space-y-4 overflow-y-auto px-4 pb-8 pt-24 [scrollbar-width:none]">
-                            {votings.length > 0 && (
-                                <Box title="Voting dibuka" icon={Vote}>
-                                    {votings.map((v) => (
-                                        <Link key={v.id} href={v.href} className="block text-sm"><b className="line-clamp-2">{v.title}</b><span className="text-xs text-slate-500 dark:text-slate-400">{v.status}</span></Link>
-                                    ))}
-                                </Box>
-                            )}
-                            {popular.length > 0 && (
-                                <Box title="Sedang ramai" icon={TrendingUp}>
-                                    {popular.map((p) => (
-                                        <Link key={p.id} href={p.href} className="block text-sm"><b className="line-clamp-2">{p.title}</b>{p.organizer && <span className="text-xs text-slate-500 dark:text-slate-400">{p.organizer}</span>}</Link>
-                                    ))}
-                                </Box>
-                            )}
-                            {organizers.length > 0 && (
-                                <Box title="Penyelenggara aktif" icon={Building2}>
-                                    {organizers.map((o) => (
-                                        <div key={o.id} className="flex items-center gap-3 text-sm">
-                                            <Avatar name={o.name} src={o.logo} className="h-10 w-10 rounded-full text-sm" />
-                                            <span className="min-w-0 flex-1"><b className="block truncate">{o.name}</b><span className="text-xs text-slate-500 dark:text-slate-400">{o.events} event tayang</span></span>
-                                        </div>
-                                    ))}
-                                </Box>
-                            )}
-                        </div>
-                    </aside>
-                </div>
+                <aside className="hidden lg:block">
+                    <div className="sticky top-28 space-y-4">
+                        {votings.length > 0 && (
+                            <Box title="Voting dibuka" icon={Vote}>
+                                {votings.map((v) => (
+                                    <Link key={v.id} href={v.href} className="block text-sm"><b className="line-clamp-2">{v.title}</b><span className="text-xs text-slate-500 dark:text-slate-400">{v.status}</span></Link>
+                                ))}
+                            </Box>
+                        )}
+                        {popular.length > 0 && (
+                            <Box title="Sedang ramai" icon={TrendingUp}>
+                                {popular.map((p) => (
+                                    <Link key={p.id} href={p.href} className="block text-sm"><b className="line-clamp-2">{p.title}</b>{p.organizer && <span className="text-xs text-slate-500 dark:text-slate-400">{p.organizer}</span>}</Link>
+                                ))}
+                            </Box>
+                        )}
+                        {organizers.length > 0 && (
+                            <Box title="Penyelenggara aktif" icon={Building2}>
+                                {organizers.map((o) => (
+                                    <div key={o.id} className="flex items-center gap-3 text-sm">
+                                        <Avatar name={o.name} src={o.logo} className="h-10 w-10 rounded-full text-sm" />
+                                        <span className="min-w-0 flex-1"><b className="block truncate">{o.name}</b><span className="text-xs text-slate-500 dark:text-slate-400">{o.events} event tayang</span></span>
+                                    </div>
+                                ))}
+                            </Box>
+                        )}
+                    </div>
+                </aside>
             </div>
-        </>
+        </UserLayout>
     );
 }
