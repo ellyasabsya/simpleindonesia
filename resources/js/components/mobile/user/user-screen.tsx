@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Building2, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
+import { Building2, Home, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from '@/components/user/avatar';
 import NotificationBell from '@/components/user/notification-bell';
@@ -60,6 +60,9 @@ export default function UserScreen({ title, name, email, avatar, panel, dark, to
                         title={title}
                         actions={
                             <>
+                                <AppBarButton href="/?publik=1" label="Halaman utama">
+                                    <Home />
+                                </AppBarButton>
                                 <NotificationBell />
                                 <AppBarButton onClick={menu.show} label="Menu akun">
                                     <Avatar name={name} src={avatar} className="h-8 w-8 rounded-full text-sm" />
