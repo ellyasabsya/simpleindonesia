@@ -1,7 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { HomeIcon } from './home-icon';
 import {
-    AwardIcon,
     BuildingIcon,
     CalendarIcon,
     PersonIcon,
@@ -38,7 +37,7 @@ const USER_LEFT: NavItem[] = [
     { label: 'Tiket', href: '/tickets', icon: TicketIcon },
 ];
 const USER_RIGHT: NavItem[] = [
-    { label: 'Sertifikat', href: '/sertifikat-saya', icon: AwardIcon, reload: true },
+    { label: 'Profil', href: '/profil', icon: PersonIcon },
 ];
 
 const PANEL_HOME: NavItem = {
