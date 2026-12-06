@@ -427,6 +427,32 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                             <div className="px-5 py-4"><Pager page={paging.page} pages={paging.pages} total={paging.total} size={paging.size} setPage={(n) => router.get('/dashboard', mode !== 'untuk' ? { page: n, feed: mode } : { page: n }, { preserveState: true, only: ['feed', 'paging'] })} /></div>
                         </div>
                     </div>
+                <div className="space-y-4 pb-6 pt-4 lg:hidden">
+                        {votings.length > 0 && (
+                            <Box title="Voting dibuka" icon={Vote}>
+                                {votings.map((v) => (
+                                    <Link key={v.id} href={v.href} className="block text-sm"><b className="line-clamp-2">{v.title}</b><span className="text-xs text-slate-500 dark:text-slate-400">{v.status}</span></Link>
+                                ))}
+                            </Box>
+                        )}
+                        {popular.length > 0 && (
+                            <Box title="Sedang ramai" icon={TrendingUp}>
+                                {popular.map((p) => (
+                                    <Link key={p.id} href={p.href} className="block text-sm"><b className="line-clamp-2">{p.title}</b>{p.organizer && <span className="text-xs text-slate-500 dark:text-slate-400">{p.organizer}</span>}</Link>
+                                ))}
+                            </Box>
+                        )}
+                        {organizers.length > 0 && (
+                            <Box title="Penyelenggara aktif" icon={Building2}>
+                                {organizers.map((o) => (
+                                    <div key={o.id} className="flex items-center gap-3 text-sm">
+                                        <Avatar name={o.name} src={o.logo} className="h-10 w-10 rounded-full text-sm" />
+                                        <span className="min-w-0 flex-1"><b className="block truncate">{o.name}</b><span className="text-xs text-slate-500 dark:text-slate-400">{o.events} event tayang</span></span>
+                                    </div>
+                                ))}
+                            </Box>
+                        )}
+                    </div>
                 </main>
 
                 <aside className="hidden lg:block lg:h-full lg:min-h-0">

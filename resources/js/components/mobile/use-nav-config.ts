@@ -29,7 +29,7 @@ const PUBLIC: NavConfig = {
 };
 
 const USER_HOME: NavItem = {
-    label: 'Dashboard',
+    label: 'Beranda',
     href: '/dashboard',
     icon: HomeIcon,
 };

@@ -25,6 +25,9 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                     since={since ? d(since, { month: 'short', year: 'numeric' }) : null}
                     joined={person.created_at ? d(person.created_at, { month: 'long', year: 'numeric' }) : null}
                     friendsCount={friendsCount}
+                    follow={follow}
+                    posts={posts}
+                    postsPaging={postsPaging}
                 />
             </UserLayout>
         );

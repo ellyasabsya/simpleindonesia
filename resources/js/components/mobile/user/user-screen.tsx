@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Award, Building2, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { Award, Building2, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from '@/components/user/avatar';
 import NotificationBell from '@/components/user/notification-bell';
@@ -36,7 +36,8 @@ export default function UserScreen({ title, name, email, avatar, panel, dark, to
                 ...(isAdmin
                     ? [{ label: 'Kembali ke admin', href: '/kembali-admin', Icon: ShieldCheck, active: false, badge: null, external: true }]
                     : []),
-                { label: 'Dashboard', href: '/dashboard', Icon: LayoutDashboard, active: path === '/dashboard', badge: null },
+                { label: 'Beranda', href: '/dashboard', Icon: LayoutDashboard, active: path === '/dashboard', badge: null },
+                { label: 'Profil Saya', href: '/profil', Icon: User, active: path === '/profil', badge: null },
                 { label: 'Sertifikat Saya', href: '/sertifikat-saya', Icon: Award, active: false, badge: null, external: true },
                 {
                     label: panel ? 'Panel Lembaga' : 'Daftarkan Lembaga',
