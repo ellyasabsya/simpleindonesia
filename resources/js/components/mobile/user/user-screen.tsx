@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Building2, Home, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
+import { Building2, LayoutDashboard, ShieldCheck, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from '@/components/user/avatar';
 import NotificationBell from '@/components/user/notification-bell';
@@ -7,6 +7,7 @@ import { Toast } from '@/lib/toast';
 import AppBar from '../app-bar';
 import AppBarButton from '../app-bar-button';
 import MobileBottomNav from '../bottom-nav';
+import { HomeIcon } from '../home-icon';
 import MenuPanel from '../menu/menu-panel';
 import type { MenuGroup } from '../menu/menu-types';
 import { useMenuState } from '../menu/use-menu-state';
@@ -60,7 +61,7 @@ export default function UserScreen({ title, name, email, avatar, panel, dark, to
                         title={title}
                         leading={
                             <AppBarButton href="/?publik=1" label="Halaman utama">
-                                <Home />
+                                <HomeIcon />
                             </AppBarButton>
                         }
                         actions={
