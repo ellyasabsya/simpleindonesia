@@ -1,3 +1,6 @@
+import { createPortal as hcPortal } from 'react-dom';
+import { useEffect as useHcEffect, useRef as useHcRef } from 'react';
+import type { ReactNode as HcNode } from 'react';
 import { useSyncExternalStore as useFollowStore } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Award, Bell, Building2, CalendarCheck, CalendarDays, Flag, Heart, ImagePlus, LayoutDashboard, MapPin, MessageCircle, Plus, Sparkles, Ticket, Trash2, TrendingUp, User, UserPlus, Vote, X } from 'lucide-react';
@@ -53,9 +56,88 @@ const ago = (iso: string) => {
 const shortDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const tone = (k: string) => (k === 'berlangsung' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : k === 'segera' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300');
 
+type Kartu = { id: number; name: string; username: string; avatar?: string | null; bio?: string | null; city?: string | null; followers: number; following: boolean; isMe: boolean };
+const kartuCache = new Map<string, Kartu>();
+
+function HoverCard({ k, children, className = '' }: { k: string | number; children: HcNode; className?: string }) {
+    const key = String(k);
+    const box = useHcRef<HTMLSpanElement>(null);
+    const timer = useHcRef<number | undefined>(undefined);
+    const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+    const [data, setData] = useState<Kartu | null>(kartuCache.get(key) ?? null);
+    const [failed, setFailed] = useState(false);
+
+    const open = () => {
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+            const r = box.current?.getBoundingClientRect();
+            if (!r) return;
+            const left = Math.max(8, Math.min(r.left, window.innerWidth - 320 - 8));
+            const below = window.innerHeight - r.bottom > 280;
+            setFailed(false);
+            setPos(below ? { left, top: r.bottom + 8 } : { left, bottom: window.innerHeight - r.top + 8 });
+            const hit = kartuCache.get(key);
+            if (hit) {
+                setData(hit);
+                return;
+            }
+            fetch(`/u/${encodeURIComponent(key)}/kartu`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                .then((res) => (res.ok ? res.json() : Promise.reject(new Error('gagal'))))
+                .then((d: Kartu) => {
+                    kartuCache.set(key, d);
+                    followStore.set(d.id, d.following);
+                    setData(d);
+                })
+                .catch(() => setFailed(true));
+        }, 350);
+    };
+    const keep = () => window.clearTimeout(timer.current);
+    const close = () => {
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setPos(null), 200);
+    };
+    useHcEffect(() => () => window.clearTimeout(timer.current), []);
+
+    return (
+        <span ref={box} onMouseEnter={open} onMouseLeave={close} className={className}>
+            {children}
+            {pos && !failed && hcPortal(
+                <div
+                    onMouseEnter={keep}
+                    onMouseLeave={close}
+                    onClick={(e) => e.stopPropagation()}
+                    style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: 320, zIndex: 80 }}
+                    className="rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                >
+                    {data ? (
+                        <>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="truncate text-lg font-extrabold">{data.name}</p>
+                                    {data.username && <p className="truncate text-sm text-slate-500 dark:text-slate-400">@{data.username}</p>}
+                                </div>
+                                <Avatar name={data.name} src={data.avatar} className="h-14 w-14 shrink-0 rounded-full text-lg" />
+                            </div>
+                            {data.bio && <p className="mt-3 text-sm leading-snug">{data.bio}</p>}
+                            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{data.followers} pengikut{data.city ? ` · ${data.city}` : ''}</p>
+                            <div className="mt-4 flex gap-2">
+                                {!data.isMe && <FollowBtn id={data.id} className="flex-1" />}
+                                <Link href={`/u/${data.username || data.id}`} className="flex-1 rounded-full border border-slate-300 px-4 py-2 text-center text-sm font-bold hover:bg-slate-50 dark:border-white/20 dark:hover:bg-white/10">Lihat profil</Link>
+                            </div>
+                        </>
+                    ) : (
+                        <p className="py-6 text-center text-sm text-slate-500">Memuat…</p>
+                    )}
+                </div>,
+                document.body,
+            )}
+        </span>
+    );
+}
+
 function Name({ who }: { who: Who }) {
     const k = who.key ?? who.username;
-    return k ? <Link href={`/u/${k}`} className="font-extrabold hover:underline">{who.name}</Link> : <b className="font-extrabold">{who.name}</b>;
+    return k ? <HoverCard k={k}><Link href={`/u/${k}`} className="font-extrabold hover:underline">{who.name}</Link></HoverCard> : <b className="font-extrabold">{who.name}</b>;
 }
 
 const followStore = {
@@ -312,7 +394,7 @@ function Suggested({ people }: { people: Person[] }) {
                 {people.map((p) => (
                     <div key={p.id} className="flex w-40 shrink-0 flex-col items-center rounded-3xl bg-slate-100/80 p-4 text-center dark:bg-white/5">
                         <Avatar name={p.name} src={p.avatar} className="h-16 w-16 rounded-full text-xl" />
-                        <b className="mt-2 w-full truncate text-sm">{p.name}</b>
+                        <HoverCard k={p.username || p.id} className="mt-2 block w-full min-w-0"><b className="block truncate text-sm">{p.name}</b></HoverCard>
                         <span className="mt-0.5 block h-4 w-full truncate text-xs leading-4 text-slate-500 dark:text-slate-400">{p.reason ?? '\u00a0'}</span>
                         <span className="mb-3 mt-0.5 block h-4 w-full truncate text-xs leading-4 text-slate-400">{p.followers} pengikut</span>
                         <FollowBtn id={p.id} className="mt-auto w-full" />
@@ -482,7 +564,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                                     <div key={p.id} className="flex items-start gap-3 text-sm">
                                         <Avatar name={p.name} src={p.avatar} className="h-10 w-10 shrink-0 rounded-full text-sm" />
                                         <span className="min-w-0 flex-1">
-                                            <Link href={`/u/${p.username || p.id}`} className="block truncate font-extrabold hover:underline">{p.name}</Link>
+                                            <HoverCard k={p.username || p.id} className="block min-w-0"><Link href={`/u/${p.username || p.id}`} className="block truncate font-extrabold hover:underline">{p.name}</Link></HoverCard>
                                             <span className="line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{p.reason}</span>
                                             <span className="text-xs text-slate-400">{p.followers} pengikut</span>
                                         </span>

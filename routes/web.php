@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
     })->name('admin.kembali');
     Route::get('/dashboard', [\App\Http\Controllers\FeedController::class, 'index'])->name('dashboard');
     Route::get('/profil', [\App\Http\Controllers\DashboardController::class, 'index'])->name('profil.saya');
+    Route::get('/u/{key}/kartu', \App\Http\Controllers\ProfileCardController::class)->where('key', '[A-Za-z0-9_.\-]+')->name('profil.kartu');
     Route::get('/u/{key}', [\App\Http\Controllers\ProfileController::class, 'show'])->where('key', '[A-Za-z0-9_.\-]+')->name('profil.publik');
     Route::post('/kiriman', [\App\Http\Controllers\PostController::class, 'store'])->middleware('throttle:6,1')->name('kiriman.store');
     Route::delete('/kiriman/{post}', [\App\Http\Controllers\PostController::class, 'destroy'])->whereNumber('post')->name('kiriman.destroy');
