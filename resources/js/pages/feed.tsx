@@ -339,9 +339,9 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
 
     return (
         <UserLayout title="Beranda" hasPanel={panel}>
-            <div className="grid gap-6 lg:h-[calc(100vh-9.5rem)] lg:grid-cols-[230px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
+            <div className="grid gap-6 lg:h-[calc(100vh-7rem)] lg:grid-cols-[230px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)]">
                 <aside className="hidden lg:block lg:h-full lg:min-h-0">
-                    <div className="flex h-full flex-col gap-4 overflow-y-auto pb-1 [scrollbar-width:none]">
+                    <div className="flex h-full flex-col gap-4 overflow-y-auto pb-6 [scrollbar-width:none]">
                         <Link href={panel ? '/panel' : '/lembaga/daftar'} className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 p-4 text-white shadow-md transition hover:brightness-110">
                             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Building2 className="h-6 w-6" /></span>
                             <span className="min-w-0">
@@ -395,7 +395,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                         </div>
                     </div>
 
-                    <div ref={scroller} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4 lg:[scrollbar-width:none]">
+                    <div ref={scroller} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-10 lg:[scrollbar-width:none] lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]">
                         <div className={`${card} overflow-hidden`}>
                             {me.pct < 100 && (
                                 <div className={`${row} flex flex-wrap items-center gap-3 lg:hidden`}>
@@ -429,7 +429,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 </main>
 
                 <aside className="hidden lg:block lg:h-full lg:min-h-0">
-                    <div className="h-full space-y-4 overflow-y-auto pb-1 [scrollbar-width:none]">
+                    <div className="h-full space-y-4 overflow-y-auto pb-10 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]">
                         {suggest.length > 0 && (
                             <Box title="Saran untuk diikuti" icon={UserPlus}>
                                 {suggest.slice(0, 5).map((p) => (
