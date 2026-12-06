@@ -58,11 +58,13 @@ export default function UserScreen({ title, name, email, avatar, panel, dark, to
                 bar={
                     <AppBar
                         title={title}
+                        leading={
+                            <AppBarButton href="/?publik=1" label="Halaman utama">
+                                <Home />
+                            </AppBarButton>
+                        }
                         actions={
                             <>
-                                <AppBarButton href="/?publik=1" label="Halaman utama">
-                                    <Home />
-                                </AppBarButton>
                                 <NotificationBell />
                                 <AppBarButton onClick={menu.show} label="Menu akun">
                                     <Avatar name={name} src={avatar} className="h-8 w-8 rounded-full text-sm" />
