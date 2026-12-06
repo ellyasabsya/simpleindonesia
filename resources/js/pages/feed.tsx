@@ -545,7 +545,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
                     {phone ? (
                         <>
-                            <div ref={stickyRef} className="sticky top-14 z-20 -mx-4 bg-[#f4f6fc] px-4 pt-1 [backface-visibility:hidden] [transform:translateZ(0)] dark:bg-[#0a0c1a]">
+                            <div ref={stickyRef} className="sticky top-14 z-20 -mx-4 -mt-4 bg-[#f4f6fc] px-4 pt-1 [backface-visibility:hidden] [transform:translateZ(0)] dark:bg-[#0a0c1a]">
                                 <HomeShortcuts me={me} />
                                 <div className="pb-3">
                                     <div className={`${solid} overflow-hidden`}>
