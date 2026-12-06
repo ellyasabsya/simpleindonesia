@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import type { NavItem, NavViewProps } from '../nav-types';
 import { currentPath, isActive } from '../nav-utils';
 import { useTyping } from '../use-typing';
@@ -44,6 +45,38 @@ export default function IosBottomNav({ home, left, right }: NavViewProps) {
     const { url } = usePage();
     const path = currentPath(url);
     const typing = useTyping();
+
+    // PWA layar penuh: ingat tinggi tombol sistem terbesar yang pernah terbaca, supaya
+    // menu bawah tidak turun saat tombol itu hilang.
+    useEffect(() => {
+        if (!window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) {
+            return;
+        }
+        const KEY = 'nav-bawah';
+        let max = 0;
+        try {
+            max = Number(localStorage.getItem(KEY)) || 0;
+        } catch {
+            max = 0;
+        }
+        const apply = () => {
+            if (window.innerHeight > window.innerWidth) {
+                const gap = Math.min(80, Math.max(0, Math.round(window.screen.height - window.innerHeight)));
+                if (gap > max) {
+                    max = gap;
+                    try {
+                        localStorage.setItem(KEY, String(max));
+                    } catch {
+                        /* abaikan */
+                    }
+                }
+            }
+            document.documentElement.style.setProperty('--nav-bawah', max + 'px');
+        };
+        apply();
+        window.addEventListener('resize', apply);
+        return () => window.removeEventListener('resize', apply);
+    }, []);
     const homeActive = isActive(path, home);
     const HomeGlyph = home.icon;
 
@@ -55,7 +88,7 @@ export default function IosBottomNav({ home, left, right }: NavViewProps) {
                 typing ? 'translate-y-[calc(100%+2rem)]' : ''
             }`}
         >
-            <div className="relative border-t border-slate-900/10 bg-[#f4f6fc] pb-[env(safe-area-inset-bottom)] dark:border-white/10 dark:bg-[#0a0c1a]">
+            <div className="relative border-t border-slate-900/10 bg-[#f4f6fc] pb-[max(env(safe-area-inset-bottom),var(--nav-bawah,0px))] dark:border-white/10 dark:bg-[#0a0c1a]">
                 <div className="grid grid-cols-[1fr_4.5rem_1fr]">
                     <div className="flex min-w-0">
                         {left.map((item) => (
