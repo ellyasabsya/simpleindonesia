@@ -456,6 +456,19 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
     const phone = usePhone();
     const stickyRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    // HP: tinggi bar judul diukur langsung, supaya bagian tetap menempel persis tanpa bergeser.
+    useEffect(() => {
+        const bar = document.querySelector('[data-mobile-screen]')?.firstElementChild as HTMLElement | null;
+        const el = stickyRef.current;
+        if (!phone || !bar || !el) {
+            return;
+        }
+        const apply = () => { el.style.top = `${Math.round(bar.getBoundingClientRect().height)}px`; };
+        apply();
+        const ro = new ResizeObserver(apply);
+        ro.observe(bar);
+        return () => ro.disconnect();
+    }, [phone]);
     const firstPage = useRef(true);
     // HP: ganti halaman atau tab menggulir ke awal daftar kiriman, tepat di bawah bagian yang menempel.
     useEffect(() => {
@@ -532,7 +545,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
                     {phone ? (
                         <>
-                            <div ref={stickyRef} className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#f4f6fc] px-4 pt-1 dark:bg-[#0a0c1a]">
+                            <div ref={stickyRef} className="sticky top-14 z-20 -mx-4 bg-[#f4f6fc] px-4 pt-1 [backface-visibility:hidden] [transform:translateZ(0)] dark:bg-[#0a0c1a]">
                                 <HomeShortcuts me={me} />
                                 <div className="pb-3">
                                     <div className={`${solid} overflow-hidden`}>
