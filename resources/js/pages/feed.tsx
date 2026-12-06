@@ -306,15 +306,16 @@ function ActivityPost({ who, verb, event, at }: { who: Who; verb: string; event:
 function Suggested({ people }: { people: Person[] }) {
     if (people.length === 0) return null;
     return (
-        <section className={row}>
+        <section className={`${row} hover:bg-transparent dark:hover:bg-transparent`}>
             <h2 className="mb-3 font-extrabold">Disarankan untuk Anda</h2>
-            <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+            <div className="-mx-1 flex items-stretch gap-3 overflow-x-auto px-1 pb-2">
                 {people.map((p) => (
-                    <div key={p.id} className="flex w-40 shrink-0 flex-col items-center gap-1 rounded-3xl bg-slate-100/80 p-4 text-center dark:bg-white/5">
+                    <div key={p.id} className="flex w-40 shrink-0 flex-col items-center rounded-3xl bg-slate-100/80 p-4 text-center dark:bg-white/5">
                         <Avatar name={p.name} src={p.avatar} className="h-16 w-16 rounded-full text-xl" />
-                        <Link href={`/u/${p.username ?? p.id}`} className="mt-1 w-full truncate text-sm font-bold hover:underline">{p.name}</Link>
-                        <span className="w-full truncate text-xs text-slate-500 dark:text-slate-400">{p.reason}</span>
-                        <FollowBtn id={p.id} className="mt-2 w-full" />
+                        <b className="mt-2 w-full truncate text-sm">{p.name}</b>
+                        <span className="mt-0.5 block h-4 w-full truncate text-xs leading-4 text-slate-500 dark:text-slate-400">{p.reason ?? '\u00a0'}</span>
+                        <span className="mb-3 mt-0.5 block h-4 w-full truncate text-xs leading-4 text-slate-400">{p.followers} pengikut</span>
+                        <FollowBtn id={p.id} className="mt-auto w-full" />
                     </div>
                 ))}
             </div>
