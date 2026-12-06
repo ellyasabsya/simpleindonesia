@@ -80,10 +80,15 @@ Route::middleware('auth')->group(function () {
     })->name('admin.kembali');
     Route::get('/dashboard', [\App\Http\Controllers\FeedController::class, 'index'])->name('dashboard');
     Route::get('/profil', [\App\Http\Controllers\DashboardController::class, 'index'])->name('profil.saya');
+    Route::get('/u/{key}', [\App\Http\Controllers\ProfileController::class, 'show'])->where('key', '[A-Za-z0-9_.\-]+')->name('profil.publik');
     Route::post('/kiriman', [\App\Http\Controllers\PostController::class, 'store'])->middleware('throttle:6,1')->name('kiriman.store');
     Route::delete('/kiriman/{post}', [\App\Http\Controllers\PostController::class, 'destroy'])->whereNumber('post')->name('kiriman.destroy');
     Route::post('/kiriman/{post}/suka', [\App\Http\Controllers\PostController::class, 'like'])->whereNumber('post')->middleware('throttle:60,1')->name('kiriman.suka');
     Route::post('/kiriman/{post}/lapor', [\App\Http\Controllers\PostController::class, 'report'])->whereNumber('post')->middleware('throttle:10,1')->name('kiriman.lapor');
+    Route::post('/kiriman/{post}/komentar', [\App\Http\Controllers\PostController::class, 'comment'])->whereNumber('post')->middleware('throttle:20,1')->name('kiriman.komentar');
+    Route::delete('/komentar-kiriman/{comment}', [\App\Http\Controllers\PostController::class, 'destroyComment'])->whereNumber('comment')->name('kiriman.komentar.hapus');
+    Route::post('/komentar-kiriman/{comment}/lapor', [\App\Http\Controllers\PostController::class, 'reportComment'])->whereNumber('comment')->middleware('throttle:10,1')->name('kiriman.komentar.lapor');
+    Route::post('/ikuti/{user}', [\App\Http\Controllers\FollowController::class, 'toggle'])->whereNumber('user')->middleware('throttle:60,1')->name('ikuti');
 
     Route::middleware(\App\Http\Middleware\EnsureUserIsAdmin::class)
         ->prefix('admin')

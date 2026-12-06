@@ -18,16 +18,24 @@ class ProfileController extends Controller
 
     public function show(Request $request, string $username)
     {
-        $person = User::where('username', $username)->firstOrFail();
+        $person = User::where('username', $username)->when(ctype_digit($username), fn ($q) => $q->orWhere('id', $username))->firstOrFail();
         $me = $request->user();
         $link = DB::table('friendships')->where('user_id', $me->id)->where('friend_id', $person->id)->where('status', 'accepted')->first();
 
         return Inertia::render('profil/show', [
-            'person' => array_merge($person->only(['id', 'name', 'username', 'avatar', 'bio', 'city', 'created_at']), ['socials' => json_decode($person->socials ?? '[]', true) ?: (object) []]),
+            'person' => array_merge($person->only(['id', 'name', 'username', 'avatar', 'bio', 'city', 'created_at']), ['username' => (string) $person->username, 'socials' => json_decode($person->socials ?? '[]', true) ?: (object) []]),
             'isMe' => $me->id === $person->id,
             'isFriend' => (bool) $link,
+            'follow' => [
+                'following' => DB::table('follows')->where('follower_id', $me->id)->where('followed_id', $person->id)->exists(),
+                'followers' => DB::table('follows')->where('followed_id', $person->id)->count(),
+                'following_count' => DB::table('follows')->where('follower_id', $person->id)->count(),
+            ],
             'since' => $link?->created_at,
             'friendsCount' => DB::table('friendships')->where('user_id', $person->id)->where('status', 'accepted')->count(),
+            'posts' => \App\Models\Post::with('images')->withCount('likes')->where('user_id', $person->id)->latest('id')->limit(20)->get()
+                ->map(fn ($p) => ['id' => (int) $p->id, 'body' => $p->body, 'at' => $p->created_at->toIso8601String(), 'images' => $p->images->map(fn ($i) => '/storage/'.$i->path)->values()->all(), 'likes' => (int) $p->likes_count])
+                ->values()->all(),
         ]);
     }
 

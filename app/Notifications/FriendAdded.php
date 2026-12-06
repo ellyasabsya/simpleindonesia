@@ -18,7 +18,7 @@ class FriendAdded extends Notification
     {
         return [
             'text' => "{$this->by->name} menambahkan Anda sebagai teman",
-            'url' => '/u/' . $this->by->username,
+            'url' => '/u/' . ($this->by->username ?: $this->by->id),
         ];
     }
 }

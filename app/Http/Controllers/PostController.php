@@ -88,4 +88,59 @@ class PostController extends Controller
 
         return back()->with('success', 'Terima kasih, laporan diterima.');
     }
+
+    public function comment(Request $request, Post $post): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->hasVerifiedEmail(), 403, 'Verifikasi email Anda dulu untuk berkomentar.');
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+            'parent_id' => ['nullable', 'integer'],
+        ], [
+            'body.required' => 'Komentar tidak boleh kosong.',
+            'body.max' => 'Komentar maksimal 1000 karakter.',
+        ]);
+
+        $parentId = null;
+        if (! empty($data['parent_id'])) {
+            $parent = \App\Models\PostComment::where('post_id', $post->id)->find($data['parent_id']);
+            if (! $parent) {
+                throw ValidationException::withMessages(['body' => 'Komentar yang dijawab tidak ditemukan.']);
+            }
+            $parentId = $parent->parent_id ?: $parent->id;
+        }
+
+        \App\Models\PostComment::create([
+            'post_id' => $post->id,
+            'user_id' => $user->id,
+            'parent_id' => $parentId,
+            'body' => $data['body'],
+        ]);
+
+        return back();
+    }
+
+    public function destroyComment(Request $request, \App\Models\PostComment $comment): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless((int) $comment->user_id === (int) $user->id || $user->isAdmin(), 403);
+
+        \App\Models\PostComment::where('parent_id', $comment->id)->delete();
+        $comment->delete();
+
+        return back();
+    }
+
+    public function reportComment(Request $request, \App\Models\PostComment $comment): RedirectResponse
+    {
+        abort_if((int) $comment->user_id === (int) $request->user()->id, 403);
+
+        if ($comment->reported_at === null) {
+            $comment->update(['reported_at' => now()]);
+            \App\Support\AdminNotifier::send('Komentar kiriman dilaporkan', 'Ada komentar di beranda yang dilaporkan dan perlu dicek.', '/dashboard');
+        }
+
+        return back()->with('success', 'Terima kasih, laporan diterima.');
+    }
 }
