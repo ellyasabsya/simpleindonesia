@@ -120,7 +120,7 @@ export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig
 
     if (kind === 'user') {
         const last: NavItem = hasPanel
-            ? { label: 'Panel', href: '/panel', icon: BuildingIcon }
+            ? { label: 'Lembaga', href: '/panel', icon: BuildingIcon }
             : { label: 'Lembaga', href: '/lembaga/daftar', icon: BuildingIcon };
 
         return {
