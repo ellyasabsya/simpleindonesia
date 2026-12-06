@@ -58,7 +58,7 @@ export default function ProfilMobile({ person, isMe, isFriend, since, joined, fr
                     )}
                     <span className={chip}>
                         <Users className="size-3.5 text-indigo-600 dark:text-indigo-300" />
-                        {follow?.followers ?? 0} pengikut
+                        {follow?.followers ?? 0} pengikut · {follow?.following_count ?? 0} mengikuti
                     </span>
                 </div>
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
