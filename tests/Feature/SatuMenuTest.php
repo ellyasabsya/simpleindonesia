@@ -18,7 +18,7 @@ it('uses one bottom menu for everyone and moves Lembaga into Profil', function (
     expect($f)->toContain('title="Home"');
 
     $d = file_get_contents(base_path('resources/js/components/mobile/pages/dashboard-mobile.tsx'));
-    expect($d)->toContain('label="Lembaga"');
+    expect($d)->toContain("lembagaReady ? '/panel' : '/lembaga/daftar'");
 
     $h = file_get_contents(base_path('resources/js/components/mobile/pages/home-mobile.tsx'));
     expect($h)->not->toContain('aria-label="Beranda"');
