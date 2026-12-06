@@ -111,12 +111,26 @@ class PostController extends Controller
             $parentId = $parent->parent_id ?: $parent->id;
         }
 
-        \App\Models\PostComment::create([
+        $new = \App\Models\PostComment::create([
             'post_id' => $post->id,
             'user_id' => $user->id,
             'parent_id' => $parentId,
             'body' => $data['body'],
         ]);
+
+        try {
+            $told = [];
+            $replied = $parent ?? null;
+            if ($replied && (int) $replied->user_id !== (int) $user->id) {
+                \App\Models\User::find($replied->user_id)?->notify(new \App\Notifications\PostCommented($user, (int) $post->id, 'balas'));
+                $told[] = (int) $replied->user_id;
+            }
+            if ((int) $post->user_id !== (int) $user->id && ! in_array((int) $post->user_id, $told, true)) {
+                \App\Models\User::find($post->user_id)?->notify(new \App\Notifications\PostCommented($user, (int) $post->id, 'komentar'));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return back();
     }

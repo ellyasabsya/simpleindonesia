@@ -71,7 +71,14 @@ class FeedController extends Controller
             }
         }
 
+        $focus = (int) $request->query('kiriman');
         $posts = Post::with(['user:id,name,username,avatar', 'images'])->withCount('likes')->latest('id')->limit(60)->get();
+        if ($focus && ! $posts->contains('id', $focus)) {
+            $extra = Post::with(['user:id,name,username,avatar', 'images'])->withCount('likes')->find($focus);
+            if ($extra) {
+                $posts->push($extra);
+            }
+        }
         $likedIds = $posts->isEmpty() ? [] : DB::table('post_likes')->where('user_id', $user->id)->whereIn('post_id', $posts->pluck('id'))->pluck('post_id')->all();
         foreach ($posts as $p) {
             $feed[] = [
@@ -88,6 +95,7 @@ class FeedController extends Controller
                 'mine' => (int) $p->user_id === (int) $user->id,
                 'can_delete' => (int) $p->user_id === (int) $user->id || $user->isAdmin(),
                 'comments' => [],
+                'focus' => $focus === (int) $p->id,
             ];
         }
 
@@ -191,6 +199,20 @@ class FeedController extends Controller
             $feed = $rank($feed);
         } else {
             usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
+        }
+
+        if ($focus && $mode === 'untuk') {
+            $pin = null;
+            foreach ($feed as $k => $i) {
+                if (! empty($i['focus'])) {
+                    $pin = $i;
+                    unset($feed[$k]);
+                }
+            }
+            if ($pin) {
+                $feed = array_values($feed);
+                array_unshift($feed, $pin);
+            }
         }
 
         $per = 8;

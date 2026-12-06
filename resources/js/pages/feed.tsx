@@ -8,7 +8,7 @@ import { Pager } from '@/lib/pager';
 type Who = { name: string; username?: string | null; avatar?: string | null; key?: string | number | null };
 type Cmt = { id: number; parent_id: number | null; body: string; at: string; who: Who; mine: boolean; can_delete: boolean };
 type EventCard = { id: number; title: string; poster?: string | null; organizer?: string | null; location?: string | null; starts_at?: string | null; ends_at?: string | null; category?: string | null; status: { key: string; label: string }; href: string };
-type PostItem = { type: 'post'; key: string; at: string; id: number; body?: string | null; images: string[]; who: Who; likes: number; liked: boolean; mine: boolean; can_delete: boolean; comments: Cmt[]; comments_total?: number };
+type PostItem = { type: 'post'; key: string; at: string; id: number; body?: string | null; images: string[]; who: Who; likes: number; liked: boolean; mine: boolean; can_delete: boolean; comments: Cmt[]; comments_total?: number; focus?: boolean };
 type Item =
     | { type: 'event'; key: string; at: string; excerpt: string; event: EventCard }
     | { type: 'teman'; key: string; at: string; who: Who; event: { title: string; href: string } }
@@ -209,7 +209,7 @@ function Comments({ postId, comments, verified }: { postId: number; comments: Cm
 }
 
 function PostCard({ it, verified }: { it: PostItem; verified: boolean }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(Boolean(it.focus));
     const imgs = it.images;
     const del = () => { if (confirm('Hapus kiriman ini?')) router.delete(`/kiriman/${it.id}`, { preserveScroll: true }); };
     const report = () => { if (confirm('Laporkan kiriman ini ke admin?')) router.post(`/kiriman/${it.id}/lapor`, {}, { preserveScroll: true }); };
