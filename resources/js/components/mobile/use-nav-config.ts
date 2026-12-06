@@ -28,7 +28,7 @@ const PUBLIC: NavConfig = {
 };
 
 const USER_HOME: NavItem = {
-    label: 'Home',
+    label: 'Beranda',
     href: '/dashboard',
     icon: DashboardIcon,
 };
@@ -61,6 +61,36 @@ const PANEL_LEFT: NavItem[] = [
     },
 ];
 
+const AREA_KEY = 'area-nav';
+
+// Area aktif: halaman utama (publik) atau Beranda (pengguna). Diingat selama tab terbuka.
+function currentArea(url: string): 'publik' | 'user' {
+    const path = url.split('?')[0];
+    let area: 'publik' | 'user' | null = null;
+
+    if (path === '/dashboard') {
+        area = 'user';
+    } else if (/[?&]publik=1(&|$)/.test(url)) {
+        area = 'publik';
+    }
+
+    if (typeof window === 'undefined') {
+        return area ?? 'user';
+    }
+
+    try {
+        if (area) {
+            sessionStorage.setItem(AREA_KEY, area);
+        } else {
+            area = sessionStorage.getItem(AREA_KEY) === 'publik' ? 'publik' : 'user';
+        }
+    } catch {
+        area = area ?? 'user';
+    }
+
+    return area;
+}
+
 export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig {
     const page = usePage<{
         panelPerms?: string[] | null;
@@ -69,9 +99,12 @@ export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig
     }>();
     const shared = page.props;
     const publicView = /[?&]publik=1(&|$)/.test(page.url);
+    const loggedIn = Boolean(shared.auth?.user);
+    const kind: NavVariant =
+        variant === 'panel' ? 'panel' : !loggedIn ? 'public' : currentArea(page.url) === 'publik' ? 'public' : 'user';
 
-    if (variant === 'public') {
-        const base: NavConfig = publicView ? { ...PUBLIC, home: { ...PUBLIC.home, href: '/?publik=1' } } : PUBLIC;
+    if (kind === 'public') {
+        const base: NavConfig = publicView || loggedIn ? { ...PUBLIC, home: { ...PUBLIC.home, href: '/?publik=1' } } : PUBLIC;
         // "Saya": tamu ke halaman masuk, yang sudah login ke halaman akun.
         if (!shared.auth?.user) {
             return base;
@@ -80,12 +113,12 @@ export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig
         return {
             ...base,
             right: base.right.map((i) =>
-                i.label === 'Saya' ? { ...i, href: '/profil/edit' } : i,
+                i.label === 'Saya' ? { ...i, href: '/profil' } : i,
             ),
         };
     }
 
-    if (variant === 'user') {
+    if (kind === 'user') {
         const last: NavItem = hasPanel
             ? { label: 'Panel', href: '/panel', icon: BuildingIcon }
             : { label: 'Lembaga', href: '/lembaga/daftar', icon: BuildingIcon };
