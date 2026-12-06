@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight, House, LogOut, Moon, Sun } from 'lucide-react';
+import { ChevronRight, LogOut, Moon, Sun } from 'lucide-react';
 import { CARD, FIELD, MUTED, PAGE } from '../kit/soft';
 import ItemLink from './item-link';
 import type { MenuPanelProps } from './menu-types';
@@ -73,15 +73,6 @@ export default function MenuSheet({ open, onClose, groups, user, dark, toggleThe
                             <span className="flex-1">Mode gelap</span>
                             <Switch on={dark} />
                         </button>
-                        {!hideHome && (
-                            <Link href="/?publik=1" onClick={onClose} className={row}>
-                            <span className={tile + FIELD + ' text-indigo-700 dark:text-indigo-300'}>
-                                <House className="size-5" />
-                            </span>
-                            <span className="flex-1">Halaman Utama</span>
-                            <ChevronRight className={'size-4 shrink-0 ' + MUTED} />
-                        </Link>
-                        )}
                         <button type="button" onClick={onLogout} className={row + ' text-rose-600 dark:text-rose-400'}>
                             <span className={tile + FIELD}>
                                 <LogOut className="size-5" />

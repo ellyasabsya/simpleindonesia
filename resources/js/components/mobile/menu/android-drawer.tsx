@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { House, LogOut, Moon, Sun } from 'lucide-react';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import ItemLink from './item-link';
 import type { MenuPanelProps } from './menu-types';
 import { badgeText } from './menu-utils';
@@ -63,12 +63,6 @@ export default function AndroidDrawer({ open, onClose, groups, user, dark, toggl
                         {dark ? <Sun className="size-6" /> : <Moon className="size-6" />}
                         <span className="flex-1 text-left">{dark ? 'Mode terang' : 'Mode gelap'}</span>
                     </button>
-                    {!hideHome && (
-                        <Link href="/?publik=1" onClick={onClose} className={`${itemCls} active:bg-black/10 dark:active:bg-white/10`}>
-                        <House className="size-6" />
-                        <span className="flex-1">Halaman Utama</span>
-                    </Link>
-                    )}
                     <button type="button" onClick={onLogout} className={`${itemCls} w-full text-[#b3261e] active:bg-black/10 dark:text-[#f2b8b5] dark:active:bg-white/10`}>
                         <LogOut className="size-6" />
                         <span className="flex-1 text-left">Keluar</span>
