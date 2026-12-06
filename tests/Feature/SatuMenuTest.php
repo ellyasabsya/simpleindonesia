@@ -14,7 +14,7 @@ it('uses one bottom menu for everyone and moves Lembaga into Profil', function (
     expect($u)->not->toContain("label: 'Beranda'");
 
     $f = file_get_contents(base_path('resources/js/pages/feed.tsx'));
-    expect($f)->toContain('<HomeShortcuts name={me.name} />');
+    expect($f)->toContain('<HomeShortcuts me={me} />');
     expect($f)->toContain('title="Home"');
 
     $d = file_get_contents(base_path('resources/js/components/mobile/pages/dashboard-mobile.tsx'));

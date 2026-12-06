@@ -414,16 +414,26 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
     );
 }
 
-function HomeShortcuts({ name }: { name: string }) {
-    const chip = 'inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-100 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/10';
+import { Newspaper as BeritaIcon, Package as PaketIcon } from 'lucide-react';
+
+function HomeShortcuts({ me }: { me: Me }) {
+    const tile = 'flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-indigo-50 text-[11px] font-medium text-indigo-700 active:opacity-70 dark:bg-white/10 dark:text-indigo-200';
     return (
         <div className="pb-3 lg:hidden">
-            <p className="px-1 pb-2 text-sm text-slate-500 dark:text-slate-400">
-                Selamat datang kembali, <b className="text-slate-900 dark:text-white">{name.split(' ')[0]}</b>
-            </p>
-            <div className="flex gap-2">
-                <Link href="/berita" className={chip}>Berita</Link>
-                <Link href="/paket" className={chip}>Paket</Link>
+            <div className="flex items-center gap-3 rounded-3xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-900/[0.06] dark:bg-white/5 dark:ring-white/10">
+                <Avatar name={me.name} src={me.avatar} className="size-11 shrink-0 rounded-full text-base" />
+                <div className="min-w-0 flex-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Selamat datang kembali</p>
+                    <p className="truncate text-[17px] leading-tight font-semibold">{me.name.split(' ')[0]}</p>
+                </div>
+                <Link href="/berita" className={tile}>
+                    <BeritaIcon className="size-5" strokeWidth={1.75} />
+                    Berita
+                </Link>
+                <Link href="/paket" className={tile}>
+                    <PaketIcon className="size-5" strokeWidth={1.75} />
+                    Paket
+                </Link>
             </div>
         </div>
     );
@@ -501,7 +511,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                 </aside>
 
                 <main className="min-w-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
-                    <HomeShortcuts name={me.name} />
+                    <HomeShortcuts me={me} />
                     <div className="pb-3 lg:shrink-0">
                         <div className={`${solid} overflow-hidden`}>
                             <div className="flex border-b border-slate-200/70 dark:border-white/10">
