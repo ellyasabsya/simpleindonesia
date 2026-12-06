@@ -53,6 +53,7 @@ export default function IosBottomNav({ home, left, right }: NavViewProps) {
             return;
         }
         const KEY = 'nav-bawah';
+        const FLOOR = /Android/i.test(navigator.userAgent) ? 48 : 0;
         let max = 0;
         try {
             max = Number(localStorage.getItem(KEY)) || 0;
@@ -71,7 +72,7 @@ export default function IosBottomNav({ home, left, right }: NavViewProps) {
                     }
                 }
             }
-            document.documentElement.style.setProperty('--nav-bawah', max + 'px');
+            document.documentElement.style.setProperty('--nav-bawah', Math.max(max, FLOOR) + 'px');
         };
         apply();
         window.addEventListener('resize', apply);
