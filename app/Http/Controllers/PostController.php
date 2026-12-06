@@ -71,7 +71,16 @@ class PostController extends Controller
         if ($row->exists()) {
             $row->delete();
         } else {
-            DB::table('post_likes')->insertOrIgnore(['post_id' => $post->id, 'user_id' => $uid, 'created_at' => now(), 'updated_at' => now()]);
+            {
+                $inserted = DB::table('post_likes')->insertOrIgnore(['post_id' => $post->id, 'user_id' => $uid, 'created_at' => now(), 'updated_at' => now()]);
+                if ($inserted && (int) $post->user_id !== (int) $uid) {
+                    $owner = \App\Models\User::find($post->user_id);
+                    $sudah = $owner?->notifications()->where('type', \App\Notifications\PostLiked::class)->where('data->post_id', (int) $post->id)->where('data->by_id', (int) $uid)->exists();
+                    if ($owner && ! $sudah) {
+                        $owner->notify(new \App\Notifications\PostLiked($request->user(), (int) $post->id));
+                    }
+                }
+            }
         }
 
         return back();
