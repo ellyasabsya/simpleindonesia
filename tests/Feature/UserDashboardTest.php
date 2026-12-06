@@ -24,15 +24,15 @@ function dashEvent(Institution $i, string $status, string $days = '+3 days'): Ev
 }
 
 it('requires login', function () {
-    $this->get('/dashboard')->assertRedirect('/login');
+    $this->get('/profil')->assertRedirect('/login');
 });
 
 it('sends admins to the admin area', function () {
-    actingAs(User::factory()->admin()->create())->get('/dashboard')->assertRedirect('/admin');
+    actingAs(User::factory()->admin()->create())->get('/profil')->assertRedirect('/admin');
 });
 
 it('shows a fresh user their first steps', function () {
-    actingAs(User::factory()->create())->get('/dashboard')
+    actingAs(User::factory()->create())->get('/profil')
         ->assertOk()
         ->assertInertia(fn ($p) => $p
             ->component('dashboard')
@@ -52,7 +52,7 @@ it('summarises only the user events', function () {
     $other = Institution::factory()->approved()->for(User::factory()->create())->create();
     dashEvent($other, 'published');
 
-    actingAs($user)->get('/dashboard')->assertInertia(fn ($p) => $p
+    actingAs($user)->get('/profil')->assertInertia(fn ($p) => $p
         ->where('hasPanel', true)
         ->where('summary.total', 4)
         ->where('summary.published', 2)
@@ -65,7 +65,7 @@ it('marks a pending institution as not ready for the panel', function () {
     $user = User::factory()->create();
     Institution::factory()->for($user)->create();
 
-    actingAs($user)->get('/dashboard')->assertInertia(fn ($p) => $p
+    actingAs($user)->get('/profil')->assertInertia(fn ($p) => $p
         ->where('hasPanel', false)
         ->where('institutionCount', 1));
 });

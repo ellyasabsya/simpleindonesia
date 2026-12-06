@@ -55,7 +55,7 @@ class ProfileController extends Controller
         $data['socials'] = json_encode(array_filter($data['socials'] ?? [], fn ($v) => filled($v)));
         $user->forceFill($data)->save();
 
-        return redirect('/dashboard')->with('success', 'Profil diperbarui.');
+        return redirect('/profil')->with('success', 'Profil diperbarui.');
     }
 
     public function addFriend(Request $request)

@@ -78,7 +78,8 @@ Route::middleware('auth')->group(function () {
 
         return redirect('/admin');
     })->name('admin.kembali');
-    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [\App\Http\Controllers\FeedController::class, 'index'])->name('dashboard');
+    Route::get('/profil', [\App\Http\Controllers\DashboardController::class, 'index'])->name('profil.saya');
 
     Route::middleware(\App\Http\Middleware\EnsureUserIsAdmin::class)
         ->prefix('admin')

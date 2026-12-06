@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Event;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+
+class FeedController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        if ($request->query('source') === 'pwa') {
+            session()->forget('admin_view_user');
+        }
+        if ($user->isAdmin() && ! session('admin_view_user')) {
+            return redirect('/admin');
+        }
+        if ($request->query('tab')) {
+            return redirect('/profil?tab='.urlencode((string) $request->query('tab')));
+        }
+
+        $tz = config('app.agenda_timezone', 'Asia/Jakarta');
+        $today = now($tz)->toDateString();
+        $home = app(HomeController::class);
+
+        $friendIds = DB::table('friendships')->where('user_id', $user->id)->where('status', 'accepted')->pluck('friend_id')->all();
+
+        $feed = [];
+
+        $events = Event::main()->where('status', Event::PUBLISHED)->whereDate('ends_at', '>=', $today)
+            ->with(['institution', 'children'])->latest('id')->limit(12)->get();
+        foreach ($events as $e) {
+            $card = $home->card($e);
+            $feed[] = [
+                'type' => 'event',
+                'key' => 'e'.$e->id,
+                'at' => Carbon::parse($e->created_at)->toIso8601String(),
+                'excerpt' => Str::limit(trim(strip_tags((string) $e->description)), 160),
+                'event' => $card + ['href' => '/events/'.($e->slug ?: $e->id)],
+            ];
+        }
+
+        if ($friendIds) {
+            $acts = DB::table('event_registrations as r')
+                ->join('users as u', 'u.id', '=', 'r.user_id')
+                ->join('events as e', 'e.id', '=', 'r.event_id')
+                ->whereIn('r.user_id', $friendIds)->whereIn('r.status', ['terdaftar', 'menunggu'])
+                ->orderByDesc('r.id')->limit(8)
+                ->get(['r.id', 'r.created_at', 'u.name', 'u.username', 'u.avatar', 'e.id as event_id', 'e.title']);
+            foreach ($acts as $a) {
+                $feed[] = [
+                    'type' => 'teman',
+                    'key' => 't'.$a->id,
+                    'at' => Carbon::parse($a->created_at)->toIso8601String(),
+                    'who' => ['name' => $a->name, 'username' => $a->username, 'avatar' => $a->avatar],
+                    'event' => ['title' => $a->title, 'href' => '/events/'.$a->event_id],
+                ];
+            }
+        }
+        usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
+
+        $upcoming = DB::table('ticket_orders as o')->join('events as e', 'e.id', '=', 'o.event_id')
+            ->where('o.status', 'lunas')
+            ->where(function ($q) use ($user) {
+                $q->where('o.user_id', $user->id);
+                if ($user->email_verified_at) {
+                    $q->orWhereRaw('LOWER(TRIM(o.buyer_email)) = ?', [mb_strtolower(trim($user->email))]);
+                }
+            })
+            ->whereDate('e.ends_at', '>=', $today)->orderBy('e.starts_at')->limit(3)
+            ->get(['o.id', 'e.id as event_id', 'e.title', 'e.starts_at', 'e.location'])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'title' => $r->title, 'starts_at' => substr((string) $r->starts_at, 0, 10), 'location' => $r->location, 'href' => '/tiket'])
+            ->values()->all();
+
+        $popular = Event::main()->where('status', Event::PUBLISHED)->whereDate('ends_at', '>=', $today)
+            ->with(['institution', 'children'])
+            ->orderByDesc(DB::raw('(select count(*) from event_registrations r where r.event_id = events.id or r.event_id in (select c.id from events c where c.parent_id = events.id))'))
+            ->orderByDesc('id')->limit(4)->get()
+            ->map(fn ($e) => ['id' => $e->id, 'title' => $e->title, 'organizer' => $e->institution?->name, 'href' => '/events/'.($e->slug ?: $e->id)])
+            ->values()->all();
+
+        $organizers = DB::table('institutions as i')->join('events as e', 'e.institution_id', '=', 'i.id')
+            ->where('i.status', 'approved')->where('e.status', Event::PUBLISHED)->whereNull('e.parent_id')
+            ->groupBy('i.id', 'i.name', 'i.logo_path')->orderByDesc(DB::raw('count(*)'))->limit(4)
+            ->get(['i.id', 'i.name', 'i.logo_path', DB::raw('count(*) as n')])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'name' => $r->name, 'logo' => $r->logo_path ? '/storage/'.$r->logo_path : null, 'events' => (int) $r->n])
+            ->values()->all();
+
+        $myEvents = DB::table('event_registrations')->where('user_id', $user->id)->pluck('event_id')->all();
+        $people = $myEvents ? DB::table('event_registrations as r')->join('users as u', 'u.id', '=', 'r.user_id')
+            ->whereIn('r.event_id', $myEvents)->where('r.user_id', '!=', $user->id)
+            ->when($friendIds, fn ($q) => $q->whereNotIn('r.user_id', $friendIds))
+            ->select('u.id', 'u.name', 'u.username', 'u.avatar', 'u.city')->distinct()->limit(5)->get()
+            ->map(fn ($u) => ['id' => (int) $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatar, 'city' => $u->city])
+            ->values()->all() : [];
+
+        $socials = json_decode((string) ($user->socials ?? '[]'), true) ?: [];
+        $checks = [(bool) $user->avatar, (bool) $user->bio, (bool) $user->city, (bool) $user->phone, (bool) $user->birth_date, (bool) array_filter($socials)];
+
+        return Inertia::render('feed', [
+            'me' => [
+                'name' => $user->name,
+                'username' => $user->username,
+                'avatar' => $user->avatar,
+                'pct' => (int) round(count(array_filter($checks)) / count($checks) * 100),
+                'friends' => count($friendIds),
+            ],
+            'feed' => array_slice($feed, 0, 20),
+            'upcoming' => $upcoming,
+            'votings' => $home->latestVotings(3)->map(fn ($v) => ['id' => $v['id'], 'title' => $v['title'], 'status' => $v['status']['label'], 'href' => $v['href']])->values()->all(),
+            'popular' => $popular,
+            'organizers' => $organizers,
+            'people' => $people,
+        ]);
+    }
+}

@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import Avatar from '@/components/user/avatar';
 import NotificationBell from '@/components/user/notification-bell';
 import { Toast } from '@/lib/toast';
-import { Award, Building2, ChevronDown, LayoutDashboard, LogOut, Moon, Sun } from 'lucide-react';
+import { Award, Building2, ChevronDown, LayoutDashboard, LogOut, User, Moon, Sun } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import PageBackground from '@/components/page-background';
 import MobileBottomNav from '@/components/mobile/bottom-nav';
@@ -75,6 +75,7 @@ export default function UserLayout({ title, hasPanel, children }: { title: strin
                                     <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/10">
                                             <LayoutDashboard className="h-4 w-4" /> Dashboard
                                         </Link>
+<Link href="/profil" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/10"><User className="h-4 w-4" /> Profil Saya</Link>
                                         <a href="/sertifikat-saya" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/10">
                                             <Award className="h-4 w-4" /> Sertifikat Saya
                                         </a>

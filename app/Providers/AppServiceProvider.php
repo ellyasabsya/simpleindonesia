@@ -55,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
                 'read' => $n->read_at !== null, 'at' => $n->created_at->toIso8601String(),
             ])->all()
             : []);
-        \Inertia\Inertia::share('friends', fn () => request()->is('dashboard') && auth()->check()
+        \Inertia\Inertia::share('friends', fn () => request()->is('dashboard', 'profil') && auth()->check()
             ? \Illuminate\Support\Facades\DB::table('friendships')
                 ->join('users', 'users.id', '=', 'friendships.friend_id')
                 ->where('friendships.user_id', auth()->id())->where('friendships.status', 'accepted')
