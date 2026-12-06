@@ -15,7 +15,7 @@ type Item =
     | { type: 'teman'; key: string; at: string; who: Who; event: { title: string; href: string } }
     | { type: 'aksi'; key: string; at: string; who: Who; verb: string; event: { title: string; href: string } }
     | PostItem;
-type Person = { id: number; name: string; username?: string | null; avatar?: string | null; city?: string | null; bio?: string | null; followers: number };
+type Person = { id: number; name: string; username?: string | null; avatar?: string | null; city?: string | null; bio?: string | null; followers: number; reason?: string };
 type Me = { name: string; username?: string | null; avatar?: string | null; pct: number; friends: number; verified: boolean; followers: number; following: number };
 type Props = {
     me: Me;
@@ -313,7 +313,7 @@ function Suggested({ people }: { people: Person[] }) {
                     <div key={p.id} className="flex w-40 shrink-0 flex-col items-center gap-1 rounded-3xl bg-slate-100/80 p-4 text-center dark:bg-white/5">
                         <Avatar name={p.name} src={p.avatar} className="h-16 w-16 rounded-full text-xl" />
                         <Link href={`/u/${p.username ?? p.id}`} className="mt-1 w-full truncate text-sm font-bold hover:underline">{p.name}</Link>
-                        <span className="w-full truncate text-xs text-slate-500 dark:text-slate-400">{p.city ?? 'Satu event dengan Anda'}</span>
+                        <span className="w-full truncate text-xs text-slate-500 dark:text-slate-400">{p.reason}</span>
                         <FollowBtn id={p.id} className="mt-2 w-full" />
                     </div>
                 ))}
@@ -482,7 +482,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
                                         <Avatar name={p.name} src={p.avatar} className="h-10 w-10 shrink-0 rounded-full text-sm" />
                                         <span className="min-w-0 flex-1">
                                             <Link href={`/u/${p.username ?? p.id}`} className="block truncate font-extrabold hover:underline">{p.name}</Link>
-                                            <span className="line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{p.bio || p.city || 'Satu event dengan Anda'}</span>
+                                            <span className="line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{p.reason}</span>
                                             <span className="text-xs text-slate-400">{p.followers} pengikut</span>
                                         </span>
                                         <FollowBtn id={p.id} className="shrink-0 !px-3 !py-1 !text-xs" />

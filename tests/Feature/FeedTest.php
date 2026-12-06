@@ -35,3 +35,10 @@ it('paginates the feed and clamps the page number', function () {
         ->assertOk()
         ->assertInertia(fn ($p) => $p->where('paging.page', 1)->where('paging.size', 8));
 });
+
+it('gives every suggested person an honest reason', function () {
+    User::factory()->create(['name' => 'Orang Lain', 'city' => null, 'bio' => null]);
+    actingAs(User::factory()->create())->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn ($p) => $p->where('suggest.0.reason', 'Anggota SIMPLE'));
+});
