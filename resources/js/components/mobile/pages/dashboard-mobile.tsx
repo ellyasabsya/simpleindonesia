@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Bell, Cake, CalendarCheck, CalendarDays, Check, Copy, Gavel, History, Mail, MapPin, Pencil, Phone, QrCode, ScanLine, Sparkles, Ticket, UserPlus, Users, Vote } from 'lucide-react';
+import { Bell, Cake, CalendarCheck, CalendarDays, Check, Copy, Gavel, History, Mail, MapPin, Pencil, Phone, QrCode, ScanLine, Sparkles, UserPlus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Pager } from '@/lib/pager';
 import { SocialChips } from '@/lib/socials';
@@ -21,10 +21,7 @@ const ROLE = {
 } as const;
 
 const QUICK = [
-    { label: 'Event', sub: 'Jelajahi semua event', href: '/events', icon: CalendarDays, tint: '#4F46E5' },
     { label: 'Event saya', sub: 'Event yang Anda ikuti', href: '/event-saya', icon: CalendarCheck, tint: '#E11D48' },
-    { label: 'Tiket saya', sub: 'Tiket yang Anda beli', href: '/tiket', icon: Ticket, tint: '#D97706' },
-    { label: 'Voting', sub: 'Berikan suara favorit', href: '/voting', icon: Vote, tint: '#059669' },
 ];
 
 const INFO_TINT: Record<string, string> = { Email: '#4F46E5', Telepon: '#059669', Kota: '#DC2626', Lahir: '#D97706' };
