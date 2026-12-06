@@ -8,7 +8,7 @@ import { Pager } from '@/lib/pager';
 type Who = { name: string; username?: string | null; avatar?: string | null; key?: string | number | null };
 type Cmt = { id: number; parent_id: number | null; body: string; at: string; who: Who; mine: boolean; can_delete: boolean };
 type EventCard = { id: number; title: string; poster?: string | null; organizer?: string | null; location?: string | null; starts_at?: string | null; ends_at?: string | null; category?: string | null; status: { key: string; label: string }; href: string };
-type PostItem = { type: 'post'; key: string; at: string; id: number; body?: string | null; images: string[]; who: Who; likes: number; liked: boolean; mine: boolean; can_delete: boolean; comments: Cmt[] };
+type PostItem = { type: 'post'; key: string; at: string; id: number; body?: string | null; images: string[]; who: Who; likes: number; liked: boolean; mine: boolean; can_delete: boolean; comments: Cmt[]; comments_total?: number };
 type Item =
     | { type: 'event'; key: string; at: string; excerpt: string; event: EventCard }
     | { type: 'teman'; key: string; at: string; who: Who; event: { title: string; href: string } }
@@ -225,8 +225,8 @@ function PostCard({ it, verified }: { it: PostItem; verified: boolean }) {
                     </div>
                     {it.body && <p className="mt-1 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{it.body}</p>}
                     {imgs.length > 0 && (
-                        <div className={`mt-3 grid gap-2 ${imgs.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                            {imgs.map((u) => <img key={u} src={u} alt="" loading="lazy" className={`w-full rounded-2xl border border-slate-200/70 object-cover dark:border-white/10 ${imgs.length === 1 ? 'max-h-[28rem]' : 'h-48'}`} />)}
+                        <div className={`mt-3 flex gap-2 ${imgs.length > 1 ? 'overflow-x-auto pb-1' : ''}`}>
+                            {imgs.map((u) => <img key={u} src={u} alt="" loading="lazy" className={`rounded-2xl border border-slate-200/70 dark:border-white/10 ${imgs.length === 1 ? 'h-auto max-h-[32rem] w-auto max-w-full' : 'h-64 w-auto max-w-none shrink-0'}`} />)}
                         </div>
                     )}
                     <div className="mt-3 flex items-center gap-6">
@@ -234,7 +234,7 @@ function PostCard({ it, verified }: { it: PostItem; verified: boolean }) {
                             <Heart className={`h-5 w-5 ${it.liked ? 'fill-rose-600' : ''}`} /> {it.likes > 0 ? it.likes : ''}
                         </button>
                         <button onClick={() => setOpen((o) => !o)} className={`inline-flex items-center gap-2 text-sm font-bold transition ${open ? 'text-indigo-600' : 'text-slate-500 hover:text-indigo-600'}`}>
-                            <MessageCircle className="h-5 w-5" /> {it.comments.length > 0 ? it.comments.length : 'Komentar'}
+                            <MessageCircle className="h-5 w-5" /> {(it.comments_total ?? it.comments.length) > 0 ? (it.comments_total ?? it.comments.length) : 'Komentar'}
                         </button>
                     </div>
                     {open && <Comments postId={it.id} comments={it.comments} verified={verified} />}

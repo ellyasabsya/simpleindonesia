@@ -3,14 +3,15 @@ import { ArrowLeft, CalendarDays, Check, MapPin, Pencil, UserPlus, Users } from 
 import ProfilMobile from '@/components/mobile/pages/profil-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import UserLayout from '@/components/user/user-layout';
+import { Pager } from '@/lib/pager';
 import { SocialChips } from '@/lib/socials';
 
 type P = { id: number; name: string; username: string; avatar?: string | null; bio?: string | null; city?: string | null; socials?: Record<string, string>; created_at?: string };
 type PostRow = { id: number; body?: string | null; at: string; images: string[]; likes: number };
-type Props = { person: P; isMe: boolean; isFriend: boolean; since?: string | null; friendsCount: number; posts?: PostRow[]; follow?: { following: boolean; followers: number; following_count: number } };
+type Props = { person: P; isMe: boolean; isFriend: boolean; since?: string | null; friendsCount: number; posts?: PostRow[]; postsPaging?: { page: number; total: number; size: number }; follow?: { following: boolean; followers: number; following_count: number } };
 const d = (s: string, o: Intl.DateTimeFormatOptions) => new Date(s).toLocaleDateString('id-ID', o);
 
-export default function Show({ person, isMe, isFriend, since, friendsCount, posts = [], follow }: Props) {
+export default function Show({ person, isMe, isFriend, since, friendsCount, posts = [], postsPaging, follow }: Props) {
     const ini = person.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
     const phone = usePhone();
 
@@ -74,12 +75,15 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                             {p.body && <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed">{p.body}</p>}
                             {p.images.length > 0 && (
                                 <div className={`mt-3 grid gap-2 ${p.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                                    {p.images.map((u) => <img key={u} src={u} alt="" loading="lazy" className="w-full rounded-2xl object-cover" />)}
+                                    {p.images.map((u) => <img key={u} src={u} alt="" loading="lazy" className="max-h-[32rem] w-auto max-w-full rounded-2xl" />)}
                                 </div>
                             )}
                             {p.likes > 0 && <p className="mt-3 text-sm font-bold text-rose-600">{p.likes} suka</p>}
                         </article>
                     ))
+                )}
+                {postsPaging && postsPaging.total > postsPaging.size && (
+                    <Pager page={postsPaging.page} pages={Math.ceil(postsPaging.total / postsPaging.size)} total={postsPaging.total} size={postsPaging.size} setPage={(n) => router.get(`/u/${person.username || person.id}`, { page: n }, { preserveScroll: true, only: ['posts', 'postsPaging'] })} />
                 )}
             </section>
         </UserLayout>

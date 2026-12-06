@@ -152,7 +152,9 @@ class FeedController extends Controller
         }
         foreach ($slice as $k => $it) {
             if ($it['type'] === 'post') {
-                $slice[$k]['comments'] = $byPost[$it['id']] ?? [];
+                $all = $byPost[$it['id']] ?? [];
+                $slice[$k]['comments_total'] = count($all);
+                $slice[$k]['comments'] = array_slice($all, -50);
             }
         }
 

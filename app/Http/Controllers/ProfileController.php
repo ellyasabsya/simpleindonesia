@@ -33,7 +33,8 @@ class ProfileController extends Controller
             ],
             'since' => $link?->created_at,
             'friendsCount' => DB::table('friendships')->where('user_id', $person->id)->where('status', 'accepted')->count(),
-            'posts' => \App\Models\Post::with('images')->withCount('likes')->where('user_id', $person->id)->latest('id')->limit(20)->get()
+            'postsPaging' => ['page' => max(1, (int) $request->query('page', 1)), 'total' => \App\Models\Post::where('user_id', $person->id)->count(), 'size' => 10],
+            'posts' => \App\Models\Post::with('images')->withCount('likes')->where('user_id', $person->id)->latest('id')->forPage(max(1, (int) $request->query('page', 1)), 10)->get()
                 ->map(fn ($p) => ['id' => (int) $p->id, 'body' => $p->body, 'at' => $p->created_at->toIso8601String(), 'images' => $p->images->map(fn ($i) => '/storage/'.$i->path)->values()->all(), 'likes' => (int) $p->likes_count])
                 ->values()->all(),
         ]);
