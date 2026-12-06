@@ -104,22 +104,37 @@ export default function DashboardMobile(p: any) {
                 })}
             </div>
 
-            <div className="space-y-2">
-                <Button full href="/profil/edit" icon={Pencil}>
-                    Edit profil
-                </Button>
-                <div className="flex gap-2">
-                    <div className="flex-1">
-                        <Button full variant="tonal" icon={QrCode} onClick={() => setSheet('qr')}>
-                            Kartu QR
-                        </Button>
-                    </div>
-                    <div className="flex-1">
-                        <Button full variant="tonal" icon={ScanLine} onClick={() => setSheet('scan')}>
-                            Pindai
-                        </Button>
-                    </div>
+            <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                    <Link href="/profil/edit" className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-indigo-600 text-[13px] font-medium text-white shadow-sm active:opacity-80 dark:bg-indigo-500">
+                        <Pencil className="size-5" strokeWidth={1.75} />
+                        Edit profil
+                    </Link>
+                    <button type="button" onClick={() => setSheet('qr')} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-indigo-50 text-[13px] font-medium text-indigo-700 active:opacity-70 dark:bg-white/10 dark:text-indigo-200">
+                        <QrCode className="size-5" strokeWidth={1.75} />
+                        Kartu QR
+                    </button>
+                    <button type="button" onClick={() => setSheet('scan')} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-indigo-50 text-[13px] font-medium text-indigo-700 active:opacity-70 dark:bg-white/10 dark:text-indigo-200">
+                        <ScanLine className="size-5" strokeWidth={1.75} />
+                        Pindai
+                    </button>
                 </div>
+                <Link
+                    href={lembagaReady ? '/panel' : '/lembaga/daftar'}
+                    className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3 text-white shadow-md active:opacity-80"
+                >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+                        <LembagaIcon className="size-6" strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] leading-tight font-semibold">Lembaga</span>
+                        <span className="block truncate text-[13px] text-white/80">{lembagaReady ? 'Buka panel lembaga' : 'Daftarkan lembaga Anda'}</span>
+                    </span>
+                    <span className="flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-white pr-2 pl-3 text-[13px] font-semibold text-indigo-700">
+                        {lembagaReady ? 'Buka' : 'Daftar'}
+                        <ChevronRight className="size-4" />
+                    </span>
+                </Link>
             </div>
 
             {isJudge && (
@@ -128,19 +143,6 @@ export default function DashboardMobile(p: any) {
                 </Section>
             )}
 
-            <Link
-                href={lembagaReady ? '/panel' : '/lembaga/daftar'}
-                className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3.5 text-white shadow-md active:opacity-80"
-            >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
-                    <LembagaIcon className="size-6" strokeWidth={1.75} />
-                </span>
-                <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] leading-tight font-semibold">Lembaga</span>
-                    <span className="block text-[13px] text-white/80">{lembagaReady ? 'Buka panel lembaga' : 'Daftarkan lembaga Anda'}</span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-white/80" />
-            </Link>
 
             <Section title="Data diri" footer={pct < 100 ? (<span className="mt-0.5 flex items-center gap-3"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/15"><span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${Math.max(pct, 4)}%` }} /></span><span className="shrink-0 font-medium text-indigo-700 dark:text-indigo-300">{pct}% lengkap</span></span>) : undefined}>
                 {info.map((i: any) => (
