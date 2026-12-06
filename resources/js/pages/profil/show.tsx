@@ -48,7 +48,7 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                         ) : isFriend ? (
                             <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-5 py-2.5 text-sm font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"><Check className="h-4 w-4" /> Teman{since ? ` sejak ${d(since, { month: 'short', year: 'numeric' })}` : ''}</span>
                         ) : (
-                            <button onClick={() => router.post('/teman', { code: person.username || String(person.id) }, { preserveScroll: true })} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-md"><UserPlus className="h-4 w-4" /> Tambah teman</button>
+                            <button onClick={() => router.post(`/ikuti/${person.id}`, {}, { preserveScroll: true })} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-md"><UserPlus className="h-4 w-4" /> {follow?.following ? 'Mengikuti' : 'Ikuti'}</button>
                         )}
                     </div>
                     <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl"><span className="title-gradient">{person.name}</span></h1>
@@ -60,7 +60,7 @@ export default function Show({ person, isMe, isFriend, since, friendsCount, post
                         {person.created_at && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><CalendarDays className="h-3.5 w-3.5 text-indigo-500" /> Bergabung {d(person.created_at, { month: 'long', year: 'numeric' })}</span>}
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10"><Users className="h-3.5 w-3.5 text-emerald-600" /> {friendsCount} teman</span>
                         {follow && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/10">{follow.followers} pengikut · {follow.following_count} mengikuti</span>}
-                        {follow && !isMe && <button onClick={() => router.post(`/ikuti/${person.id}`, {}, { preserveScroll: true })} className={`rounded-full px-4 py-1.5 text-sm font-bold ${follow.following ? 'border border-slate-300 hover:bg-slate-100 dark:border-white/20' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{follow.following ? 'Mengikuti' : 'Ikuti'}</button>}
+                        
                     </div>
                 </div>
             </section>

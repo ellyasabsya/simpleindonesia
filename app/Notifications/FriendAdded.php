@@ -17,7 +17,7 @@ class FriendAdded extends Notification
     public function toArray($notifiable): array
     {
         return [
-            'text' => "{$this->by->name} menambahkan Anda sebagai teman",
+            'text' => "{$this->by->name} mulai mengikuti Anda",
             'url' => '/u/' . ($this->by->username ?: $this->by->id),
         ];
     }

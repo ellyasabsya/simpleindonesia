@@ -77,19 +77,8 @@ class ProfileController extends Controller
             return back()->withErrors(['code' => 'Pengguna tidak ditemukan.']);
         }
 
-        $already = DB::table('friendships')->where('user_id', $request->user()->id)->where('friend_id', $friend->id)->exists();
+        FollowController::follow($request->user(), $friend);
 
-        foreach ([[$request->user()->id, $friend->id], [$friend->id, $request->user()->id]] as [$a, $b]) {
-            DB::table('friendships')->updateOrInsert(
-                ['user_id' => $a, 'friend_id' => $b],
-                ['status' => 'accepted', 'created_at' => now(), 'updated_at' => now()],
-            );
-        }
-
-        if (! $already) {
-            $friend->notify(new \App\Notifications\FriendAdded($request->user()));
-        }
-
-        return back()->with('success', "Anda berteman dengan {$friend->name}.");
+        return back()->with('success', "Anda mengikuti {$friend->name}.");
     }
 }

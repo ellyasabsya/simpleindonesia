@@ -32,7 +32,7 @@ class FeedController extends Controller
         $today = now($tz)->toDateString();
         $home = app(HomeController::class);
 
-        $friendIds = DB::table('friendships')->where('user_id', $user->id)->where('status', 'accepted')->pluck('friend_id')->all();
+        $friendIds = DB::table('follows as a')->join('follows as b', fn ($j) => $j->on('b.follower_id', '=', 'a.followed_id')->on('b.followed_id', '=', 'a.follower_id'))->where('a.follower_id', $user->id)->pluck('a.followed_id')->map(fn ($v) => (int) $v)->all();
         $followingIds = DB::table('follows')->where('follower_id', $user->id)->pluck('followed_id')->map(fn ($v) => (int) $v)->all();
 
         $who = fn ($name, $username, $avatar, $uid) => ['name' => $name, 'username' => $username, 'avatar' => $avatar, 'key' => $username ?: (int) $uid];
