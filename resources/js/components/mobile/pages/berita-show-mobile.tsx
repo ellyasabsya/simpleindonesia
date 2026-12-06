@@ -55,14 +55,14 @@ export default function BeritaShowMobile({ news, comments, viewer }: Props) {
             <PublicScreen title="Berita" back="/berita">
                 <article className="space-y-3">
                     {news.cover_url && <img src={news.cover_url} alt="" className="aspect-[16/9] w-full rounded-3xl object-cover" />}
-                    {news.date && <p className={'px-1 text-[11px] font-medium ' + MUTED}>{news.date}</p>}
+                    {news.date && <p className={'px-1 text-[12px] font-medium ' + MUTED}>{news.date}</p>}
                     <h1 className="px-1 text-[22px] leading-tight font-semibold tracking-tight break-words">{news.title}</h1>
                     {news.summary && <p className={'px-1 text-base leading-relaxed ' + MUTED}>{news.summary}</p>}
                     <div className={'px-1 text-base break-words text-slate-800 dark:text-slate-100 ' + PROSE} dangerouslySetInnerHTML={{ __html: news.html }} />
                 </article>
 
                 <section className="space-y-2">
-                    <h2 className="px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Bagikan</h2>
+                    <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Bagikan</h2>
                     <div className="flex flex-wrap gap-2">
                         {share.map((s) => (
                             <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className={chip}>
@@ -77,7 +77,7 @@ export default function BeritaShowMobile({ news, comments, viewer }: Props) {
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Komentar · {comments.length}</h2>
+                    <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Komentar · {comments.length}</h2>
                     {viewer ? (
                         <form onSubmit={submit} className="space-y-2">
                             <textarea

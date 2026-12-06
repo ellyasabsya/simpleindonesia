@@ -105,7 +105,7 @@ export default function DashboardMobile(p: any) {
                     return (
                         <button key={s.key} type="button" onClick={() => pickStat(s.key)} className="flex flex-col items-center gap-0.5 active:opacity-60">
                             <span className={`text-[17px] font-semibold ${on ? accent : ''}`}>{s.n}</span>
-                            <span className={`text-[11px] ${on ? accent : muted}`}>{s.label}</span>
+                            <span className={`text-[12px] ${on ? accent : muted}`}>{s.label}</span>
                         </button>
                     );
                 })}

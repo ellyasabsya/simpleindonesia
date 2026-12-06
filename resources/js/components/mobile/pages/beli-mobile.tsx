@@ -153,10 +153,10 @@ export default function BeliMobile({ event, ticket_types, fee_percent }: BeliMob
             <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/[0.07] bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-[#0a0c1a]">
                 <div className="mb-2 flex items-end justify-between gap-3">
                     <div>
-                        <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Total · {data.quantity} tiket</p>
+                        <p className="text-[12px] font-semibold tracking-wider text-slate-500 uppercase">Total · {data.quantity} tiket</p>
                         <p className="text-[22px] leading-tight font-semibold text-indigo-700 dark:text-indigo-300">{rp(subtotal + fee)}</p>
                     </div>
-                    <p className="text-right text-[11px] text-slate-500">Tiket {rp(subtotal)}<br />Layanan {fee_percent}% {rp(fee)}</p>
+                    <p className="text-right text-[12px] text-slate-500">Tiket {rp(subtotal)}<br />Layanan {fee_percent}% {rp(fee)}</p>
                 </div>
                 <Button full onClick={processing ? undefined : submit}>{processing ? 'Memproses…' : 'Beli Tiket'}</Button>
             </div>

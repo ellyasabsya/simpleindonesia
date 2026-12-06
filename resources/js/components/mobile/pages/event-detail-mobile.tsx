@@ -128,7 +128,7 @@ type Tone = keyof typeof TONES;
 function Group({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
     return (
         <section>
-            {title && <h2 className="mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>}
+            {title && <h2 className="mb-2 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>}
             <div className={CARD + ' divide-y divide-slate-900/[0.07] dark:divide-white/10'}>{children}</div>
             {footer && <p className={'mt-2 px-1 text-xs ' + MUTED}>{footer}</p>}
         </section>
@@ -441,7 +441,7 @@ function CommentsMobile({ event }: { event: Detail }) {
 
     return (
         <section className="space-y-3">
-            <h2 className="px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Komentar · {event.comments.length}</h2>
+            <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Komentar · {event.comments.length}</h2>
             {user ? (
                 <div className="space-y-2">
                     <textarea
@@ -545,11 +545,11 @@ export default function EventDetailMobile({ event, parts, hasHadiah, cta, status
             <div className={'relative z-10 -mt-7 space-y-4 rounded-t-[32px] px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] ' + PAGE}>
                 <header className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className={'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 ' + FIELD}>
+                        <span className={'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-medium text-slate-700 dark:text-slate-200 ' + FIELD}>
                             <span className={'size-2 rounded-full ' + statusDot} />
                             {statusText}
                         </span>
-                        {event.category && <span className="rounded-full bg-indigo-600/10 px-3 py-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">{event.category}</span>}
+                        {event.category && <span className="rounded-full bg-indigo-600/10 px-3 py-1 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">{event.category}</span>}
                     </div>
                     <h1 className="text-[22px] leading-tight font-semibold tracking-tight break-words text-slate-900 dark:text-white">{event.title}</h1>
                     {event.organizer && <p className={'text-sm ' + MUTED}>oleh {event.organizer}</p>}
@@ -619,7 +619,7 @@ export default function EventDetailMobile({ event, parts, hasHadiah, cta, status
             <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/[0.07] bg-white px-5 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-[#0a0c1a]">
                 <div className="mx-auto flex max-w-md items-center gap-4">
                     <div className="min-w-0 flex-1">
-                        <p className={'text-[11px] ' + MUTED}>Biaya</p>
+                        <p className={'text-[12px] ' + MUTED}>Biaya</p>
                         <p className="truncate text-[17px] leading-tight font-semibold">{fee}</p>
                     </div>
                     <div className="flex shrink-0 justify-end">

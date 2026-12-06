@@ -113,12 +113,12 @@ function Cover({ e, big, priority }: { e: EventCard; big?: boolean; priority?: b
                 </div>
             )}
 
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[12px] font-medium text-white ring-1 ring-white/20">
                 <span className={'size-1.5 rounded-full ' + DOT[e.status.key]} />
                 {e.status.label}
             </span>
             {big && e.is_series && (
-                <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold text-white">
                     <Layers className="size-3.5" />
                     {e.sub_count ? e.sub_count + ' acara' : 'Rangkaian'}
                 </span>
@@ -140,7 +140,7 @@ function FeaturedCard({ e, priority }: { e: EventCard; priority?: boolean }) {
                 {dp && (
                     <span className={'flex size-12 shrink-0 flex-col items-center justify-center rounded-2xl leading-none ' + FIELD}>
                         <span className="text-[17px] font-semibold text-slate-900 dark:text-white">{dp.d}</span>
-                        <span className={'mt-1 text-[11px] font-medium ' + MUTED}>{dp.m}</span>
+                        <span className={'mt-1 text-[12px] font-medium ' + MUTED}>{dp.m}</span>
                     </span>
                 )}
                 <div className="min-w-0 flex-1">
@@ -175,8 +175,8 @@ function ShelfCard({ e }: { e: EventCard }) {
             <Cover e={e} />
             <div className="p-3">
                 <h3 className="line-clamp-2 text-[13px] leading-snug font-semibold text-slate-900 dark:text-white">{e.title}</h3>
-                <p className={'mt-1 truncate text-[11px] ' + MUTED}>{range}</p>
-                {e.location && <p className={'truncate text-[11px] ' + MUTED}>{e.location}</p>}
+                <p className={'mt-1 truncate text-[12px] ' + MUTED}>{range}</p>
+                {e.location && <p className={'truncate text-[12px] ' + MUTED}>{e.location}</p>}
             </div>
         </Link>
     );
@@ -393,7 +393,7 @@ export function PackagePanel({ packages, all }: { packages: PackageCard[]; all?:
                                 <span className="min-w-0 flex-1">
                                     <span className="flex items-center gap-2">
                                         <span className="truncate text-base font-semibold text-slate-900 dark:text-white">Paket {p.name}</span>
-                                        {p.featured && <span className="shrink-0 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold tracking-[0.12em] text-white uppercase dark:bg-indigo-500">Populer</span>}
+                                        {p.featured && <span className="shrink-0 rounded-full bg-indigo-600 px-2 py-0.5 text-[12px] font-semibold tracking-[0.12em] text-white uppercase dark:bg-indigo-500">Populer</span>}
                                     </span>
                                     <span className={'block truncate text-[13px] ' + MUTED}>
                                         {(p.price as { prefix?: string | null }).prefix ? (p.price as { prefix?: string | null }).prefix + ' ' : ''}{p.price.main}
@@ -405,7 +405,7 @@ export function PackagePanel({ packages, all }: { packages: PackageCard[]; all?:
 
                             {on && (
                                 <div className="px-3.5 pb-4">
-                                    {p.tagline && <p className="text-[11px] font-medium tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{p.tagline}</p>}
+                                    {p.tagline && <p className="text-[12px] font-medium tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{p.tagline}</p>}
                                     <p className={'mt-1 text-[13px] leading-relaxed ' + MUTED}>{p.description || t.desc}</p>
 
                                     {p.specs.length > 0 && (
@@ -465,7 +465,7 @@ export function NewsPanel({ items }: { items: NewsCard[] }) {
                             )}
                         </div>
                         <div className="p-4">
-                            {n.date && <p className={'text-[11px] font-medium ' + MUTED}>{n.date}</p>}
+                            {n.date && <p className={'text-[12px] font-medium ' + MUTED}>{n.date}</p>}
                             <h3 className="mt-1 line-clamp-2 text-base leading-snug font-semibold text-slate-900 dark:text-white">{n.title}</h3>
                             {n.summary && <p className={'mt-1.5 line-clamp-2 text-xs leading-relaxed ' + MUTED}>{n.summary}</p>}
                         </div>

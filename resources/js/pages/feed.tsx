@@ -418,7 +418,7 @@ function Box({ title, icon: Icon, children }: { title: string; icon: typeof Bell
 import { Newspaper as BeritaIcon, Package as PaketIcon } from 'lucide-react';
 
 function HomeShortcuts({ me }: { me: Me }) {
-    const tile = 'flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/15 text-[11px] font-medium text-white ring-1 ring-white/20 active:opacity-70';
+    const tile = 'flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white/15 text-[12px] font-medium text-white ring-1 ring-white/20 active:opacity-70';
     return (
         <div className="pb-3 lg:hidden">
             <div className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3 text-white shadow-md">

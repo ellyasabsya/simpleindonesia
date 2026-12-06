@@ -30,7 +30,7 @@ type Props = {
 
 const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID');
 const day = (d: string) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-const head = 'mb-1.5 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
+const head = 'mb-1.5 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
 
 const ST: Record<Recent['status'], { label: string; cls: string }> = {
     lunas: { label: 'Lunas', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
@@ -77,7 +77,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
             <section className="rounded-2xl bg-gradient-to-br from-indigo-700 to-indigo-500 p-3 text-white">
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="truncate text-[11px] font-semibold tracking-[0.18em] text-white/80 uppercase">
+                        <p className="truncate text-[12px] font-semibold tracking-[0.18em] text-white/80 uppercase">
                             {event.category} · Paket {event.package}{event.share_percent ? ' (' + event.share_percent + '%)' : ''}
                         </p>
                         <h2 className="mt-1 line-clamp-2 text-[17px] leading-tight font-semibold tracking-tight">{event.title}</h2>
@@ -87,7 +87,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                             {cd.live && <span className="size-2 rounded-full bg-emerald-300" />}
                             {cd.big}
                         </p>
-                        <p className="text-[11px] text-white/80">{cd.small}</p>
+                        <p className="text-[12px] text-white/80">{cd.small}</p>
                     </div>
                 </div>
                 <div className="mt-2.5 space-y-1 text-xs text-white/85">
@@ -122,7 +122,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                 const p = progress[t.key];
                                 const ok = p.done === p.total;
                                 return (
-                                    <span key={t.key} className={'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : FIELD + ' ' + MUTED)}>
+                                    <span key={t.key} className={'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium ' + (ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : FIELD + ' ' + MUTED)}>
                                         {t.label} <span className="opacity-70">{p.done}/{p.total}</span>
                                     </span>
                                 );
@@ -132,7 +132,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                     {firstNext?.next ? (
                         <Link href={firstNext.next.href} className={'flex items-center justify-between gap-3 rounded-2xl bg-indigo-600 px-4 py-3 text-white dark:bg-indigo-500 ' + PRESS}>
                             <span className="min-w-0">
-                                <span className="block truncate text-[11px] font-semibold tracking-[0.16em] text-white/80 uppercase">Langkah berikutnya · {firstNext.label}</span>
+                                <span className="block truncate text-[12px] font-semibold tracking-[0.16em] text-white/80 uppercase">Langkah berikutnya · {firstNext.label}</span>
                                 <span className="block truncate text-sm font-semibold">{firstNext.next.label}</span>
                             </span>
                             <ArrowRight className="size-4 shrink-0" />
@@ -150,9 +150,9 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                     <section className="grid grid-cols-2 gap-3">
                         {cards.map((c) => (
                             <div key={c.label} className={'rounded-2xl p-3 ' + CARD}>
-                                <p className={'flex items-center gap-1.5 text-[11px] ' + MUTED}><c.Icon className="size-3.5" /> {c.label}</p>
+                                <p className={'flex items-center gap-1.5 text-[12px] ' + MUTED}><c.Icon className="size-3.5" /> {c.label}</p>
                                 <p className="mt-1 truncate text-base leading-tight font-semibold">{c.value}</p>
-                                <p className={'truncate text-[11px] ' + MUTED}>{c.sub}</p>
+                                <p className={'truncate text-[12px] ' + MUTED}>{c.sub}</p>
                                 {c.bar != null && (
                                     <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
                                         <span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: c.bar + '%' }} />
@@ -171,9 +171,9 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                 <div className="flex h-24 items-end gap-1">
                                     {trend.map((t, i) => (
                                         <div key={t.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-0.5">
-                                            <span className="text-[11px] font-semibold">{t.n > 0 ? t.n : ''}</span>
+                                            <span className="text-[12px] font-semibold">{t.n > 0 ? t.n : ''}</span>
                                             <div className={'w-full rounded-t ' + (t.n > 0 ? 'bg-indigo-600 dark:bg-indigo-400' : 'bg-slate-200 dark:bg-white/10')} style={{ height: t.n > 0 ? Math.max(8, (t.n / maxN) * 100) + '%' : '3px' }} />
-                                            <span className={'h-3 text-[11px] whitespace-nowrap ' + MUTED}>{i % 3 === 0 ? t.date : ''}</span>
+                                            <span className={'h-3 text-[12px] whitespace-nowrap ' + MUTED}>{i % 3 === 0 ? t.date : ''}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -195,11 +195,11 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm leading-tight font-semibold">{r.name}</span>
-                                                <span className={'block truncate text-[11px] ' + MUTED}>{stats.isParent ? r.sub + ' · ' : ''}{r.note}</span>
+                                                <span className={'block truncate text-[12px] ' + MUTED}>{stats.isParent ? r.sub + ' · ' : ''}{r.note}</span>
                                             </span>
                                             <span className="shrink-0 text-right">
-                                                <span className={'inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ' + ST[r.status].cls}>{ST[r.status].label}</span>
-                                                <span className={'block text-[11px] ' + MUTED}>{ago(r.at)}</span>
+                                                <span className={'inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ' + ST[r.status].cls}>{ST[r.status].label}</span>
+                                                <span className={'block text-[12px] ' + MUTED}>{ago(r.at)}</span>
                                             </span>
                                         </div>
                                     ))}
@@ -227,19 +227,19 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-indigo-500"><Layers className="size-4" /></span>
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-sm leading-tight font-semibold">{c.title}</span>
-                                                    <span className={'block text-[11px] ' + MUTED}>{own ? 'Tiket pengunjung' : ticket ? 'Tiket' : 'Formulir pendaftaran'}</span>
+                                                    <span className={'block text-[12px] ' + MUTED}>{own ? 'Tiket pengunjung' : ticket ? 'Tiket' : 'Formulir pendaftaran'}</span>
                                                 </span>
                                             </div>
                                             <p className="text-[13px]">
                                                 {own ? (<><b>{(c as any).visitors}</b> <span className={MUTED}>pengunjung</span> · <b>{(c as any).v_hadir}</b> <span className={MUTED}>hadir</span></>) : (<><b>{c.lunas}</b> <span className={MUTED}>lunas</span> · <b>{c.menunggu}</b> <span className={MUTED}>menunggu</span> · <b>{c.batal}</b> <span className={MUTED}>batal</span></>)}
                                             </p>
                                             <div className={'flex items-center justify-between rounded-2xl px-3.5 py-2 ' + FIELD}>
-                                                <span className="text-[11px] font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">Pendapatan</span>
+                                                <span className="text-[12px] font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">Pendapatan</span>
                                                 <span className="text-sm font-semibold">{rp(c.revenue)}</span>
                                             </div>
                                             {fill !== null && (
                                                 <div>
-                                                    <div className={'mb-1 flex justify-between text-[11px] ' + MUTED}><span>Kuota terisi</span><span>{c.tickets} / {c.quota} ({fill}%)</span></div>
+                                                    <div className={'mb-1 flex justify-between text-[12px] ' + MUTED}><span>Kuota terisi</span><span>{c.tickets} / {c.quota} ({fill}%)</span></div>
                                                     <span className="block h-1.5 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
                                                         <span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: fill + '%' }} />
                                                     </span>
@@ -278,7 +278,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                                         <span className="block h-1 flex-1 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
                                                             <span className={'block h-full rounded-full ' + (p.done === p.total ? 'bg-emerald-500' : 'bg-indigo-600 dark:bg-indigo-400')} style={{ width: pct + '%' }} />
                                                         </span>
-                                                        <span className={'text-[11px] ' + MUTED}>{p.done}/{p.total}</span>
+                                                        <span className={'text-[12px] ' + MUTED}>{p.done}/{p.total}</span>
                                                     </span>
                                                 )}
                                             </span>
@@ -296,7 +296,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
                                                 const badge = st.done ? (
                                                     <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Check className="size-3" strokeWidth={3} /></span>
                                                 ) : (
-                                                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-[11px] font-semibold text-slate-500 dark:border-white/20 dark:text-slate-300">{i + 1}</span>
+                                                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-[12px] font-semibold text-slate-500 dark:border-white/20 dark:text-slate-300">{i + 1}</span>
                                                 );
                                                 return st.done ? (
                                                     <li key={st.label} className={'flex items-center gap-2.5 px-2 py-1.5 text-[13px] ' + MUTED}>{badge}{st.label}</li>

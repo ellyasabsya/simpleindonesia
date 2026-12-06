@@ -13,7 +13,7 @@ const nf = (n: number) => new Intl.NumberFormat('id-ID').format(n);
 const dlong = (s: string) => new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 const HIDE_CHAT = 'body:has([data-mobile-vote]) .afab{display:none !important}';
 const input = 'h-12 w-full rounded-2xl px-4 text-base outline-none placeholder:text-slate-400 focus:ring-4 focus:ring-indigo-500/25 ' + FIELD;
-const eyebrow = 'text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
+const eyebrow = 'text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
 
 function Thumb({ p, size }: { p: any; size: number }) {
     return p.photo ? (
@@ -32,7 +32,7 @@ function Cd({ c }: { c: any }) {
             {[['Hari', c.d], ['Jam', c.h], ['Menit', c.m], ['Detik', c.s]].map(([l, v]) => (
                 <div key={l as string} className={'rounded-2xl py-2.5 text-center ' + FIELD}>
                     <div className="text-[22px] font-semibold tabular-nums">{String(v).padStart(2, '0')}</div>
-                    <div className={'text-[11px] ' + MUTED}>{l}</div>
+                    <div className={'text-[12px] ' + MUTED}>{l}</div>
                 </div>
             ))}
         </div>
@@ -229,7 +229,7 @@ export function BuySheetMobile(b: any) {
                                             className={'rounded-2xl px-1 py-3 text-center ' + PRESS + ' ' + (d.gift_id === g.id ? 'bg-indigo-500/10 ring-2 ring-indigo-500' : CARD)}
                                         >
                                             <div className="text-2xl">{g.emoji}</div>
-                                            <div className="mt-1 truncate text-[11px] font-medium">{g.name}</div>
+                                            <div className="mt-1 truncate text-[12px] font-medium">{g.name}</div>
                                             <div className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">+{nf(g.votes)}</div>
                                         </button>
                                     ))}
@@ -263,10 +263,10 @@ export function BuySheetMobile(b: any) {
                         <div className="sticky bottom-0 -mx-4 space-y-3 border-t border-slate-900/[0.07] bg-[#f4f6fc] px-4 pt-3 pb-1 dark:border-white/10 dark:bg-[#0a0c1a]">
                             <div className="flex items-end justify-between gap-3">
                                 <div>
-                                    <p className={'text-[11px] ' + MUTED}>Total · {nf(votes)} vote</p>
+                                    <p className={'text-[12px] ' + MUTED}>Total · {nf(votes)} vote</p>
                                     <p className="text-[22px] leading-tight font-semibold text-indigo-700 dark:text-indigo-300">{rp(total)}</p>
                                 </div>
-                                <p className={'text-right text-[11px] ' + MUTED}>Vote {rp(base)}<br />+ layanan {fee_percent}% {rp(fee)}</p>
+                                <p className={'text-right text-[12px] ' + MUTED}>Vote {rp(base)}<br />+ layanan {fee_percent}% {rp(fee)}</p>
                             </div>
                             {pendingCode ? (
                                 <button type="button" onClick={() => void pay(pendingCode)} disabled={paying} className={'h-12 w-full rounded-full bg-amber-500 text-sm font-medium text-black disabled:opacity-60 ' + PRESS}>{paying ? 'Membuka...' : 'Lanjutkan pembayaran'}</button>

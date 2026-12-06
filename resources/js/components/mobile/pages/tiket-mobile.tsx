@@ -45,7 +45,7 @@ function Poster({ t, ratio, onBuy }: { t: MobileTicket; ratio: string; onBuy: (i
                 )}
                 <span
                     className={
-                        'absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ' +
+                        'absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ' +
                         (available ? 'bg-white/90 text-emerald-700' : 'bg-white/90 text-slate-500')
                     }
                 >
@@ -53,7 +53,7 @@ function Poster({ t, ratio, onBuy }: { t: MobileTicket; ratio: string; onBuy: (i
                     {available ? 'Tersedia' : 'Habis'}
                 </span>
                 {t.series && (
-                    <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">Rangkaian</span>
+                    <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[12px] font-semibold text-white backdrop-blur">Rangkaian</span>
                 )}
             </div>
             <h3 className="mt-2 line-clamp-2 px-1 text-sm font-bold text-slate-900 dark:text-white">{t.title}</h3>
@@ -66,8 +66,8 @@ function Poster({ t, ratio, onBuy }: { t: MobileTicket; ratio: string; onBuy: (i
                 <span className="line-clamp-1">{t.location}</span>
             </p>
             <p className="mt-1 px-1 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
-                {(t as { fee_applies?: boolean }).fee_applies === true && t.price > 0 && <span className={'block text-[10px] font-normal ' + MUTED}>Mulai dari</span>}{rupiah(t.price)}
-                <span className={'ml-1 text-[11px] font-normal ' + MUTED}>{t.ticket_name}</span>
+                {(t as { fee_applies?: boolean }).fee_applies === true && t.price > 0 && <span className={'block text-[12px] font-normal ' + MUTED}>Mulai dari</span>}{rupiah(t.price)}
+                <span className={'ml-1 text-[12px] font-normal ' + MUTED}>{t.ticket_name}</span>
             </p>
         </button>
     );

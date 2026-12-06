@@ -71,16 +71,16 @@ export default function RegistrasiFormMobile(p: Props) {
             <section className={'space-y-2.5 rounded-2xl p-3 ' + CARD}>
                 <h2 className="text-sm leading-tight font-semibold">{title}</h2>
                 <details>
-                    <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
+                    <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
                     <p className={'mt-1 text-xs leading-snug ' + MUTED}>{desc}</p>
                 </details>
-                {!p.published && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
+                {!p.published && <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
 
                 <div className="grid grid-cols-3 divide-x divide-slate-900/[0.07] dark:divide-white/10">
                     {stats.map(([l, n]) => (
                         <div key={l} className="text-center">
                             <p className="text-base leading-tight font-semibold">{n}</p>
-                            <p className={'text-[11px] ' + MUTED}>{l}</p>
+                            <p className={'text-[12px] ' + MUTED}>{l}</p>
                         </div>
                     ))}
                 </div>
@@ -110,7 +110,7 @@ export default function RegistrasiFormMobile(p: Props) {
 
             {p.tab === 'data' && (
                 <section>
-                    <p className={'mb-1 px-1 text-[11px] ' + MUTED}>Daftar pendaftar ({p.list.length})</p>
+                    <p className={'mb-1 px-1 text-[12px] ' + MUTED}>Daftar pendaftar ({p.list.length})</p>
                     {p.view.length === 0 ? (
                         <div className={'rounded-2xl px-4 py-8 text-center text-[13px] ' + FIELD + ' ' + MUTED}>{p.total === 0 ? 'Belum ada pendaftar.' : 'Tidak ada data yang cocok.'}</div>
                     ) : (
@@ -128,26 +128,26 @@ export default function RegistrasiFormMobile(p: Props) {
                                         <div className="flex items-start justify-between gap-2">
                                             <span className="min-w-0">
                                                 <span className="block truncate text-sm leading-tight font-semibold">{r.name}</span>
-                                                <span className={'block truncate text-[11px] leading-snug ' + MUTED}>{[r.email, r.phone].filter(Boolean).join(' · ')}</span>
+                                                <span className={'block truncate text-[12px] leading-snug ' + MUTED}>{[r.email, r.phone].filter(Boolean).join(' · ')}</span>
                                             </span>
-                                            <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ' + cls}>{s.label}</span>
+                                            <span className={'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium ' + cls}>{s.label}</span>
                                         </div>
-                                        <p className={'truncate text-[11px] leading-snug ' + MUTED}>
+                                        <p className={'truncate text-[12px] leading-snug ' + MUTED}>
                                             {[r.participant_code, r.school, p.isTeam ? teams : r.category].filter(Boolean).join(' · ')}
                                         </p>
-                                        <p className={'flex flex-wrap items-center gap-x-2 text-[11px] leading-snug ' + MUTED}>
+                                        <p className={'flex flex-wrap items-center gap-x-2 text-[12px] leading-snug ' + MUTED}>
                                             {paid && <span>{rupiah(r.amount)}</span>}
                                             {paid && (r.proof
                                                 ? <a href={'/panel/event/' + p.eventId + '/registrasi/bukti/' + r.id} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline dark:text-indigo-300">Bukti</a>
                                                 : <span>Tanpa bukti</span>)}
                                             <span>{r.at}</span>
                                         </p>
-                                        {r.status === 'ditolak' && r.note && <p className={'text-[11px] ' + MUTED}>Alasan: {r.note}</p>}
-                                        {r.status === 'terdaftar' && !p.isTeam && p.hasAfter && <p className={'text-[11px] ' + MUTED}>{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</p>}
+                                        {r.status === 'ditolak' && r.note && <p className={'text-[12px] ' + MUTED}>Alasan: {r.note}</p>}
+                                        {r.status === 'terdaftar' && !p.isTeam && p.hasAfter && <p className={'text-[12px] ' + MUTED}>{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</p>}
                                         {answers.length > 0 && (
                                             <details>
-                                                <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Data formulir ({answers.length})</summary>
-                                                <dl className="mt-1 space-y-0.5 text-[11px]">
+                                                <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Data formulir ({answers.length})</summary>
+                                                <dl className="mt-1 space-y-0.5 text-[12px]">
                                                     {answers.map((x) => (
                                                         <div key={x.key} className="flex gap-1.5"><dt className={'shrink-0 ' + MUTED}>{x.label}{x.archived ? ' (arsip)' : ''}:</dt><dd className="min-w-0 break-words">{p.answer(r, x.key)}</dd></div>
                                                     ))}
@@ -193,7 +193,7 @@ export default function RegistrasiFormMobile(p: Props) {
                             {(f.type === 'select' || f.type === 'checkbox') && (
                                 <textarea value={f.optionsText} onChange={(e) => p.patch(i, { optionsText: e.target.value })} rows={3} placeholder={'Satu pilihan per baris\nContoh:\nSD\nSMP\nSMA'} className={'w-full rounded-xl px-3 py-2 text-base outline-none ' + FIELD} />
                             )}
-                            {f.type === 'file' && <p className={'text-[11px] leading-snug ' + MUTED}>JPG, PNG, WEBP, atau PDF, maksimal 5 MB. Berkas privat, hanya bisa dibuka dari tab Pendaftar.</p>}
+                            {f.type === 'file' && <p className={'text-[12px] leading-snug ' + MUTED}>JPG, PNG, WEBP, atau PDF, maksimal 5 MB. Berkas privat, hanya bisa dibuka dari tab Pendaftar.</p>}
                             <div className="flex items-center gap-2">
                                 <label className="mr-auto flex items-center gap-2 text-[13px] font-medium">
                                     <input type="checkbox" checked={f.required} onChange={(e) => p.patch(i, { required: e.target.checked })} className="size-4" /> Wajib

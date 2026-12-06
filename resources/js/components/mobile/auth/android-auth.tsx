@@ -26,7 +26,7 @@ export default function AndroidAuth({ badge, title, subtitle, dark, toggleTheme,
 
                 <div className="pt-2 pb-12 text-white">
                     <AuthLogo size="size-12" />
-                    <p className="mt-5 text-[11px] font-semibold tracking-[0.2em] text-white/80 uppercase">{badge}</p>
+                    <p className="mt-5 text-[12px] font-semibold tracking-[0.2em] text-white/80 uppercase">{badge}</p>
                     <h1 className="mt-1 text-[22px] leading-tight font-semibold tracking-tight">{title}</h1>
                     <p className="mt-2 text-[13px] leading-relaxed text-white/85">{subtitle}</p>
                 </div>

@@ -79,7 +79,7 @@ export default function NotificationBell() {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[13px] leading-snug font-medium">{n.text}</span>
-                                        <span className={'mt-1 block text-[11px] ' + MUTED}>{when(n.at)}</span>
+                                        <span className={'mt-1 block text-[12px] ' + MUTED}>{when(n.at)}</span>
                                     </span>
                                     {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-indigo-500" />}
                                 </Link>
@@ -95,7 +95,7 @@ export default function NotificationBell() {
         <div ref={box} className="relative">
             <button onClick={() => setOpen(!open)} aria-label="Notifikasi" className={'relative flex items-center justify-center rounded-full ' + (phone ? 'size-10 text-slate-700 dark:text-slate-200 ' + CARD + ' ' + PRESS : 'h-12 w-12 bg-white/80 shadow-sm transition hover:bg-white dark:bg-white/10')}>
                 <Bell className="h-5 w-5" />
-                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold text-white ring-2 ring-white dark:ring-slate-900">{unread > 9 ? '9+' : unread}</span>}
+                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[12px] font-extrabold text-white ring-2 ring-white dark:ring-slate-900">{unread > 9 ? '9+' : unread}</span>}
             </button>
             {open && phone && createPortal(sheet, document.body)}
             {open && !phone && (

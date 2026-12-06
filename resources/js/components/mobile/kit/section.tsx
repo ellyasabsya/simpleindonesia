@@ -10,7 +10,7 @@ type SectionProps = { title?: string; footer?: ReactNode; children: ReactNode };
 export function Section({ title, footer, children }: SectionProps) {
     return (
         <section>
-            {title && <h2 className="mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>}
+            {title && <h2 className="mb-2 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>}
             <div className={'divide-y divide-slate-900/[0.07] overflow-hidden rounded-3xl dark:divide-white/10 ' + CARD}>{children}</div>
             {footer && <p className={'mt-2 px-4 text-xs leading-relaxed text-pretty ' + MUTED}>{footer}</p>}
         </section>
@@ -62,7 +62,7 @@ export function Row({ icon: Icon, tint = '#4F46E5', leading, label, sub, value, 
                 {sub && <span className={'block truncate text-xs ' + MUTED}>{sub}</span>}
             </span>
             {value && <span className={'max-w-[45%] shrink-0 truncate text-[13px] ' + MUTED}>{value}</span>}
-            {badge !== undefined && badge > 0 && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">{badge}</span>}
+            {badge !== undefined && badge > 0 && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[12px] font-semibold text-white">{badge}</span>}
             {href && <ChevronRight className={'size-4 shrink-0 ' + MUTED} />}
         </>
     );

@@ -37,7 +37,7 @@ export default function JuriNilaiMobile({ token, event, judgeName, participants,
     return (
         <div className="space-y-4 pb-4">
             <header className="space-y-1 px-1">
-                {category && <span className="inline-block rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Kategori {category}</span>}
+                {category && <span className="inline-block rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Kategori {category}</span>}
                 <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{title}</h1>
                 <p className={'text-[13px] leading-relaxed ' + MUTED}>Halo, {judgeName}. Pilih peserta untuk mulai menilai.</p>
             </header>
@@ -52,7 +52,7 @@ export default function JuriNilaiMobile({ token, event, judgeName, participants,
                         <div className="mt-1 text-xs text-white/80">{todo === 0 && participants.length > 0 ? 'Semua peserta sudah dinilai' : todo + ' peserta menunggu nilai Anda'}</div>
                     </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium">
+                <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-medium">
                     <span className="rounded-full bg-white/15 px-2.5 py-1">{criteriaCount} kriteria</span>
                     <span className="rounded-full bg-white/15 px-2.5 py-1">Nilai maks. {scale}</span>
                 </div>
@@ -82,7 +82,7 @@ export default function JuriNilaiMobile({ token, event, judgeName, participants,
                             <button key={k} type="button" onClick={() => setTab(k)}
                                 className={'inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium ' + PRESS + ' ' + (tab === k ? 'bg-indigo-600 text-white dark:bg-indigo-500' : FIELD + ' text-slate-800 dark:text-slate-100')}>
                                 {label}
-                                <span className={'rounded-full px-1.5 text-[11px] ' + (tab === k ? 'bg-white/25' : 'bg-slate-900/[0.07] dark:bg-white/10')}>{n}</span>
+                                <span className={'rounded-full px-1.5 text-[12px] ' + (tab === k ? 'bg-white/25' : 'bg-slate-900/[0.07] dark:bg-white/10')}>{n}</span>
                             </button>
                         ))}
                     </div>
@@ -103,7 +103,7 @@ export default function JuriNilaiMobile({ token, event, judgeName, participants,
                                             <span className="block truncate text-base font-medium">{p.code}</span>
                                             <span className={'block truncate text-xs ' + MUTED}>{sub || (p.done ? 'Sudah dinilai' : 'Belum dinilai')}</span>
                                         </span>
-                                        {p.draft && !p.done && <span className="shrink-0 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300">Draf</span>}
+                                        {p.draft && !p.done && <span className="shrink-0 rounded-full bg-sky-500/10 px-2 py-0.5 text-[12px] font-medium text-sky-700 dark:text-sky-300">Draf</span>}
                                         <ChevronRight className={'size-4 shrink-0 ' + MUTED} />
                                     </Link>
                                 );

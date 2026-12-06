@@ -22,7 +22,7 @@ const lbl = 'mb-1.5 block px-1 text-[13px] font-medium ' + MUTED;
 function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
     return (
         <section>
-            <h2 className="px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>
+            <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{title}</h2>
             {hint && <p className={'mt-1 px-1 text-xs ' + MUTED}>{hint}</p>}
             <div className={'mt-2 space-y-4 rounded-3xl p-4 ' + CARD}>{children}</div>
         </section>

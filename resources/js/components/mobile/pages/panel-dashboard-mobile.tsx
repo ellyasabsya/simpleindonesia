@@ -40,7 +40,7 @@ const STATUS: Record<St, { label: string; dot: string }> = {
 
 const rp = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n || 0);
 const tgl = (d: string) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-const head = 'mb-1.5 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
+const head = 'mb-1.5 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
 const TEAM_SHOW = 3;
 
 const chip = (active: boolean) =>
@@ -91,7 +91,7 @@ export default function PanelDashboardMobile(p: Props) {
                     {stats.map(([label, n, warn]) => (
                         <div key={label} className="text-center">
                             <p className={'text-base leading-tight font-semibold ' + (warn ? 'text-amber-700 dark:text-amber-300' : '')}>{n}</p>
-                            <p className={'text-[11px] ' + MUTED}>{label}</p>
+                            <p className={'text-[12px] ' + MUTED}>{label}</p>
                         </div>
                     ))}
                 </div>
@@ -146,7 +146,7 @@ export default function PanelDashboardMobile(p: Props) {
                             </Link>
                         )}
                     </div>
-                    <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-white/75">
+                    <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-white/75">
                         <span>Diproses {rp(balance.processing)} · Ditarik {rp(balance.withdrawn)}</span>
                         {p.canFinance && <Link href="/panel/pendapatan" className="shrink-0 font-medium text-white underline">Pendapatan</Link>}
                     </div>
@@ -200,7 +200,7 @@ export default function PanelDashboardMobile(p: Props) {
 
             <section id="anggota" className="scroll-mt-20">
                 <div className="mb-1.5 flex items-center justify-between px-1">
-                    <h2 className="text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Anggota tim</h2>
+                    <h2 className="text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Anggota tim</h2>
                     {p.isOwner && (
                         <button type="button" onClick={p.onAdd} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
                             <UserPlus className="size-3.5" /> Tambah
@@ -215,7 +215,7 @@ export default function PanelDashboardMobile(p: Props) {
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm leading-tight font-semibold">{m.name ?? m.email}</span>
-                                <span className={'block truncate text-[11px] ' + MUTED}>
+                                <span className={'block truncate text-[12px] ' + MUTED}>
                                     {m.is_owner ? 'Pemilik · Semua akses' : p.roleLabel(m.role) + ' · ' + m.permissions.length + ' akses'}
                                     {m.status === 'menunggu' ? ' · Menunggu persetujuan' : ''}
                                 </span>

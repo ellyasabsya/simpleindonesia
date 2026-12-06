@@ -23,8 +23,8 @@ function TicketCard({ r, h, index, total }: Item) {
                     {r.poster ? <img src={r.poster} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <Ticket className="size-6" strokeWidth={1.5} />}
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">E-Ticket · {index + 1} dari {total}</p>
-                    <span className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium capitalize text-slate-600 dark:text-slate-300">
+                    <p className="text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">E-Ticket · {index + 1} dari {total}</p>
+                    <span className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-medium capitalize text-slate-600 dark:text-slate-300">
                         <span className="size-1.5 rounded-full bg-emerald-400" />
                         {r.status}
                     </span>
@@ -43,7 +43,7 @@ function TicketCard({ r, h, index, total }: Item) {
             </div>
 
             <div className="flex items-baseline gap-2 px-4 pt-3 pb-3">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-slate-500 uppercase dark:text-slate-400">Pemegang</p>
+                <p className="text-[12px] font-semibold tracking-[0.2em] text-slate-500 uppercase dark:text-slate-400">Pemegang</p>
                 <p className="min-w-0 truncate text-base font-semibold text-slate-900 dark:text-white">{h.holder_name}</p>
             </div>
 
@@ -54,11 +54,11 @@ function TicketCard({ r, h, index, total }: Item) {
                     </div>
                     <div className="min-w-0 flex-1">
                         {h.checked_in ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium"><Check className="size-3" /> Sudah check-in</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-medium"><Check className="size-3" /> Sudah check-in</span>
                         ) : (
                             <p className="text-[13px] leading-snug font-medium">Tunjukkan QR saat check-in</p>
                         )}
-                        <p className="mt-1.5 font-mono text-[11px] tracking-widest break-all text-white/70">{r.code}</p>
+                        <p className="mt-1.5 font-mono text-[12px] tracking-widest break-all text-white/70">{r.code}</p>
                     </div>
                 </div>
                 <a href={'/tiket/' + h.code} className={'mt-3.5 flex h-11 items-center justify-center gap-2 rounded-full bg-white text-sm font-medium whitespace-nowrap text-indigo-700 ' + PRESS}>

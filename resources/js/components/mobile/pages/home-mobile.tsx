@@ -44,7 +44,7 @@ export default function HomeMobile() {
                             <Link href="/dashboard" aria-label="Home" className="flex min-w-0 items-center gap-3">
                                 <Avatar name={user.name ?? 'Pengguna'} src={user.avatar ?? null} className="size-10 shrink-0 rounded-full text-sm" />
                                 <span className="min-w-0">
-                                    <span className={'block text-[11px] ' + MUTED}>Selamat datang</span>
+                                    <span className={'block text-[12px] ' + MUTED}>Selamat datang</span>
                                     <span className="block truncate text-base leading-tight font-semibold">{first}</span>
                                 </span>
                             </Link>
@@ -79,7 +79,7 @@ export default function HomeMobile() {
                         <section className={'mx-5 mt-5 flex items-center gap-3 rounded-3xl px-4 py-3.5 ' + CARD}>
                             <Avatar name={account.name ?? 'Pengguna'} src={account.avatar ?? null} className="size-10 shrink-0 rounded-full text-sm" />
                             <div className="min-w-0 flex-1">
-                                <p className={'text-[11px] ' + MUTED}>Selamat datang kembali</p>
+                                <p className={'text-[12px] ' + MUTED}>Selamat datang kembali</p>
                                 <p className="truncate text-base leading-tight font-semibold">{account.name?.split(' ')[0]}</p>
                             </div>
                             <Link

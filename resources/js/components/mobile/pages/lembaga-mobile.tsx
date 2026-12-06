@@ -34,7 +34,7 @@ export default function LembagaMobile({ institution, status, data, setData, erro
     return (
         <div className="space-y-5 pb-4">
             <header className="space-y-1 px-1">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Pusat Pengelolaan</p>
+                <p className="text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Pusat Pengelolaan</p>
                 <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{sent ? 'Pendaftaran terkirim' : 'Daftarkan lembaga'}</h1>
                 <p className={'text-[13px] leading-relaxed ' + MUTED}>Kelola profil lembaga, ajukan kegiatan, dan pantau event serta pendapatan Anda dalam satu tempat.</p>
             </header>

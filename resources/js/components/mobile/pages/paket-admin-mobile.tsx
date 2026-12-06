@@ -201,7 +201,7 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                         <div className="text-base leading-snug font-semibold break-words">{p.name}</div>
                                         {p.description && <div className={'line-clamp-2 text-xs ' + MUTED}>{p.description}</div>}
                                     </div>
-                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ' + (p.is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold ' + (p.is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
                                         {p.is_active ? 'Aktif' : 'Nonaktif'}
                                     </span>
                                 </div>
@@ -336,7 +336,7 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                                             <label key={k} className={'flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] font-semibold ' + (on ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-500/20' : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5')}>
                                                                 <input type="checkbox" checked={on} onChange={() => setData('features', toggle(data.features, k))} className="h-4 w-4 accent-indigo-700" />
                                                                 <span className="min-w-0 flex-1">{catalog.features[k].label}</span>
-                                                                {catalog.features[k].menu && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">{catalog.features[k].menu}</span>}
+                                                                {catalog.features[k].menu && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[12px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">{catalog.features[k].menu}</span>}
                                                             </label>
                                                         );
                                                     })}
@@ -392,7 +392,7 @@ export default function PaketAdminMobile({ packages, catalog }: { packages: Pkg[
                                                         <p className="text-sm font-semibold">{title}</p>
                                                         <p className={'text-xs ' + MUTED}>{hint}</p>
                                                     </div>
-                                                    <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ' + (on ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                                                    <span className={'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold ' + (on ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
                                                         {on ? 'Aktif' : 'Tidak tersedia'}
                                                     </span>
                                                 </div>

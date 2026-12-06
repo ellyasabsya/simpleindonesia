@@ -62,7 +62,7 @@ export default function CheckinMobile(p: Props) {
                         <p className="text-base font-semibold">
                             {p.hadir}<span className={'text-xs font-normal ' + MUTED}> / {p.total} hadir ({p.pct}%)</span>
                         </p>
-                        <p className={'text-[11px] ' + MUTED}>Belum {p.total - p.hadir}{p.hadirHariIni !== undefined ? ' · Hari ini ' + p.hadirHariIni : ''}</p>
+                        <p className={'text-[12px] ' + MUTED}>Belum {p.total - p.hadir}{p.hadirHariIni !== undefined ? ' · Hari ini ' + p.hadirHariIni : ''}</p>
                     </div>
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
                         <span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: p.pct + '%' }} />
@@ -107,7 +107,7 @@ export default function CheckinMobile(p: Props) {
             {p.err && <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-400">{p.err}</p>}
 
             <section>
-                <p className={'mb-1 px-1 text-[11px] ' + MUTED}>Daftar peserta ({p.count})</p>
+                <p className={'mb-1 px-1 text-[12px] ' + MUTED}>Daftar peserta ({p.count})</p>
                 {p.view.length === 0 ? (
                     <div className={'rounded-2xl px-4 py-8 text-center text-[13px] ' + FIELD + ' ' + MUTED}>{p.total === 0 ? 'Belum ada data check-in.' : 'Tidak ada data yang cocok.'}</div>
                 ) : (
@@ -120,17 +120,17 @@ export default function CheckinMobile(p: Props) {
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm leading-tight font-semibold">{r.name}</p>
-                                                <p className="mt-0.5 truncate font-mono text-[11px] text-indigo-600 dark:text-indigo-300">{r.reg_id ?? r.code}</p>
+                                                <p className="mt-0.5 truncate font-mono text-[12px] text-indigo-600 dark:text-indigo-300">{r.reg_id ?? r.code}</p>
                                             </div>
                                             {r.at ? (
-                                                <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Hadir</span>
+                                                <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[12px] font-medium text-emerald-700 dark:text-emerald-300">Hadir</span>
                                             ) : (
-                                                <span className="shrink-0 rounded-full bg-slate-500/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">Belum</span>
+                                                <span className="shrink-0 rounded-full bg-slate-500/10 px-2.5 py-0.5 text-[12px] font-medium text-slate-600 dark:text-slate-300">Belum</span>
                                             )}
                                         </div>
                                         <p className={'mt-1.5 truncate text-xs ' + MUTED}>{meta}</p>
                                         <div className="mt-2 flex items-center justify-between gap-3">
-                                            <span className={'text-[11px] ' + MUTED}>{r.at ? 'Check-in ' + r.at : 'Belum check-in'}</span>
+                                            <span className={'text-[12px] ' + MUTED}>{r.at ? 'Check-in ' + r.at : 'Belum check-in'}</span>
                                             {!r.at && (
                                                 <button type="button" disabled={p.busy === r.code} onClick={() => p.onCheckin(r)} className={'h-10 shrink-0 rounded-full bg-indigo-600 px-4 text-xs font-medium text-white disabled:opacity-60 dark:bg-indigo-500 ' + PRESS}>
                                                     {p.busy === r.code ? '...' : 'Check-in'}
@@ -143,7 +143,7 @@ export default function CheckinMobile(p: Props) {
                         </div>
 
                         <div className="mt-3 flex items-center justify-between px-1">
-                            <span className={'text-[11px] ' + MUTED}>{p.count} total</span>
+                            <span className={'text-[12px] ' + MUTED}>{p.count} total</span>
                             <div className="flex items-center gap-0.5">
                                 <button type="button" aria-label="Sebelumnya" disabled={p.cur <= 1} onClick={() => p.setPage(p.cur - 1)} className={pgBtn}><ChevronLeft className="size-4" /></button>
                                 {nums.map((n) => <button key={n} type="button" onClick={() => p.setPage(n)} aria-current={n === p.cur ? 'page' : undefined} className={pgNum(n === p.cur)}>{n}</button>)}

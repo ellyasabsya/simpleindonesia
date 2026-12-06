@@ -43,7 +43,7 @@ export default function IconTabs({ value, onChange, dots = {} }: Props) {
                             <Icon className="size-6" strokeWidth={active ? 2 : 1.7} />
                             {dots[key] && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-sky-400 ring-2 ring-white dark:ring-[#0a0c1a]" />}
                         </span>
-                        <span className={'text-[11px] font-medium transition-colors ' + (active ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400')}>
+                        <span className={'text-[12px] font-medium transition-colors ' + (active ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400')}>
                             {label}
                         </span>
                     </button>

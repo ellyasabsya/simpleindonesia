@@ -41,7 +41,7 @@ export default function FotoPesertaMobile({ token, name, description, event, pho
     return (
         <form onSubmit={submit} className={'min-h-screen px-4 pt-8 pb-24 text-slate-900 dark:text-white ' + PAGE}>
             <div className={'space-y-3 rounded-3xl p-5 text-center ' + CARD}>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{event}</p>
+                <p className="text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{event}</p>
                 <h1 className="text-[22px] leading-tight font-semibold tracking-tight break-words">{name}</h1>
                 {description && <p className={'text-[13px] ' + MUTED}>{description}</p>}
 
@@ -63,7 +63,7 @@ export default function FotoPesertaMobile({ token, name, description, event, pho
                 <button type="submit" disabled={!form.data.photo || form.processing} className={'flex h-12 w-full items-center justify-center gap-2 rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-50 dark:bg-indigo-500 ' + PRESS}>
                     {form.processing && <Loader2 className="size-4 animate-spin" />} {form.processing ? 'Mengunggah...' : 'Simpan foto'}
                 </button>
-                <p className={'text-[11px] leading-snug ' + MUTED}>JPG, PNG, atau WebP, maksimal 3 MB. Pakai foto yang jelas dan berorientasi persegi atau potret.</p>
+                <p className={'text-[12px] leading-snug ' + MUTED}>JPG, PNG, atau WebP, maksimal 3 MB. Pakai foto yang jelas dan berorientasi persegi atau potret.</p>
             </div>
         </form>
     );

@@ -43,7 +43,7 @@ export default function AuthScreen({ pageTitle, badge, title, subtitle, dark, to
 
                     <div className="relative pt-2">
                         <AuthLogo size="size-12" />
-                        <p className="mt-5 text-[11px] font-semibold tracking-[0.2em] text-indigo-100 uppercase">{badge}</p>
+                        <p className="mt-5 text-[12px] font-semibold tracking-[0.2em] text-indigo-100 uppercase">{badge}</p>
                         <h1 className="mt-1.5 text-[22px] leading-tight font-semibold tracking-tight text-white">{title}</h1>
                         <p className="mt-2 text-[13px] leading-relaxed text-white/80">{subtitle}</p>
                     </div>

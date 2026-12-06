@@ -80,7 +80,7 @@ export function JuriMobile({ rows, pending }: { rows: JuriRow[]; pending: string
                     {list.map((g) => (
                         <div key={g.parent + '|' + g.event} className={'overflow-hidden rounded-3xl ' + CARD}>
                             <div className="px-4 pt-3.5 pb-2">
-                                {g.parent && <p className={'truncate text-[11px] font-medium ' + MUTED}>{g.parent}</p>}
+                                {g.parent && <p className={'truncate text-[12px] font-medium ' + MUTED}>{g.parent}</p>}
                                 <h2 className="text-base leading-snug font-semibold">{g.event}</h2>
                             </div>
                             <div className="divide-y divide-slate-900/[0.07] border-t border-slate-900/[0.07] dark:divide-white/10 dark:border-white/10">
@@ -90,7 +90,7 @@ export function JuriMobile({ rows, pending }: { rows: JuriRow[]; pending: string
                                     const info = r.status === 'kosong' ? 'Belum ada peserta' : done ? 'Selesai · ' + r.total + ' peserta' : r.done + '/' + r.total + ' peserta dinilai';
                                     return (
                                         <a key={r.id} href={'/juri/' + r.token} className={'flex items-center gap-3 px-4 py-3 ' + PRESS}>
-                                            <span className={'flex size-10 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ' + (done ? 'bg-emerald-500 text-white' : IND)}>
+                                            <span className={'flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ' + (done ? 'bg-emerald-500 text-white' : IND)}>
                                                 {done ? <Check className="size-5" /> : p + '%'}
                                             </span>
                                             <span className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export function LombaMobile({ rows }: { rows: LombaRow[] }) {
                                 {r.poster ? <img src={r.poster} alt="" loading="lazy" className="size-full object-cover" /> : <Trophy className="size-6" strokeWidth={1.5} />}
                             </span>
                             <div className="min-w-0 flex-1">
-                                <span className="mb-0.5 inline-block text-[11px] font-medium text-emerald-700 capitalize dark:text-emerald-300">{r.status}</span>
+                                <span className="mb-0.5 inline-block text-[12px] font-medium text-emerald-700 capitalize dark:text-emerald-300">{r.status}</span>
                                 <h2 className="line-clamp-2 text-base leading-snug font-semibold">{r.title ?? '(event dihapus)'}</h2>
                                 {r.category && <p className={'truncate text-xs ' + MUTED}>{r.category}</p>}
                                 <p className={'mt-1 flex items-center gap-1.5 text-xs ' + MUTED}>

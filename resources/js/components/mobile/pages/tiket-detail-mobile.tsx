@@ -38,7 +38,7 @@ export default function TiketDetailMobile({ ticket }: { ticket: TiketDetailData 
         <PublicScreen title="Tiket" back="/tiket-saya">
             <div className={'overflow-hidden rounded-3xl ' + CARD}>
                 <div className="bg-gradient-to-br from-indigo-700 to-indigo-500 px-5 py-5 text-white">
-                    <p className="text-[11px] font-semibold tracking-[0.2em] text-white/70 uppercase">{ticket.type_name}</p>
+                    <p className="text-[12px] font-semibold tracking-[0.2em] text-white/70 uppercase">{ticket.type_name}</p>
                     <h1 className="mt-1 text-[22px] leading-tight font-semibold tracking-tight break-words">{ticket.event_title}</h1>
                 </div>
 
@@ -56,7 +56,7 @@ export default function TiketDetailMobile({ ticket }: { ticket: TiketDetailData 
                         {copied ? 'Tersalin' : 'Salin kode'}
                     </button>
                     {ticket.checked_in && (
-                        <p className="mt-3 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                        <p className="mt-3 rounded-full bg-amber-100 px-3 py-1 text-[12px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
                             Sudah digunakan untuk check-in
                         </p>
                     )}
@@ -71,7 +71,7 @@ export default function TiketDetailMobile({ ticket }: { ticket: TiketDetailData 
                     ))}
                 </div>
             </div>
-            <p className={'px-1 text-center text-[11px] ' + MUTED}>Naikkan kecerahan layar saat memindai QR.</p>
+            <p className={'px-1 text-center text-[12px] ' + MUTED}>Naikkan kecerahan layar saat memindai QR.</p>
         </PublicScreen>
     );
 }

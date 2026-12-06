@@ -31,7 +31,7 @@ type Props = {
 
 const rp = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n || 0);
 const day = (d: string) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-const head = 'mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
+const head = 'mb-2 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
 const lbl = 'mb-1.5 block px-1 text-[13px] font-medium ' + MUTED;
 const inp = 'h-12 w-full rounded-2xl border-0 px-4 text-base outline-none disabled:opacity-60 ' + FIELD;
 
@@ -73,7 +73,7 @@ export default function PanelPendapatanMobile(p: Props) {
                 <div className="grid grid-cols-2 gap-3">
                     {small.map(([k, v]) => (
                         <div key={k} className={'rounded-2xl p-3 ' + CARD}>
-                            <p className={'text-[11px] ' + MUTED}>{k}</p>
+                            <p className={'text-[12px] ' + MUTED}>{k}</p>
                             <p className="mt-1 text-sm font-semibold">{v}</p>
                         </div>
                     ))}
@@ -101,9 +101,9 @@ export default function PanelPendapatanMobile(p: Props) {
                                         <div><dt className={MUTED}>Proses</dt><dd className="font-semibold">{rp(b.processing)}</dd></div>
                                         <div><dt className={MUTED}>Ditarik</dt><dd className="font-semibold">{rp(b.transferred)}</dd></div>
                                     </dl>
-                                    {!!b.held && <p className="text-[11px] text-orange-700 dark:text-orange-300">Ditahan {rp(b.held)}{b.release_at ? ' · bisa ditarik ' + day(b.release_at) : ''}</p>}
+                                    {!!b.held && <p className="text-[12px] text-orange-700 dark:text-orange-300">Ditahan {rp(b.held)}{b.release_at ? ' · bisa ditarik ' + day(b.release_at) : ''}</p>}
                                     <button type="button" disabled={blocked} onClick={() => p.onStart(b)} className={'h-11 w-full rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-40 dark:bg-indigo-500 ' + PRESS}>Tarik dana</button>
-                                    {blocked && h && <p className={'text-center text-[11px] ' + MUTED}>{h}</p>}
+                                    {blocked && h && <p className={'text-center text-[12px] ' + MUTED}>{h}</p>}
                                 </div>
                             );
                         })}
@@ -163,7 +163,7 @@ export default function PanelPendapatanMobile(p: Props) {
                                             <p className="truncate text-sm font-semibold">{h.event}</p>
                                             <p className={'text-xs ' + MUTED}>{h.requested_at}</p>
                                         </div>
-                                        <span className={'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ' + st.cls}>{st.label}</span>
+                                        <span className={'shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ' + st.cls}>{st.label}</span>
                                     </div>
                                     <p className="text-[17px] font-semibold">{rp(h.amount)}</p>
                                     <p className={'text-xs ' + MUTED}>{h.bank_name} · {h.account_number} · a.n. {h.account_name}</p>

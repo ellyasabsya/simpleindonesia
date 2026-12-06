@@ -53,12 +53,12 @@ export default function PosterCard({ event, href, wide, compact, note, className
                     </div>
                 )}
 
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[12px] font-medium text-white ring-1 ring-white/20">
                     <span className={'size-1.5 rounded-full ' + STATUS[event.status.key]} />
                     {event.status.label}
                 </span>
                 {series && !compact && (
-                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold text-white">
                         <Layers className="size-3.5" />
                         {event.sub_count ? event.sub_count + ' acara' : 'Rangkaian'}
                     </span>
@@ -66,7 +66,7 @@ export default function PosterCard({ event, href, wide, compact, note, className
             </div>
 
             <div className={compact ? 'p-3' : 'p-4'}>
-                {event.category && !compact && <p className="mb-1 text-[11px] font-medium tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{event.category}</p>}
+                {event.category && !compact && <p className="mb-1 text-[12px] font-medium tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{event.category}</p>}
                 <h3 className={'line-clamp-2 leading-tight font-semibold tracking-tight text-slate-900 dark:text-white ' + (compact ? 'text-sm' : 'text-[17px]')}>{event.title}</h3>
                 <div className={'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium ' + MUTED}>
                     {range && (

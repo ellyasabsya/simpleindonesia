@@ -113,7 +113,7 @@ export default function VerifikasiPaketMobile({ orders, status, q, counts, pg, m
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
                                 {t.n}
                             </span>
                         </button>
@@ -170,7 +170,7 @@ export default function VerifikasiPaketMobile({ orders, status, q, counts, pg, m
                                         <div className="text-base leading-snug font-semibold break-words">{o.title}</div>
                                         <div className={'text-xs ' + MUTED}>Diajukan {o.created_at}</div>
                                     </div>
-                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
                                 </div>
                                 <div className="text-[13px] leading-snug">
                                     <div className="font-medium">

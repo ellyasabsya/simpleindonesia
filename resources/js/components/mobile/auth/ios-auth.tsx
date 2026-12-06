@@ -32,7 +32,7 @@ export default function IosAuth({ badge, title, subtitle, dark, toggleTheme, chi
 
             <main className="px-6 pt-6">
                 <AuthLogo size="size-12" />
-                <p className="mt-6 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">
+                <p className="mt-6 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">
                     {badge}
                 </p>
                 <h1 className="mt-1 text-[22px] leading-tight font-semibold tracking-tight">{title}</h1>

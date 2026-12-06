@@ -45,7 +45,7 @@ export default function MenuSheet({ open, onClose, groups, user, dark, toggleThe
                 <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
                     {groups.map((g) => (
                         <section key={g.title}>
-                            {g.title && <p className="mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{g.title}</p>}
+                            {g.title && <p className="mb-2 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{g.title}</p>}
                             <div className={group}>
                                 {g.items.map((item) => (
                                     <ItemLink key={item.href} item={item} onClick={onClose} className={row}>
@@ -54,7 +54,7 @@ export default function MenuSheet({ open, onClose, groups, user, dark, toggleThe
                                         </span>
                                         <span className={'flex-1 truncate ' + (item.active ? 'text-indigo-700 dark:text-indigo-300' : '')}>{item.label}</span>
                                         {item.badge && (
-                                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ${item.badge.tone === 'red' ? 'bg-rose-600' : 'bg-amber-600'}`}>
+                                            <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold text-white ${item.badge.tone === 'red' ? 'bg-rose-600' : 'bg-amber-600'}`}>
                                                 {badgeText(item.badge.count)}
                                             </span>
                                         )}

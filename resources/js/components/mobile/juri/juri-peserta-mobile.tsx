@@ -82,12 +82,12 @@ export default function JuriPesertaMobile(p: Props) {
                         <span className="grid size-[52px] place-items-center rounded-full bg-indigo-600 text-sm font-semibold">{ringPct}%</span>
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11px] font-medium text-white/70">{[category ? 'Kategori ' + category : null, title].filter(Boolean).join(' · ')}</p>
+                        <p className="truncate text-[12px] font-medium text-white/70">{[category ? 'Kategori ' + category : null, title].filter(Boolean).join(' · ')}</p>
                         <div className="truncate text-[22px] leading-tight font-semibold tracking-tight">{p.code}</div>
                         {sub && <div className="truncate text-xs text-white/80">{sub}</div>}
                     </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium">
+                <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-medium">
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
                         {p.alreadyDone && <Check className="size-3" />}
                         {p.alreadyDone ? 'Sudah dinilai' : 'Belum dinilai'}
@@ -110,7 +110,7 @@ export default function JuriPesertaMobile(p: Props) {
                 const filled = v != null;
                 return (
                     <div key={c.id}>
-                        {c.group && c.group !== p.criteria[i - 1]?.group && <div className={'mb-2 px-1 text-[11px] font-semibold tracking-wider uppercase ' + MUTED}>{c.group}</div>}
+                        {c.group && c.group !== p.criteria[i - 1]?.group && <div className={'mb-2 px-1 text-[12px] font-semibold tracking-wider uppercase ' + MUTED}>{c.group}</div>}
                         <div className={'rounded-3xl p-4 ' + CARD}>
                             <div className="flex items-start gap-3">
                                 <span className={'flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ' + (filled ? 'bg-emerald-500 text-white' : FIELD + ' text-indigo-700 dark:text-indigo-300')}>
@@ -118,7 +118,7 @@ export default function JuriPesertaMobile(p: Props) {
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <div className="text-base leading-tight font-semibold">{c.name}</div>
-                                    <div className={'mt-0.5 text-[11px] ' + MUTED}>Bobot {c.weight}% · Skala 0 - {p.num(c.max_score)}</div>
+                                    <div className={'mt-0.5 text-[12px] ' + MUTED}>Bobot {c.weight}% · Skala 0 - {p.num(c.max_score)}</div>
                                 </div>
                                 <span className={'shrink-0 rounded-xl px-3 py-1 text-base font-semibold ' + (filled ? 'bg-indigo-600 text-white dark:bg-indigo-500' : FIELD + ' ' + MUTED)}>{filled ? p.num(v as number) : '-'}</span>
                             </div>
@@ -138,7 +138,7 @@ export default function JuriPesertaMobile(p: Props) {
 
             {!p.blocked && deds.length > 0 && (
                 <div className={'rounded-3xl p-4 ' + CARD}>
-                    <div className="text-[11px] font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">Pengurangan nilai</div>
+                    <div className="text-[12px] font-semibold tracking-wider text-rose-700 uppercase dark:text-rose-300">Pengurangan nilai</div>
                     <p className={'mt-1 text-xs leading-snug ' + MUTED}>Isi jumlah kejadian untuk tiap pelanggaran. Biarkan 0 kalau tidak ada.</p>
                     <div className="mt-3 space-y-2">
                         {deds.map((d) => {
@@ -147,7 +147,7 @@ export default function JuriPesertaMobile(p: Props) {
                                 <div key={d.id} className={'flex items-center justify-between gap-3 rounded-2xl px-3 py-2 ' + FIELD}>
                                     <div className="min-w-0">
                                         <div className="truncate text-sm font-semibold">{d.name}</div>
-                                        <div className="text-[11px] font-medium text-rose-700 dark:text-rose-300">{'−' + p.num(d.points) + ' poin per kejadian'}</div>
+                                        <div className="text-[12px] font-medium text-rose-700 dark:text-rose-300">{'−' + p.num(d.points) + ' poin per kejadian'}</div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button type="button" disabled={n <= 0} onClick={() => p.setDedQty?.({ ...dedQty, [d.id]: Math.max(0, n - 1) })} className={'size-11 rounded-full border-2 border-rose-300 text-xl font-semibold disabled:opacity-30 ' + PRESS}>−</button>
@@ -164,9 +164,9 @@ export default function JuriPesertaMobile(p: Props) {
             {!p.blocked && p.criteria.length > 0 && (
                 <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-slate-900/10 bg-white/95 px-4 pt-3 backdrop-blur dark:border-white/10 dark:bg-slate-950/95" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
                     <div className="leading-tight">
-                        <div className={'text-[11px] font-medium ' + MUTED}>Total · {p.filled}/{p.criteria.length} terisi</div>
+                        <div className={'text-[12px] font-medium ' + MUTED}>Total · {p.filled}/{p.criteria.length} terisi</div>
                         <div className="text-[22px] font-semibold">{p.num(p.total)} <span className={'text-xs font-medium ' + MUTED}>/ {p.num(p.scale)}</span></div>
-                        {dedTotal > 0 && <div className="text-[11px] font-medium text-rose-700 dark:text-rose-300">{'Pengurangan −' + p.num(dedTotal) + ' · Akhir ' + p.num(net)}</div>}
+                        {dedTotal > 0 && <div className="text-[12px] font-medium text-rose-700 dark:text-rose-300">{'Pengurangan −' + p.num(dedTotal) + ' · Akhir ' + p.num(net)}</div>}
                     </div>
                     <button type="button" disabled={!p.complete || p.saving} onClick={p.onOpen} className={'h-12 rounded-full bg-indigo-600 px-7 text-sm font-semibold text-white disabled:opacity-40 dark:bg-indigo-500 ' + PRESS}>
                         {p.saving ? 'Mengirim...' : p.alreadyDone ? 'Kirim ulang' : 'Kirim nilai'}
@@ -179,7 +179,7 @@ export default function JuriPesertaMobile(p: Props) {
                     <div className="w-full space-y-3 rounded-t-3xl bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white" style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
                         <div className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20" />
                         <div className="text-center">
-                            <div className={'text-[11px] font-semibold tracking-wider uppercase ' + MUTED}>Konfirmasi nilai</div>
+                            <div className={'text-[12px] font-semibold tracking-wider uppercase ' + MUTED}>Konfirmasi nilai</div>
                             <div className="text-[22px] font-semibold">{p.code}</div>
                             {p.name !== p.code && <div className={'text-sm ' + MUTED}>{p.name}</div>}
                         </div>

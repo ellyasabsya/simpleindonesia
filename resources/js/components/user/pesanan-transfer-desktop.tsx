@@ -70,7 +70,7 @@ export default function PesananTransferDesktop({ orders }: { orders: PendingOrde
 
     return (
         <section className="space-y-4">
-            <h2 className="px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">Pesanan transfer</h2>
+            <h2 className="px-1 text-[12px] font-bold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">Pesanan transfer</h2>
             {orders.map((o) => <Card key={o.code} o={o} />)}
         </section>
     );

@@ -105,11 +105,11 @@ export default function ManajemenEventMobile({ events, filters, counts, categori
                                     </div>
                                 </div>
                                 {e.sub_count > 0 ? (
-                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-bold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[12px] font-bold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
                                         <Layers className="h-3 w-3" /> Rangkaian · {e.sub_count}
                                     </span>
                                 ) : (
-                                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">{e.category_label}</span>
+                                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">{e.category_label}</span>
                                 )}
                             </div>
                             <div className="flex items-center gap-1.5 text-[13px] text-slate-600 dark:text-slate-300">

@@ -94,7 +94,7 @@ export default function TransaksiAdminMobile({ rows, summary, filters, pg }: Pro
                     <div key={c.label} className={'flex flex-col justify-between gap-1 rounded-2xl px-3 py-2.5 ' + CARD + (c.value.length > 12 ? ' col-span-2' : '')}>
                         <p className={'text-xs leading-snug font-medium ' + MUTED}>{c.label}</p>
                         <p className={'text-[17px] leading-none font-semibold tabular-nums ' + c.color}>{c.value}</p>
-                        <p className={'text-[11px] leading-snug ' + MUTED}>{c.note}</p>
+                        <p className={'text-[12px] leading-snug ' + MUTED}>{c.note}</p>
                     </div>
                 ))}
             </div>
@@ -196,7 +196,7 @@ export default function TransaksiAdminMobile({ rows, summary, filters, pg }: Pro
                                         {show(r.at.slice(0, 10))} {r.at.slice(11)}
                                     </div>
                                 </div>
-                                <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ' + (STATUS[r.status]?.style ?? '')}>{STATUS[r.status]?.label ?? r.status}</span>
+                                <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ' + (STATUS[r.status]?.style ?? '')}>{STATUS[r.status]?.label ?? r.status}</span>
                             </div>
                             <div className="text-[13px] leading-snug">
                                 <div className="font-medium break-words">{r.title}</div>

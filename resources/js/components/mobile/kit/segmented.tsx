@@ -19,7 +19,7 @@ export default function Segmented<T extends string>({ options, value, onChange }
                 return (
                     <button key={o.value} type="button" onClick={() => onChange(o.value)} className={cls}>
                         {o.label}
-                        {o.badge !== undefined && o.badge > 0 && <span className={`rounded-full px-1.5 text-[11px] font-bold text-white ${on ? 'bg-white/30' : 'bg-rose-600'}`}>{o.badge}</span>}
+                        {o.badge !== undefined && o.badge > 0 && <span className={`rounded-full px-1.5 text-[12px] font-bold text-white ${on ? 'bg-white/30' : 'bg-rose-600'}`}>{o.badge}</span>}
                     </button>
                 );
             })}

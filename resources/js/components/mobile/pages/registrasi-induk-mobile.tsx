@@ -80,17 +80,17 @@ export default function RegistrasiIndukMobile(p: Props) {
                     )}
                 </div>
                 <details>
-                    <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
+                    <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
                     <p className={'mt-1 text-xs leading-snug ' + MUTED}>{desc}</p>
                 </details>
-                {mode === 'form' && cur && !cur.published && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Sub-event belum terbit, jadi form publik belum bisa dibuka.</p>}
-                {mode === 'all' && p.unpublished.length > 0 && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Belum terbit: {p.unpublished.map((s) => s.title).join(', ')}.</p>}
+                {mode === 'form' && cur && !cur.published && <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300">Sub-event belum terbit, jadi form publik belum bisa dibuka.</p>}
+                {mode === 'all' && p.unpublished.length > 0 && <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300">Belum terbit: {p.unpublished.map((s) => s.title).join(', ')}.</p>}
 
                 <div className="grid grid-cols-3 divide-x divide-slate-900/[0.07] dark:divide-white/10">
                     {stats.map(([l, n]) => (
                         <div key={l} className="text-center">
                             <p className="text-base leading-tight font-semibold">{n}</p>
-                            <p className={'text-[11px] ' + MUTED}>{l}</p>
+                            <p className={'text-[12px] ' + MUTED}>{l}</p>
                         </div>
                     ))}
                 </div>
@@ -140,7 +140,7 @@ export default function RegistrasiIndukMobile(p: Props) {
 
             {showList && (
                 <section>
-                    <p className={'mb-1 px-1 text-[11px] ' + MUTED}>Daftar peserta ({p.list.length})</p>
+                    <p className={'mb-1 px-1 text-[12px] ' + MUTED}>Daftar peserta ({p.list.length})</p>
                     {p.view.length === 0 ? (
                         <div className={'rounded-2xl px-4 py-8 text-center text-[13px] ' + FIELD + ' ' + MUTED}>
                             {p.rows.length === 0 ? 'Belum ada pendaftar di sub-event mana pun.' : p.scoped.length === 0 ? (mode === 'ticket' ? 'Belum ada pembelian tiket.' : 'Belum ada pendaftar.') : 'Tidak ada data yang cocok.'}
@@ -149,14 +149,14 @@ export default function RegistrasiIndukMobile(p: Props) {
                         <div className={GROUP}>
                             {p.view.map((r, i) => {
                                 const s = ST[r.status] ?? { label: r.status || '-', cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-300' };
-                                const badge = <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ' + s.cls}>{s.label}</span>;
+                                const badge = <span className={'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium ' + s.cls}>{s.label}</span>;
 
                                 if (mode === 'all') {
                                     return (
                                         <div key={r.sub_id + '-' + r.kind + '-' + (r.id ?? r.reg_id ?? i) + '-' + i} className="flex items-center justify-between gap-2 px-3 py-2">
                                             <span className="min-w-0">
                                                 <span className="block truncate text-sm leading-tight font-semibold">{r.is_team && r.teams.length > 0 ? r.teams.map((t) => t.name).join(', ') : r.name}</span>
-                                                <span className={'block truncate text-[11px] leading-snug ' + MUTED}>
+                                                <span className={'block truncate text-[12px] leading-snug ' + MUTED}>
                                                     {[r.is_team && r.teams.length > 0 ? r.teams.map((t) => t.pid ?? '-').join(', ') : r.reg_id, r.sub, r.is_team && r.teams.length > 0 ? 'Didaftarkan oleh ' + r.name : r.category ? p.catLabel(r) : null].filter(Boolean).join(' · ')}
                                                 </span>
                                             </span>
@@ -172,12 +172,12 @@ export default function RegistrasiIndukMobile(p: Props) {
                                             <div className="flex items-start justify-between gap-2">
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-sm leading-tight font-semibold">{r.name}</span>
-                                                    <span className={'block truncate text-[11px] leading-snug ' + MUTED}>{[r.reg_id, r.code ?? 'Pesanan ' + r.order, r.type].filter(Boolean).join(' · ')}</span>
+                                                    <span className={'block truncate text-[12px] leading-snug ' + MUTED}>{[r.reg_id, r.code ?? 'Pesanan ' + r.order, r.type].filter(Boolean).join(' · ')}</span>
                                                 </span>
                                                 {badge}
                                             </div>
-                                            <p className={'truncate text-[11px] leading-snug ' + MUTED}>{r.buyer} · {r.email}</p>
-                                            {extra && <p className="truncate text-[11px] leading-snug text-indigo-700 dark:text-indigo-300">{extra}</p>}
+                                            <p className={'truncate text-[12px] leading-snug ' + MUTED}>{r.buyer} · {r.email}</p>
+                                            {extra && <p className="truncate text-[12px] leading-snug text-indigo-700 dark:text-indigo-300">{extra}</p>}
                                         </div>
                                     );
                                 }
@@ -190,24 +190,24 @@ export default function RegistrasiIndukMobile(p: Props) {
                                         <div className="flex items-start justify-between gap-2">
                                             <span className="min-w-0">
                                                 <span className="block truncate text-sm leading-tight font-semibold">{r.name}</span>
-                                                <span className={'block truncate text-[11px] leading-snug ' + MUTED}>{[r.email, r.phone].filter(Boolean).join(' · ')}</span>
+                                                <span className={'block truncate text-[12px] leading-snug ' + MUTED}>{[r.email, r.phone].filter(Boolean).join(' · ')}</span>
                                             </span>
                                             {badge}
                                         </div>
-                                        <p className={'truncate text-[11px] leading-snug ' + MUTED}>{[r.school, who].filter(Boolean).join(' · ')}</p>
-                                        <p className={'flex flex-wrap items-center gap-x-2 text-[11px] leading-snug ' + MUTED}>
+                                        <p className={'truncate text-[12px] leading-snug ' + MUTED}>{[r.school, who].filter(Boolean).join(' · ')}</p>
+                                        <p className={'flex flex-wrap items-center gap-x-2 text-[12px] leading-snug ' + MUTED}>
                                             {f.fee > 0 && <span>{rupiah(r.amount)}</span>}
                                             {f.fee > 0 && (r.proof
                                                 ? <a href={'/panel/event/' + r.sub_id + '/registrasi/bukti/' + r.id} target="_blank" rel="noreferrer" className="font-medium text-indigo-700 underline dark:text-indigo-300">Bukti</a>
                                                 : <span>Tanpa bukti</span>)}
                                             <span>{r.at}</span>
                                         </p>
-                                        {r.status === 'ditolak' && r.note && <p className={'text-[11px] ' + MUTED}>Alasan: {r.note}</p>}
-                                        {r.status === 'terdaftar' && !f.isTeam && p.hasAfter && <p className={'text-[11px] ' + MUTED}>{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</p>}
+                                        {r.status === 'ditolak' && r.note && <p className={'text-[12px] ' + MUTED}>Alasan: {r.note}</p>}
+                                        {r.status === 'terdaftar' && !f.isTeam && p.hasAfter && <p className={'text-[12px] ' + MUTED}>{r.followup_done ? 'Data lengkap' : 'Menunggu data lanjutan'}</p>}
                                         {answers.length > 0 && (
                                             <details>
-                                                <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Data formulir ({answers.length})</summary>
-                                                <dl className="mt-1 space-y-0.5 text-[11px]">
+                                                <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Data formulir ({answers.length})</summary>
+                                                <dl className="mt-1 space-y-0.5 text-[12px]">
                                                     {answers.map((x) => (
                                                         <div key={x.key} className="flex gap-1.5"><dt className={'shrink-0 ' + MUTED}>{x.label}:</dt><dd className="min-w-0 break-words">{p.answer(r, x.key)}</dd></div>
                                                     ))}

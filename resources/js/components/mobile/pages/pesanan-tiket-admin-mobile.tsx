@@ -102,7 +102,7 @@ export default function PesananTiketAdminMobile({ orders, status, q, counts, pg 
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
                                 {t.n}
                             </span>
                         </button>
@@ -157,7 +157,7 @@ export default function PesananTiketAdminMobile({ orders, status, q, counts, pg 
                                         <div className="font-mono text-[13px] font-bold break-all">{o.code}</div>
                                         <div className={'text-xs ' + MUTED}>{o.created_at}</div>
                                     </div>
-                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
                                 </div>
 
                                 <div className="text-[13px] leading-snug">
@@ -176,7 +176,7 @@ export default function PesananTiketAdminMobile({ orders, status, q, counts, pg 
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <div className="text-base font-semibold text-indigo-600 tabular-nums dark:text-indigo-300">{rp(o.total)}</div>
-                                        <div className={'text-[11px] ' + MUTED}>layanan {rp(o.fee)}</div>
+                                        <div className={'text-[12px] ' + MUTED}>layanan {rp(o.fee)}</div>
                                     </div>
                                     {o.proof ? (
                                         o.proof.is_pdf ? (

@@ -93,7 +93,7 @@ export default function BeritaAdminMobile({ news, filters, counts }: Props) {
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{counts[t.count]}</span>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{counts[t.count]}</span>
                         </button>
                     );
                 })}
@@ -120,7 +120,7 @@ export default function BeritaAdminMobile({ news, filters, counts }: Props) {
                                     <div className="mt-1 flex items-center gap-2 text-xs">
                                         <span
                                             className={
-                                                'rounded-full px-2.5 py-0.5 text-[11px] font-bold ' +
+                                                'rounded-full px-2.5 py-0.5 text-[12px] font-bold ' +
                                                 (row.status === 'published' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200')
                                             }
                                         >

@@ -146,7 +146,7 @@ export default function PendapatanAdminMobile({ tab, status, q, withdrawals, cou
                         <div key={c.label} className={'flex flex-col justify-between gap-1 rounded-2xl px-3 py-2.5 ' + CARD + (v.length > 12 ? ' col-span-2' : '')}>
                             <p className={'text-xs leading-snug font-medium ' + MUTED}>{c.label}</p>
                             <p className={'text-[17px] leading-none font-semibold tabular-nums ' + c.color}>{v}</p>
-                            <p className={'text-[11px] leading-snug ' + MUTED}>{c.note}</p>
+                            <p className={'text-[12px] leading-snug ' + MUTED}>{c.note}</p>
                         </div>
                     );
                 })}
@@ -201,7 +201,7 @@ export default function PendapatanAdminMobile({ tab, status, q, withdrawals, cou
                             }
                         >
                             {c.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (status === c.key ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{c.n}</span>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (status === c.key ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{c.n}</span>
                         </button>
                     ))}
                 </div>
@@ -227,7 +227,7 @@ export default function PendapatanAdminMobile({ tab, status, q, withdrawals, cou
                                 <Line k="Dalam proses" v={rp(b.processing)} tone="text-amber-700 dark:text-amber-300" />
                                 <Line k="Saldo tersedia" v={rp(b.available)} strong tone="text-cyan-700 dark:text-cyan-300" />
                                 {!!b.held && (
-                                    <p className="text-[11px] text-orange-700 dark:text-orange-300">
+                                    <p className="text-[12px] text-orange-700 dark:text-orange-300">
                                         Ditahan {rp(b.held)}
                                         {b.release_at ? ` · cair ${new Date(b.release_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
                                     </p>
@@ -249,7 +249,7 @@ export default function PendapatanAdminMobile({ tab, status, q, withdrawals, cou
                                         <div className="text-base leading-snug font-semibold break-words">{w.institution}</div>
                                         <div className={'text-xs break-words ' + MUTED}>{w.event}</div>
                                     </div>
-                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ' + st.style}>{st.label}</span>
                                 </div>
                                 <div className="flex items-end justify-between gap-3">
                                     <div className="text-base font-semibold text-indigo-600 tabular-nums dark:text-indigo-300">{rp(w.amount)}</div>

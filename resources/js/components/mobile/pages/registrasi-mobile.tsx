@@ -61,7 +61,7 @@ export default function RegistrasiMobile(p: Props) {
                         {stats.map(([l, n]) => (
                             <div key={l} className="text-center">
                                 <p className="text-base leading-tight font-semibold">{n}</p>
-                                <p className={'text-[11px] ' + MUTED}>{l}</p>
+                                <p className={'text-[12px] ' + MUTED}>{l}</p>
                             </div>
                         ))}
                     </div>
@@ -86,7 +86,7 @@ export default function RegistrasiMobile(p: Props) {
             </section>
 
             <section>
-                <p className={'mb-1 px-1 text-[11px] ' + MUTED}>Daftar peserta ({p.list.length})</p>
+                <p className={'mb-1 px-1 text-[12px] ' + MUTED}>Daftar peserta ({p.list.length})</p>
                 {p.list.length === 0 ? (
                     <div className={'rounded-2xl px-4 py-8 text-center text-[13px] ' + FIELD + ' ' + MUTED}>{p.rows.length === 0 ? 'Belum ada pembelian tiket.' : 'Tidak ada data yang cocok.'}</div>
                 ) : (
@@ -107,12 +107,12 @@ export default function RegistrasiMobile(p: Props) {
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm leading-tight font-semibold">{r.name}</p>
-                                                <p className="mt-0.5 truncate font-mono text-[11px] text-indigo-600 dark:text-indigo-300">{r.reg_id ?? '-'}</p>
+                                                <p className="mt-0.5 truncate font-mono text-[12px] text-indigo-600 dark:text-indigo-300">{r.reg_id ?? '-'}</p>
                                             </div>
-                                            <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ' + (PILL[st.dot] ?? PILL['bg-slate-400'])}>{st.label}</span>
+                                            <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap ' + (PILL[st.dot] ?? PILL['bg-slate-400'])}>{st.label}</span>
                                         </div>
                                         <p className={'mt-1.5 truncate text-xs ' + MUTED}>{r.type} · {r.buyer}</p>
-                                        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)} className="mt-2 flex items-center gap-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
+                                        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)} className="mt-2 flex items-center gap-1 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">
                                             Rincian
                                             <ChevronDown className={'size-3.5 transition-transform ' + (isOpen ? 'rotate-180' : '')} />
                                         </button>
@@ -121,7 +121,7 @@ export default function RegistrasiMobile(p: Props) {
                                                 {detail.filter(([, v]) => v).map(([l, v]) => (
                                                     <div key={l} className="grid grid-cols-[88px_1fr] gap-2">
                                                         <dt className={MUTED}>{l}</dt>
-                                                        <dd className={'min-w-0 break-all ' + (l === 'Kode peserta' ? 'font-mono text-[11px]' : '')}>{v}</dd>
+                                                        <dd className={'min-w-0 break-all ' + (l === 'Kode peserta' ? 'font-mono text-[12px]' : '')}>{v}</dd>
                                                     </div>
                                                 ))}
                                             </dl>
@@ -132,7 +132,7 @@ export default function RegistrasiMobile(p: Props) {
                         </div>
 
                         <div className="mt-3 flex items-center justify-between px-1">
-                            <span className={'text-[11px] ' + MUTED}>{p.list.length} total</span>
+                            <span className={'text-[12px] ' + MUTED}>{p.list.length} total</span>
                             <div className="flex items-center gap-0.5">
                                 <button type="button" aria-label="Sebelumnya" disabled={cur <= 1} onClick={() => setPage(cur - 1)} className={pgBtn}><ChevronLeft className="size-4" /></button>
                                 {nums.map((n) => <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === cur ? 'page' : undefined} className={pgNum(n === cur)}>{n}</button>)}

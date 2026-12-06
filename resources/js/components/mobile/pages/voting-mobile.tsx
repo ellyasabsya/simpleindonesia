@@ -47,7 +47,7 @@ function VoteCard({ v }: { v: VotingItem }) {
                         <Vote className="size-8" strokeWidth={1.5} />
                     </div>
                 )}
-                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-[12px] font-medium text-white ring-1 ring-white/20">
                     <span className={'size-1.5 rounded-full ' + DOT[v.status.key]} />
                     {v.status.label}
                 </span>

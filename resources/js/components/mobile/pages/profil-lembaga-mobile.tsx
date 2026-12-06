@@ -8,7 +8,7 @@ type Institution = {
     website: string | null; status: string; logo_url: string | null; created_at: string | null;
 };
 
-const head = 'mb-1.5 px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
+const head = 'mb-1.5 px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300';
 const inp = 'h-10 w-full rounded-xl px-3 text-base outline-none placeholder:text-slate-400 ' + FIELD;
 
 function F({ label, optional, error, hint, children }: { label: string; optional?: boolean; error?: string; hint?: string; children: ReactNode }) {
@@ -18,7 +18,7 @@ function F({ label, optional, error, hint, children }: { label: string; optional
                 {label} {optional && <span className={'font-normal ' + MUTED}>(opsional)</span>}
             </label>
             {children}
-            {error ? <p className="mt-1 px-1 text-xs text-rose-600 dark:text-rose-400">{error}</p> : hint ? <p className={'mt-1 px-1 text-[11px] ' + MUTED}>{hint}</p> : null}
+            {error ? <p className="mt-1 px-1 text-xs text-rose-600 dark:text-rose-400">{error}</p> : hint ? <p className={'mt-1 px-1 text-[12px] ' + MUTED}>{hint}</p> : null}
         </div>
     );
 }
@@ -90,7 +90,7 @@ export default function ProfilLembagaMobile({ institution, stats }: { institutio
                     </div>
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-[17px] leading-tight font-semibold">{name}</h2>
-                        <span className={'mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ' + (verified ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>
+                        <span className={'mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium ' + (verified ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>
                             {verified && <ShieldCheck className="size-3.5" />} {verified ? 'Terverifikasi' : institution.status}
                         </span>
                     </div>
@@ -99,7 +99,7 @@ export default function ProfilLembagaMobile({ institution, stats }: { institutio
                     {([['Total event', stats.events], ['Event tayang', stats.published]] as const).map(([l, n]) => (
                         <div key={l} className="text-center">
                             <p className="text-base leading-tight font-semibold">{n}</p>
-                            <p className={'text-[11px] ' + MUTED}>{l}</p>
+                            <p className={'text-[12px] ' + MUTED}>{l}</p>
                         </div>
                     ))}
                 </div>
@@ -144,7 +144,7 @@ export default function ProfilLembagaMobile({ institution, stats }: { institutio
                         placeholder="Ceritakan siapa Anda dan acara apa yang biasa diselenggarakan."
                         className={'w-full resize-none rounded-xl px-3 py-2.5 text-base outline-none placeholder:text-slate-400 ' + FIELD}
                     />
-                    <div className={'mt-1 flex justify-between px-1 text-[11px] ' + MUTED}>
+                    <div className={'mt-1 flex justify-between px-1 text-[12px] ' + MUTED}>
                         <span className="text-rose-600 dark:text-rose-400">{errors.description}</span>
                         <span>{data.description.length}/1000</span>
                     </div>
@@ -154,7 +154,7 @@ export default function ProfilLembagaMobile({ institution, stats }: { institutio
             <button type="submit" disabled={processing || !isDirty} className={'flex h-12 w-full items-center justify-center gap-2 rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-50 dark:bg-indigo-500 ' + PRESS}>
                 {processing && <Loader2 className="size-4 animate-spin" />} Simpan perubahan
             </button>
-            <p className={'text-center text-[11px] ' + MUTED}>{isDirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.'}</p>
+            <p className={'text-center text-[12px] ' + MUTED}>{isDirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.'}</p>
         </form>
     );
 }

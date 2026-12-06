@@ -21,7 +21,7 @@ export default function AuthMobile({ back, badge, title, subtitle, footer, child
             </div>
 
             <header className="mt-8 space-y-1.5 px-1">
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{badge}</p>
+                <p className="text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">{badge}</p>
                 <h1 className="text-[22px] leading-tight font-semibold tracking-tight">{title}</h1>
                 <p className={'text-[13px] leading-relaxed ' + MUTED}>{subtitle}</p>
             </header>

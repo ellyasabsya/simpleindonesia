@@ -124,7 +124,7 @@ export default function ReviewEventMobile({ events, filters, counts, base, pageT
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : alert ? 'bg-amber-100 text-amber-800' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>
                                 {t.count}
                             </span>
                         </button>
@@ -161,7 +161,7 @@ export default function ReviewEventMobile({ events, filters, counts, base, pageT
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="text-base leading-snug font-semibold break-words">{e.title}</div>
-                                        <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ' + badge[e.status].style}>{badge[e.status].label}</span>
+                                        <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold ' + badge[e.status].style}>{badge[e.status].label}</span>
                                     </div>
                                     <div className={'text-xs ' + MUTED}>
                                         {e.institution ?? '-'} · {e.package} · {e.price_label} · {e.payment_label}

@@ -47,7 +47,7 @@ function Card({ o }: { o: PendingOrder }) {
                     <p className={'text-xs ' + MUTED}>{o.code} · {o.quantity} tiket · {rp(o.total)}</p>
                     <p className={'text-xs ' + MUTED}>{o.created_at}</p>
                 </div>
-                <span className={'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ' + (rejected ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>
+                <span className={'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium ' + (rejected ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>
                     {rejected ? <XCircle className="size-3.5" /> : <Clock className="size-3.5" />}
                     {rejected ? 'Ditolak' : 'Menunggu verifikasi'}
                 </span>
@@ -78,7 +78,7 @@ export default function PesananTransferMobile({ orders }: { orders: PendingOrder
 
     return (
         <section className="space-y-3">
-            <h2 className="px-1 text-[11px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Pesanan transfer</h2>
+            <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Pesanan transfer</h2>
             {orders.map((o) => <Card key={o.code} o={o} />)}
         </section>
     );

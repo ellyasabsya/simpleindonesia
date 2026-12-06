@@ -49,8 +49,8 @@ const OK = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
 const WARN = 'bg-amber-500/10 text-amber-800 dark:text-amber-200';
 const OFF = 'bg-slate-500/10 text-slate-600 dark:text-slate-300';
 const IND = 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300';
-const badge = (label: string, cls: string) => <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ' + cls}>{label}</span>;
-const lbl = 'text-[11px] font-semibold ' + MUTED;
+const badge = (label: string, cls: string) => <span className={'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium ' + cls}>{label}</span>;
+const lbl = 'text-[12px] font-semibold ' + MUTED;
 const inp = 'mt-1 h-10 w-full rounded-xl px-3 text-base outline-none ' + FIELD;
 const sel = 'h-10 min-w-0 rounded-xl px-3 text-base ' + FIELD;
 const tabCls = (on: boolean) =>
@@ -72,7 +72,7 @@ function Row({ title, desc, children }: { title: string; desc: string; children:
         <div className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
                 <span className="block text-sm leading-tight font-medium">{title}</span>
-                <span className={'block text-[11px] leading-snug ' + MUTED}>{desc}</span>
+                <span className={'block text-[12px] leading-snug ' + MUTED}>{desc}</span>
             </span>
             {children}
         </div>
@@ -117,10 +117,10 @@ function CategorySchedule({ categories, base, maxEnd, unassigned }: { categories
     return (
         <section className={'space-y-2.5 rounded-2xl p-3 ' + CARD}>
             <h2 className="text-sm font-semibold">Jadwal voting per kategori</h2>
-            <p className={'text-[11px] leading-snug ' + MUTED}>Paling lambat sampai {endLabel}. Majukan jam tutup untuk menghentikan voting.</p>
+            <p className={'text-[12px] leading-snug ' + MUTED}>Paling lambat sampai {endLabel}. Majukan jam tutup untuk menghentikan voting.</p>
 
             <div className="space-y-1.5 rounded-xl p-2.5 bg-slate-500/5">
-                <p className="text-[11px] font-semibold">Samakan jadwal semua kategori</p>
+                <p className="text-[12px] font-semibold">Samakan jadwal semua kategori</p>
                 <div className="grid grid-cols-2 gap-2">
                     <label className="block"><span className={lbl}>Buka</span><input type="datetime-local" max={maxEnd} value={all.o} onChange={(e) => setAll((a) => ({ ...a, o: e.target.value }))} className={dtInp} /></label>
                     <label className="block"><span className={lbl}>Tutup</span><input type="datetime-local" max={maxEnd} value={all.z} onChange={(e) => setAll((a) => ({ ...a, z: e.target.value }))} className={dtInp} /></label>
@@ -180,7 +180,7 @@ export default function VotingPanelMobile(p: Props) {
                     <h2 className="flex items-center gap-2 text-sm font-semibold">Voting {p.enabled ? badge('Aktif', OK) : badge('Belum aktif', OFF)}</h2>
                 </div>
                 <details>
-                    <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
+                    <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
                     <p className={'mt-1 text-xs leading-snug ' + MUTED}>{p.enabled ? 'Voting berjalan otomatis sesuai jadwal tiap kategori.' : 'Voting aktif otomatis begitu peserta dan jadwal tiap kategori lengkap.'}</p>
                 </details>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -190,14 +190,14 @@ export default function VotingPanelMobile(p: Props) {
                         [p.activeParts > 0 && p.unassigned === 0, p.activeParts === 0 ? 'Kategori peserta' : p.unassigned === 0 ? 'Semua berkategori' : p.unassigned + ' belum berkategori'],
                         [p.schedOk, p.categories.length === 0 ? 'Jadwal kategori' : p.schedOk ? 'Jadwal lengkap' : p.unscheduled + ' belum dijadwalkan'],
                     ] as [boolean, string][]).map(([ok, t]) => (
-                        <span key={t} className={'truncate rounded-full px-2.5 py-1 text-center text-[11px] font-medium ' + (ok ? OK : WARN)}>{(ok ? '✓ ' : '• ') + t}</span>
+                        <span key={t} className={'truncate rounded-full px-2.5 py-1 text-center text-[12px] font-medium ' + (ok ? OK : WARN)}>{(ok ? '✓ ' : '• ') + t}</span>
                     ))}
                 </div>
                 <div className="grid grid-cols-4 divide-x divide-slate-900/[0.07] dark:divide-white/10">
                     {stats.map(([l, n]) => (
                         <div key={l} className="min-w-0 px-1 text-center">
                             <p className="truncate text-base leading-tight font-semibold">{n}</p>
-                            <p className={'text-[11px] ' + MUTED}>{l}</p>
+                            <p className={'text-[12px] ' + MUTED}>{l}</p>
                         </div>
                     ))}
                 </div>
@@ -211,7 +211,7 @@ export default function VotingPanelMobile(p: Props) {
                     <section className={'space-y-2 rounded-2xl p-3 ' + CARD}>
                         <h2 className="text-sm font-semibold">Kategori voting</h2>
                         <details>
-                            <summary className="cursor-pointer text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
+                            <summary className="cursor-pointer text-[12px] font-medium text-indigo-700 dark:text-indigo-300">Keterangan</summary>
                             <p className={'mt-1 text-xs leading-snug ' + MUTED}>Kelompokkan peserta, misalnya Solo, Duet, atau Regu. Atur jam buka dan tutup voting untuk tiap kategori. Voting aktif otomatis saat peserta dan jadwal lengkap. Jam tutup tidak bisa melewati akhir event.</p>
                         </details>
                         <div className="flex flex-wrap gap-1.5">
@@ -252,7 +252,7 @@ export default function VotingPanelMobile(p: Props) {
                                         {x.photo ? <img loading="lazy" decoding="async" src={x.photo} alt={x.name} className="size-10 shrink-0 rounded-xl object-cover" /> : <span className={'flex size-10 shrink-0 items-center justify-center rounded-xl ' + FIELD}><Camera className="size-4 text-slate-400" /></span>}
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm leading-tight font-semibold">{x.name}</span>
-                                            <span className={'block truncate text-[11px] ' + MUTED}>{x.description || 'Tanpa deskripsi'}</span>
+                                            <span className={'block truncate text-[12px] ' + MUTED}>{x.description || 'Tanpa deskripsi'}</span>
                                             <span className="mt-0.5 flex flex-wrap gap-1">
                                                 {p.catName(x.category_id) && badge(p.catName(x.category_id) as string, IND)}
                                                 {!x.active && badge('Nonaktif', OFF)}
@@ -260,7 +260,7 @@ export default function VotingPanelMobile(p: Props) {
                                             </span>
                                         </span>
                                         <button type="button" aria-label="Salin link foto" onClick={() => p.copy(x.upload_url, 'p' + x.id)} className={iconBtn + ' text-indigo-600 dark:text-indigo-300'}>{p.copied === 'p' + x.id ? <Check className="size-4 text-emerald-600" /> : <Link2 className="size-4" />}</button>
-                                        <button type="button" aria-label="Ubah" onClick={() => p.onEditP(x)} className={iconBtn}><span className="text-[11px] font-medium">Ubah</span></button>
+                                        <button type="button" aria-label="Ubah" onClick={() => p.onEditP(x)} className={iconBtn}><span className="text-[12px] font-medium">Ubah</span></button>
                                         <button type="button" aria-label="Hapus" onClick={() => p.onDelP(x)} className={delBtn}><Trash2 className="size-4" /></button>
                                     </div>
                                 ))}
@@ -276,7 +276,7 @@ export default function VotingPanelMobile(p: Props) {
                         <h2 className="text-sm font-semibold">Harga vote</h2>
                         <div className="grid grid-cols-2 gap-2">
                             <label className="block"><span className={lbl}>Harga per vote (Rp)</span>{num('price_per_vote', 1)}
-                                <span className={'block text-[11px] ' + MUTED}>{Number(d.price_per_vote) >= 1 ? '10 vote = ' + rp(Number(d.price_per_vote) * 10) : 'Isi minimal Rp1.'}</span>
+                                <span className={'block text-[12px] ' + MUTED}>{Number(d.price_per_vote) >= 1 ? '10 vote = ' + rp(Number(d.price_per_vote) * 10) : 'Isi minimal Rp1.'}</span>
                                 {p.se.price_per_vote && <span className="text-xs text-rose-600">{p.se.price_per_vote}</span>}
                             </label>
                             <label className="block"><span className={lbl}>Min. vote per transaksi</span>{num('min_votes', 1)}
@@ -290,7 +290,7 @@ export default function VotingPanelMobile(p: Props) {
                             <h2 className="mr-auto px-1 text-sm font-semibold">Gift power-up ({p.gifts.length})</h2>
                             <button type="button" onClick={p.onNewG} className={'flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Plus className="size-4" /> Tambah</button>
                         </div>
-                        <p className={'px-1 text-[11px] leading-snug ' + MUTED}>Paket vote siap pilih. Gift tersimpan langsung, tanpa tombol Simpan pengaturan.</p>
+                        <p className={'px-1 text-[12px] leading-snug ' + MUTED}>Paket vote siap pilih. Gift tersimpan langsung, tanpa tombol Simpan pengaturan.</p>
                         {p.gifts.length === 0 ? (
                             <div className={'rounded-2xl px-4 py-8 text-center text-[13px] ' + FIELD + ' ' + MUTED}>Belum ada gift. Tambahkan paket seperti +10, +50, atau +100 vote.</div>
                         ) : (
@@ -300,11 +300,11 @@ export default function VotingPanelMobile(p: Props) {
                                         <span className={'flex size-10 shrink-0 items-center justify-center rounded-xl text-2xl ' + FIELD}>{g.emoji}</span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm leading-tight font-semibold">{g.name}</span>
-                                            <span className={'block text-[11px] ' + MUTED}>+{g.votes} vote · {rp(g.price)}</span>
+                                            <span className={'block text-[12px] ' + MUTED}>+{g.votes} vote · {rp(g.price)}</span>
                                         </span>
                                         <span className="flex shrink-0 gap-1">
-                                            <button type="button" onClick={() => p.onToggleG(g)} className={'h-10 rounded-full px-2.5 text-[11px] font-medium ' + FIELD + ' ' + PRESS}>{g.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                                            <button type="button" onClick={() => p.onEditG(g)} className={'h-10 rounded-full px-2.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 ' + FIELD + ' ' + PRESS}>Ubah</button>
+                                            <button type="button" onClick={() => p.onToggleG(g)} className={'h-10 rounded-full px-2.5 text-[12px] font-medium ' + FIELD + ' ' + PRESS}>{g.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                            <button type="button" onClick={() => p.onEditG(g)} className={'h-10 rounded-full px-2.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300 ' + FIELD + ' ' + PRESS}>Ubah</button>
                                             <button type="button" aria-label="Hapus" onClick={() => p.onDelG(g)} className={delBtn}><Trash2 className="size-4" /></button>
                                         </span>
                                     </div>
@@ -347,7 +347,7 @@ export default function VotingPanelMobile(p: Props) {
 
             {p.tab !== 'peserta' && p.tab !== 'transaksi' && (
                 <section className={'flex items-center gap-3 rounded-2xl p-3 ' + CARD}>
-                    <p className={'min-w-0 flex-1 text-[11px] font-medium ' + (p.dirty ? 'text-amber-700 dark:text-amber-300' : MUTED)}>{p.dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua pengaturan tersimpan.'}</p>
+                    <p className={'min-w-0 flex-1 text-[12px] font-medium ' + (p.dirty ? 'text-amber-700 dark:text-amber-300' : MUTED)}>{p.dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua pengaturan tersimpan.'}</p>
                     <button type="button" onClick={p.onSave} disabled={!p.dirty || !p.valid || p.saving} className={'h-10 shrink-0 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-indigo-500 ' + PRESS}>{p.saving ? 'Menyimpan...' : 'Simpan'}</button>
                 </section>
             )}

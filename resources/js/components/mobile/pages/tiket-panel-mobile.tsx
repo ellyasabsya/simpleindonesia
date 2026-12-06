@@ -47,7 +47,7 @@ function Fold({ label, children }: { label: string; children: ReactNode }) {
     const [open, setOpen] = useState(false);
     return (
         <div>
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 py-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
+            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 py-0.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">
                 {label}
                 <ChevronDown className={'size-3.5 transition-transform ' + (open ? 'rotate-180' : '')} />
             </button>
@@ -56,7 +56,7 @@ function Fold({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
-const badge = (label: string, cls: string) => <span className={'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ' + cls}>{label}</span>;
+const badge = (label: string, cls: string) => <span className={'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium ' + cls}>{label}</span>;
 const OK = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
 const WARN = 'bg-amber-500/10 text-amber-800 dark:text-amber-200';
 const OFF = 'bg-slate-500/10 text-slate-600 dark:text-slate-300';
@@ -88,7 +88,7 @@ export default function TiketPanelMobile(p: Props) {
                                     <div key={x.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
                                         <span className="min-w-0 truncate text-sm font-medium">{x.title}</span>
                                         <span className="flex shrink-0 items-center gap-2">
-                                            <span className={'text-[11px] ' + MUTED}>{x.open ? 'Dibuka' : 'Ditutup'}</span>
+                                            <span className={'text-[12px] ' + MUTED}>{x.open ? 'Dibuka' : 'Ditutup'}</span>
                                             <Sw on={x.open} label={'Penjualan ' + x.title} onChange={(v) => p.onToggleSub(x.id, v)} />
                                         </span>
                                     </div>
@@ -116,7 +116,7 @@ export default function TiketPanelMobile(p: Props) {
                 {stats.map(([l, n]) => (
                     <div key={l} className="min-w-0 px-1 text-center">
                         <p className="truncate text-base leading-tight font-semibold">{n}</p>
-                        <p className={'text-[11px] ' + MUTED}>{l}</p>
+                        <p className={'text-[12px] ' + MUTED}>{l}</p>
                     </div>
                 ))}
             </section>
@@ -149,7 +149,7 @@ export default function TiketPanelMobile(p: Props) {
                         <div key={t.id} className={'space-y-2 rounded-2xl p-3 ' + CARD}>
                             <div className="flex items-start gap-2">
                                 <div className="min-w-0 flex-1">
-                                    {p.isParent && t.sub && <p className="truncate text-[11px] font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">{t.sub}</p>}
+                                    {p.isParent && t.sub && <p className="truncate text-[12px] font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">{t.sub}</p>}
                                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                         <h3 className="min-w-0 text-sm leading-tight font-semibold break-words">{t.name}</h3>
                                         {p.audienceChoice && badge(t.audience === 'umum' ? 'Umum' : 'Peserta', t.audience === 'umum' ? WARN : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}
@@ -164,11 +164,11 @@ export default function TiketPanelMobile(p: Props) {
 
                             <div>
                                 <span className="block h-1.5 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10"><span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: pct + '%' }} /></span>
-                                <p className={'mt-1 flex justify-between text-[11px] ' + MUTED}><span>Terpakai {t.sold} dari {t.quota}</span><span>Sisa {t.remaining}</span></p>
+                                <p className={'mt-1 flex justify-between text-[12px] ' + MUTED}><span>Terpakai {t.sold} dari {t.quota}</span><span>Sisa {t.remaining}</span></p>
                             </div>
 
                             <Fold label="Detail tiket">
-                                <dl className="space-y-1 text-[11px]">
+                                <dl className="space-y-1 text-[12px]">
                                     {detail.map(([l, v]) => (
                                         <div key={l} className="flex justify-between gap-3"><dt className={MUTED}>{l}</dt><dd className="text-right font-medium">{v}</dd></div>
                                     ))}
@@ -177,20 +177,20 @@ export default function TiketPanelMobile(p: Props) {
 
                             {t.support_enabled && (
                                 <Fold label={'Pendukung terbanyak (' + t.support_ranking.length + ')'}>
-                                    <ol className="space-y-1 text-[11px]">
+                                    <ol className="space-y-1 text-[12px]">
                                         {t.support_ranking.map((r, i) => <li key={r.name} className="flex justify-between gap-3"><span className="min-w-0 truncate font-medium">{i + 1}. {r.name}</span><span className="shrink-0">{r.votes} dukungan</span></li>)}
                                     </ol>
                                 </Fold>
                             )}
 
-                            {t.locked && <p className={'flex items-center gap-1.5 text-[11px] ' + MUTED}><Lock className="size-3.5 shrink-0" /> Harga terkunci, sudah ada pesanan</p>}
+                            {t.locked && <p className={'flex items-center gap-1.5 text-[12px] ' + MUTED}><Lock className="size-3.5 shrink-0" /> Harga terkunci, sudah ada pesanan</p>}
                         </div>
                     );
                 })}
             </section>
 
             {!p.manual && (
-                <p className={'px-1 text-[11px] leading-snug ' + MUTED}>Biaya layanan {p.feePercent}% dibayar pembeli di atas harga tiket untuk pembayaran online (Midtrans) dan tidak mengurangi hak lembaga. Transfer manual tidak dikenai biaya layanan. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>
+                <p className={'px-1 text-[12px] leading-snug ' + MUTED}>Biaya layanan {p.feePercent}% dibayar pembeli di atas harga tiket untuk pembayaran online (Midtrans) dan tidak mengurangi hak lembaga. Transfer manual tidak dikenai biaya layanan. Tiket gratis tidak dikenai biaya layanan dan tidak butuh verifikasi pembayaran.</p>
             )}
         </div>
     );

@@ -56,7 +56,7 @@ export default function KalenderPanelMobile(p: Props) {
             <div key={e.key} className={'space-y-1 border-l-4 px-3.5 py-3 ' + BAR[e.tone]}>
                 <div className="flex items-start gap-2">
                     <span className="min-w-0 flex-1">
-                        <span className={'block text-[11px] ' + MUTED}>{time} · {a ? TYPES[a.type] ?? 'Agenda' : 'Otomatis'}</span>
+                        <span className={'block text-[12px] ' + MUTED}>{time} · {a ? TYPES[a.type] ?? 'Agenda' : 'Otomatis'}</span>
                         <span className="block text-sm leading-tight font-semibold">{e.title}</span>
                     </span>
                     {a && false && (
@@ -66,9 +66,9 @@ export default function KalenderPanelMobile(p: Props) {
                         </span>
                     )}
                 </div>
-                {a?.remind_minutes && <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300"><Bell className="size-3.5" />{REMIND[String(a.remind_minutes)]}</p>}
-                {a?.location && <p className={'flex items-center gap-1 text-[11px] ' + MUTED}><MapPin className="size-3.5 shrink-0" />{a.location}</p>}
-                {a?.description && <p className={'text-[11px] leading-snug ' + MUTED}>{a.description}</p>}
+                {a?.remind_minutes && <p className="flex items-center gap-1 text-[12px] font-medium text-amber-700 dark:text-amber-300"><Bell className="size-3.5" />{REMIND[String(a.remind_minutes)]}</p>}
+                {a?.location && <p className={'flex items-center gap-1 text-[12px] ' + MUTED}><MapPin className="size-3.5 shrink-0" />{a.location}</p>}
+                {a?.description && <p className={'text-[12px] leading-snug ' + MUTED}>{a.description}</p>}
             </div>
         );
     };
@@ -76,7 +76,7 @@ export default function KalenderPanelMobile(p: Props) {
     const marker = (
         <div className="flex items-center gap-2 py-2">
             <span className="h-px flex-1 bg-rose-400" />
-            <span className="rounded-full bg-rose-500 px-3 py-1 text-[11px] font-semibold tracking-wider text-white uppercase">Hari ini · {p.fmt(p.todayStr)}</span>
+            <span className="rounded-full bg-rose-500 px-3 py-1 text-[12px] font-semibold tracking-wider text-white uppercase">Hari ini · {p.fmt(p.todayStr)}</span>
             <span className="h-px flex-1 bg-rose-400" />
         </div>
     );
@@ -91,7 +91,7 @@ export default function KalenderPanelMobile(p: Props) {
                 ))}
                 {([['rundown', 'Rundown', p.rundownCount], ['pengumuman', 'Pengumuman', p.announcementCount]] as const).map(([k, l, n]) => (
                     <button key={k} type="button" onClick={() => p.setSection(k)} className={tabCls(p.section === k) + ' shrink-0 gap-1.5'}>
-                        {l}{n ? <span className="rounded-full bg-slate-900/10 px-1.5 text-[11px] dark:bg-white/15">{n}</span> : null}
+                        {l}{n ? <span className="rounded-full bg-slate-900/10 px-1.5 text-[12px] dark:bg-white/15">{n}</span> : null}
                     </button>
                 ))}
             </section>
@@ -106,7 +106,7 @@ export default function KalenderPanelMobile(p: Props) {
                                 <div>
                                     <p className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold">
                                         <span>{DAYS[dt.getDay()]}, {p.fmt(d)}</span>
-                                        <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">{p.hLabel(d)}</span>
+                                        <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">{p.hLabel(d)}</span>
                                     </p>
                                     <div className={GROUP + ' divide-y divide-slate-900/[0.07] dark:divide-white/10'}>{list.map(row)}</div>
                                 </div>
@@ -123,7 +123,7 @@ export default function KalenderPanelMobile(p: Props) {
                             <span className="text-sm font-semibold">{new Date(p.cur.y, p.cur.m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</span>
                             <button type="button" onClick={() => p.shift(1)} aria-label="Bulan berikutnya" className={'flex size-10 items-center justify-center rounded-full ' + FIELD + ' ' + PRESS}><ChevronRight className="size-4" /></button>
                         </div>
-                        <div className={'grid grid-cols-7 text-center text-[11px] font-semibold ' + MUTED}>{DAYS.map((d) => <div key={d} className="py-1">{d}</div>)}</div>
+                        <div className={'grid grid-cols-7 text-center text-[12px] font-semibold ' + MUTED}>{DAYS.map((d) => <div key={d} className="py-1">{d}</div>)}</div>
                         <div className="grid grid-cols-7 gap-1">
                             {p.cells.map((d, i) => {
                                 if (d === null) return <div key={'b' + i} />;
@@ -143,7 +143,7 @@ export default function KalenderPanelMobile(p: Props) {
                     </div>
 
                     <div className="flex items-center justify-between px-1">
-                        <p className="text-[11px] font-semibold">{p.fmt(sel)} · {dayList.length} kegiatan</p>
+                        <p className="text-[12px] font-semibold">{p.fmt(sel)} · {dayList.length} kegiatan</p>
                         <button type="button" onClick={() => p.onAdd(sel)} className="text-xs font-medium text-indigo-700 dark:text-indigo-300">+ Tambah di tanggal ini</button>
                     </div>
                     {dayList.length === 0

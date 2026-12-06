@@ -85,7 +85,7 @@ export default function KomentarAdminMobile({ comments, filters, counts }: Props
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{t.count}</span>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{t.count}</span>
                         </button>
                     );
                 })}
@@ -102,16 +102,16 @@ export default function KomentarAdminMobile({ comments, filters, counts }: Props
                             <div className="flex items-start justify-between gap-2">
                                 <span
                                     className={
-                                        'rounded-full px-2 py-0.5 text-[11px] font-bold ' +
+                                        'rounded-full px-2 py-0.5 text-[12px] font-bold ' +
                                         (c.type === 'berita' ? 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200' : 'bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200')
                                     }
                                 >
                                     {c.source}
                                 </span>
                                 {c.reported_at ? (
-                                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">Dilaporkan</span>
+                                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[12px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">Dilaporkan</span>
                                 ) : (
-                                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">Normal</span>
+                                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">Normal</span>
                                 )}
                             </div>
 

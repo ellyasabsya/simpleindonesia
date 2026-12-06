@@ -91,7 +91,7 @@ export default function LembagaAdminMobile({ institutions, filters, counts }: Pr
                             }
                         >
                             {t.label}
-                            <span className={'rounded-full px-1.5 text-[11px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{t.count}</span>
+                            <span className={'rounded-full px-1.5 text-[12px] font-bold ' + (active ? 'bg-white/25 text-white' : 'bg-white/70 text-slate-600 dark:bg-white/10 dark:text-slate-300')}>{t.count}</span>
                         </button>
                     );
                 })}
@@ -121,7 +121,7 @@ export default function LembagaAdminMobile({ institutions, filters, counts }: Pr
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-start justify-between gap-2">
                                             <p className="text-base leading-snug font-semibold break-words">{i.name}</p>
-                                            <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ' + style}>{label}</span>
+                                            <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap ' + style}>{label}</span>
                                         </div>
                                         <p className={'text-xs ' + MUTED}>
                                             ID #{i.id} · Terdaftar {i.created_at ? dateFmt.format(new Date(i.created_at)) : '-'}
