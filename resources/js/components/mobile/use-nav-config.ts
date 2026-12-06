@@ -16,7 +16,7 @@ import type { NavConfig, NavItem, NavVariant } from './nav-types';
 // ============================================================
 
 const PUBLIC: NavConfig = {
-    home: { label: 'Beranda', href: '/', icon: HomeIcon, exact: true },
+    home: { label: 'Home', href: '/', icon: HomeIcon, exact: true },
     left: [
         { label: 'Event', href: '/events', icon: CalendarIcon },
         { label: 'Tiket', href: '/tickets', icon: TicketIcon },
@@ -28,7 +28,7 @@ const PUBLIC: NavConfig = {
 };
 
 const USER_HOME: NavItem = {
-    label: 'Beranda',
+    label: 'Home',
     href: '/dashboard',
     icon: DashboardIcon,
 };
