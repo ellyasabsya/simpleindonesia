@@ -299,9 +299,9 @@ class FeedController extends Controller
             $sameCity = $myCity !== '' && mb_strtolower(trim((string) $p['city'])) === $myCity;
             $p['reason'] = $n > 0
                 ? ($n === 1 ? 'Satu event dengan Anda' : $n.' event yang sama dengan Anda')
-                : ($sameCity ? 'Dari kota yang sama · '.trim((string) $p['city'])
                 : (filled($p['bio']) ? Str::limit(trim((string) $p['bio']), 40)
-                : (filled($p['city']) ? trim((string) $p['city']) : 'Anggota SIMPLE')));
+                : (filled($p['username']) ? '@'.$p['username']
+                : (filled($p['city']) ? trim((string) $p['city']) : null)));
             return $p;
         })->sortByDesc('_s')->take(6)->map(function ($p) {
             unset($p['_s']);

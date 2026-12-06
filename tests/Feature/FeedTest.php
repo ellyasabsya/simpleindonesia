@@ -40,5 +40,5 @@ it('gives every suggested person an honest reason', function () {
     User::factory()->create(['name' => 'Orang Lain', 'city' => null, 'bio' => null]);
     actingAs(User::factory()->create())->get('/dashboard')
         ->assertOk()
-        ->assertInertia(fn ($p) => $p->where('suggest.0.reason', 'Anggota SIMPLE'));
+        ->assertInertia(fn ($p) => $p->where('suggest.0.reason', null));
 });
