@@ -1,3 +1,4 @@
+import { useSyncExternalStore as useFollowStore } from 'react';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Award, Bell, Building2, CalendarCheck, CalendarDays, Flag, Heart, ImagePlus, LayoutDashboard, MapPin, MessageCircle, Plus, Sparkles, Ticket, Trash2, TrendingUp, User, UserPlus, Vote, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -57,14 +58,31 @@ function Name({ who }: { who: Who }) {
     return k ? <Link href={`/u/${k}`} className="font-extrabold hover:underline">{who.name}</Link> : <b className="font-extrabold">{who.name}</b>;
 }
 
+const followStore = {
+    ids: new Set<number>(),
+    subs: new Set<() => void>(),
+    snap: 0,
+    has(id: number) { return this.ids.has(id); },
+    set(id: number, on: boolean) { if (on) this.ids.add(id); else this.ids.delete(id); this.snap++; this.subs.forEach((f) => f()); },
+    subscribe: (cb: () => void) => { followStore.subs.add(cb); return () => { followStore.subs.delete(cb); }; },
+};
+
 function FollowBtn({ id, className = '' }: { id: number; className?: string }) {
-    const [done, setDone] = useState(false);
-    const go = () => {
-        setDone(true);
-        router.post(`/ikuti/${id}`, {}, { preserveScroll: true, only: ['me'], onError: () => setDone(false) });
+    useFollowStore(followStore.subscribe, () => followStore.snap, () => 0);
+    const [err, setErr] = useState(false);
+    const done = followStore.has(id);
+    const click = () => {
+        const next = !done;
+        followStore.set(id, next);
+        setErr(false);
+        router.post(`/ikuti/${id}`, {}, {
+            preserveScroll: true,
+            only: ['me'],
+            onError: () => { followStore.set(id, !next); setErr(true); },
+        });
     };
     return (
-        <button onClick={go} disabled={done} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${done ? 'border border-slate-300 text-slate-500 dark:border-white/20' : 'bg-indigo-600 text-white hover:bg-indigo-700'} ${className}`}>
+        <button type="button" onClick={click} title={err ? 'Gagal, coba lagi' : undefined} className={`rounded-full px-4 py-2 text-sm font-bold transition ${done ? 'border border-slate-300 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-600 dark:border-white/20 dark:bg-transparent dark:text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'} ${err ? 'ring-2 ring-rose-400' : ''} ${className}`}>
             {done ? 'Mengikuti' : 'Ikuti'}
         </button>
     );
