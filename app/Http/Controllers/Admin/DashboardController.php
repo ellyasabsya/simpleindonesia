@@ -20,7 +20,7 @@ class DashboardController extends Controller
                 ['label' => 'Pesanan tiket menunggu verifikasi', 'value' => \Illuminate\Support\Facades\DB::table('ticket_orders')->where('status', 'menunggu_verifikasi')->count()],
                 ['label' => 'Penarikan dana menunggu', 'value' => \App\Models\Withdrawal::where('status', 'menunggu')->count()],
                 ['label' => 'Lembaga menunggu verifikasi', 'value' => \App\Models\Institution::where('status', 'pending')->count()],
-                ['label' => 'Komentar dilaporkan', 'value' => \App\Models\EventComment::whereNotNull('reported_at')->count()],
+                ['label' => 'Komentar dilaporkan', 'value' => \App\Models\EventComment::whereNotNull('reported_at')->count() + \App\Models\Post::whereNotNull('reported_at')->count() + \App\Models\PostComment::whereNotNull('reported_at')->count()],
             ],
             'platform' => [
                 ['label' => 'Total event', 'value' => (string) \App\Models\Event::count(), 'note' => 'Semua lembaga'],

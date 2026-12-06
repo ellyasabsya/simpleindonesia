@@ -83,7 +83,7 @@ class PostController extends Controller
 
         if ($post->reported_at === null) {
             $post->update(['reported_at' => now()]);
-            \App\Support\AdminNotifier::send('Kiriman dilaporkan', 'Ada kiriman di beranda yang dilaporkan dan perlu dicek.', '/dashboard');
+            \App\Support\AdminNotifier::send('Kiriman dilaporkan', 'Ada kiriman di beranda yang dilaporkan dan perlu dicek.', '/admin/komentar');
         }
 
         return back()->with('success', 'Terima kasih, laporan diterima.');
@@ -152,7 +152,7 @@ class PostController extends Controller
 
         if ($comment->reported_at === null) {
             $comment->update(['reported_at' => now()]);
-            \App\Support\AdminNotifier::send('Komentar kiriman dilaporkan', 'Ada komentar di beranda yang dilaporkan dan perlu dicek.', '/dashboard');
+            \App\Support\AdminNotifier::send('Komentar kiriman dilaporkan', 'Ada komentar di beranda yang dilaporkan dan perlu dicek.', '/admin/komentar');
         }
 
         return back()->with('success', 'Terima kasih, laporan diterima.');

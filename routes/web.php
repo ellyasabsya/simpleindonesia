@@ -479,3 +479,13 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
         Route::patch('kelola-admin/{user}/kata-sandi', [\App\Http\Controllers\Admin\AdminUserController::class, 'resetPassword'])->whereNumber('user')->name('kelola-admin.reset-password');
         Route::post('kelola-admin/{user}/undang', [\App\Http\Controllers\Admin\AdminUserController::class, 'invite'])->whereNumber('user')->name('kelola-admin.invite');
     });
+
+Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::patch('komentar-post/{post}/abaikan', [\App\Http\Controllers\Admin\PostModerationController::class, 'dismissPost'])->whereNumber('post')->name('kiriman.abaikan');
+        Route::delete('komentar-post/{post}', [\App\Http\Controllers\Admin\PostModerationController::class, 'destroyPost'])->whereNumber('post')->name('kiriman.hapus');
+        Route::patch('komentar-kiriman/{comment}/abaikan', [\App\Http\Controllers\Admin\PostModerationController::class, 'dismissComment'])->whereNumber('comment')->name('komentar-kiriman.abaikan');
+        Route::delete('komentar-kiriman/{comment}', [\App\Http\Controllers\Admin\PostModerationController::class, 'destroyComment'])->whereNumber('comment')->name('komentar-kiriman.hapus');
+    });

@@ -68,8 +68,46 @@ class CommentController extends Controller
             ];
         });
 
+        $kiriman = \App\Models\Post::query()->with('user:id,name,email')
+            ->when($reportedOnly, fn ($q) => $q->whereNotNull('reported_at'))
+            ->get()
+            ->map(fn (\App\Models\Post $p) => [
+                'id' => $p->id,
+                'type' => 'kiriman',
+                'source' => 'Kiriman',
+                'body' => (string) ($p->body ?? '(hanya foto)'),
+                'author' => $p->user?->name ?? 'Pengguna dihapus',
+                'author_email' => $p->user?->email,
+                'event_title' => 'Beranda',
+                'event_key' => null,
+                'url' => null,
+                'dismiss_url' => '/admin/komentar-post/'.$p->id.'/abaikan',
+                'delete_url' => '/admin/komentar-post/'.$p->id,
+                'created_at' => $p->created_at?->toISOString(),
+                'reported_at' => $p->reported_at?->toISOString(),
+            ]);
+
+        $komPost = \App\Models\PostComment::query()->with('user:id,name,email')
+            ->when($reportedOnly, fn ($q) => $q->whereNotNull('reported_at'))
+            ->get()
+            ->map(fn (\App\Models\PostComment $c) => [
+                'id' => $c->id,
+                'type' => 'komentar-kiriman',
+                'source' => 'Komentar kiriman',
+                'body' => $c->body,
+                'author' => $c->user?->name ?? 'Pengguna dihapus',
+                'author_email' => $c->user?->email,
+                'event_title' => 'Beranda',
+                'event_key' => null,
+                'url' => null,
+                'dismiss_url' => '/admin/komentar-kiriman/'.$c->id.'/abaikan',
+                'delete_url' => '/admin/komentar-kiriman/'.$c->id,
+                'created_at' => $c->created_at?->toISOString(),
+                'reported_at' => $c->reported_at?->toISOString(),
+            ]);
+
         $key = $reportedOnly ? 'reported_at' : 'created_at';
-        $rows = $events->concat($berita)->sortByDesc($key)->values();
+        $rows = $events->concat($berita)->concat($kiriman)->concat($komPost)->sortByDesc($key)->values();
 
         $page = LengthAwarePaginator::resolveCurrentPage();
         $comments = new LengthAwarePaginator(
@@ -85,8 +123,10 @@ class CommentController extends Controller
             'filters' => ['status' => $status],
             'counts' => [
                 'reported' => EventComment::whereNotNull('reported_at')->count()
-                    + NewsComment::whereNotNull('reported_at')->count(),
-                'all' => EventComment::count() + NewsComment::count(),
+                    + NewsComment::whereNotNull('reported_at')->count()
+                    + \App\Models\Post::whereNotNull('reported_at')->count()
+                    + \App\Models\PostComment::whereNotNull('reported_at')->count(),
+                'all' => EventComment::count() + NewsComment::count() + \App\Models\Post::count() + \App\Models\PostComment::count(),
             ],
         ]);
     }
