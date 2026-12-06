@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Bell, Cake, CalendarCheck, CalendarDays, Check, Copy, Gavel, History, Mail, MapPin, Pencil, Phone, QrCode, ScanLine, Sparkles, UserPlus, Users } from 'lucide-react';
+import { Bell, Cake, CalendarCheck, CalendarDays, Check, ChevronRight, Copy, Gavel, History, Mail, MapPin, Pencil, Phone, QrCode, ScanLine, Sparkles, UserPlus, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Pager } from '@/lib/pager';
 import { SocialChips } from '@/lib/socials';
@@ -19,10 +19,6 @@ const ROLE = {
     penyelenggara: { label: 'Penyelenggara', icon: CalendarDays, tint: '#4F46E5' },
     juri: { label: 'Juri', icon: Gavel, tint: '#D97706' },
 } as const;
-
-const QUICK = [
-    { label: 'Event saya', sub: 'Event yang Anda ikuti', href: '/event-saya', icon: CalendarCheck, tint: '#E11D48' },
-];
 
 const INFO_TINT: Record<string, string> = { Email: '#4F46E5', Telepon: '#059669', Kota: '#DC2626', Lahir: '#D97706' };
 const KINDS: Record<string, string> = { juri: 'Undangan menjadi juri', event: 'Undangan event', teman: 'Pengikut baru', lembaga: 'Undangan bergabung ke lembaga' };
@@ -132,12 +128,19 @@ export default function DashboardMobile(p: any) {
                 </Section>
             )}
 
-            <Section title="Menu">
-                {QUICK.map((q) => (
-                    <Row key={q.label} icon={q.icon} tint={q.tint} label={q.label} sub={q.sub} href={q.href} />
-                ))}
-                <Row icon={LembagaIcon} tint="#4F46E5" label="Lembaga" sub={lembagaReady ? 'Buka panel lembaga' : 'Daftarkan lembaga Anda'} href={lembagaReady ? '/panel' : '/lembaga/daftar'} />
-            </Section>
+            <Link
+                href={lembagaReady ? '/panel' : '/lembaga/daftar'}
+                className="flex items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-800 via-blue-600 to-violet-600 px-4 py-3.5 text-white shadow-md active:opacity-80"
+            >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+                    <LembagaIcon className="size-6" strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] leading-tight font-semibold">Lembaga</span>
+                    <span className="block text-[13px] text-white/80">{lembagaReady ? 'Buka panel lembaga' : 'Daftarkan lembaga Anda'}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-white/80" />
+            </Link>
 
             <Section title="Data diri" footer={pct < 100 ? (<span className="mt-0.5 flex items-center gap-3"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/15"><span className="block h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${Math.max(pct, 4)}%` }} /></span><span className="shrink-0 font-medium text-indigo-700 dark:text-indigo-300">{pct}% lengkap</span></span>) : undefined}>
                 {info.map((i: any) => (
