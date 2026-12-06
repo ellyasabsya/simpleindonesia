@@ -17,7 +17,7 @@ export default function PublicScreen({ title, back, actions, large, bar, childre
 
     return (
         <>
-            <Screen bottomNav bar={bar ?? <AppBar title={title} back={back} actions={actions} large={large} />}>
+            <Screen bottomNav bar={bar ?? <AppBar title={title} back={back === '/' && auth?.user ? '/dashboard' : back} actions={actions} large={large} />}>
                 {children}
             </Screen>
             <MobileBottomNav variant={auth?.user ? 'user' : 'public'} />
