@@ -126,7 +126,7 @@ export function useNavConfig(variant: NavVariant, hasPanel?: boolean): NavConfig
         return {
             home: USER_HOME,
             left: USER_LEFT,
-            right: [...USER_RIGHT, last],
+            right: [last, ...USER_RIGHT],
         };
     }
 
