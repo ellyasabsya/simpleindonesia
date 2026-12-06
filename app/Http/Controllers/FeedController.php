@@ -63,6 +63,53 @@ class FeedController extends Controller
                 ];
             }
         }
+        $posts = \App\Models\Post::with(['user:id,name,username,avatar', 'images'])->withCount('likes')->latest('id')->limit(40)->get();
+        $likedIds = $posts->isEmpty() ? [] : DB::table('post_likes')->where('user_id', $user->id)->whereIn('post_id', $posts->pluck('id'))->pluck('post_id')->all();
+        foreach ($posts as $p) {
+            $feed[] = [
+                'type' => 'post',
+                'key' => 'p'.$p->id,
+                'at' => Carbon::parse($p->created_at)->toIso8601String(),
+                'id' => (int) $p->id,
+                'body' => $p->body,
+                'images' => $p->images->map(fn ($i) => '/storage/'.$i->path)->values()->all(),
+                'who' => ['name' => $p->user?->name ?? 'Pengguna', 'username' => $p->user?->username, 'avatar' => $p->user?->avatar],
+                'likes' => (int) $p->likes_count,
+                'liked' => in_array($p->id, $likedIds, true),
+                'mine' => (int) $p->user_id === (int) $user->id,
+                'can_delete' => (int) $p->user_id === (int) $user->id || $user->isAdmin(),
+            ];
+        }
+
+        $aksi = function (string $key, $row, string $verb) use (&$feed) {
+            $feed[] = [
+                'type' => 'aksi',
+                'key' => $key,
+                'at' => Carbon::parse($row->at ?? now())->toIso8601String(),
+                'who' => ['name' => $row->name, 'username' => $row->username, 'avatar' => $row->avatar],
+                'verb' => $verb,
+                'event' => ['title' => $row->title, 'href' => '/events/'.$row->event_id],
+            ];
+        };
+        $cols = ['u.name', 'u.username', 'u.avatar', 'e.id as event_id', 'e.title'];
+        foreach (DB::table('event_registrations as r')->join('users as u', 'u.id', '=', 'r.user_id')->join('events as e', 'e.id', '=', 'r.event_id')
+            ->where('r.status', 'terdaftar')->where('e.status', Event::PUBLISHED)
+            ->when($friendIds, fn ($q) => $q->whereNotIn('r.user_id', $friendIds))
+            ->orderByDesc('r.id')->limit(15)->get(array_merge($cols, ['r.id as rid', 'r.created_at as at'])) as $r) {
+            $aksi('a'.$r->rid, $r, 'menjadi peserta di');
+        }
+        foreach (DB::table('judges as j')->join('users as u', 'u.id', '=', 'j.user_id')->join('events as e', 'e.id', '=', 'j.event_id')
+            ->where('j.active', 1)->where('j.category_id', '!=', -1)->whereNotNull('j.user_id')->where('e.status', Event::PUBLISHED)
+            ->groupBy('j.user_id', 'j.event_id', 'u.name', 'u.username', 'u.avatar', 'e.id', 'e.title')
+            ->orderByDesc(DB::raw('max(j.id)'))->limit(10)
+            ->get(array_merge($cols, [DB::raw('max(j.id) as jid'), DB::raw('max(j.created_at) as at')])) as $r) {
+            $aksi('j'.$r->jid, $r, 'menjadi juri di');
+        }
+        foreach (DB::table('judge_invitations as i')->join('users as u', 'u.id', '=', 'i.user_id')->join('events as e', 'e.id', '=', 'i.event_id')
+            ->where('i.status', 'menunggu')->where('e.status', Event::PUBLISHED)
+            ->orderByDesc('i.id')->limit(8)->get(array_merge($cols, ['i.id as iid', 'i.created_at as at'])) as $r) {
+            $aksi('i'.$r->iid, $r, 'diundang menjadi juri di');
+        }
         usort($feed, fn ($a, $b) => strcmp($b['at'], $a['at']));
 
         $per = 8;
@@ -115,6 +162,7 @@ class FeedController extends Controller
                 'avatar' => $user->avatar,
                 'pct' => (int) round(count(array_filter($checks)) / count($checks) * 100),
                 'friends' => count($friendIds),
+                'verified' => $user->hasVerifiedEmail(),
             ],
             'feed' => array_slice($feed, ($page - 1) * $per, $per),
             'paging' => ['page' => $page, 'pages' => $pages, 'total' => $total, 'size' => $per],
