@@ -1671,8 +1671,8 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                 <div className="space-y-1">
                                     <div className="flex justify-between"><span>Paket {pkg.name}{pkg.included_sub_events > 0 ? ` (termasuk ${pkg.included_sub_events} event)` : ''}</span><span>{c.base === 0 ? 'Gratis' : rp(c.base)}</span></div>
                                     {c.extra > 0 && <div className="flex justify-between"><span>Event tambahan ({c.extra} × {rp(pkg.extra_sub_event_price ?? 0)})</span><span>{rp(c.sub)}</span></div>}
-                                    {c.ad > 0 && <div className="flex justify-between"><span>Add-on sistem penilaian<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{rp(c.ad)}</span></div>}
-                                    {c.aj > 0 && <div className="flex justify-between"><span>Add-on juri<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{rp(c.aj)}</span></div>}
+                                    {data.assessment_addon && canAddon(pkg) && <div className="flex justify-between"><span>Add-on sistem penilaian<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{(pkg.assessment_addon_price ?? 0) === 0 ? 'Gratis' : rp(pkg.assessment_addon_price ?? 0)}</span></div>}
+                                    {data.judge_addon && canJudge(pkg) && <div className="flex justify-between"><span>Add-on juri<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{(pkg.judge_addon_price ?? 0) === 0 ? 'Gratis' : rp(pkg.judge_addon_price ?? 0)}</span></div>}
                                     {(() => {
                                         const certP = data.certificate_addon && canCert(pkg) ? (pkg.certificate_addon_price ?? 0) : 0;
                                         const n = Math.max(1, data.subs.length);
