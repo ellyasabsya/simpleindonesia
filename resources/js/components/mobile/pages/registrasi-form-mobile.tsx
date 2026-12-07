@@ -240,7 +240,6 @@ export default function RegistrasiFormMobile(p: Props) {
                         </div>
                         <div className="flex items-center gap-2">
                             <button type="button" onClick={p.onSend} disabled={p.sendBusy || !p.canSend} className={'flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-medium text-white disabled:opacity-50 ' + PRESS}><Send className="size-4" /> {p.sendBusy ? 'Mengirim...' : p.sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}</button>
-                            {p.responses.length > 0 && <a href={'/panel/event/' + p.eventId + '/registrasi/jawaban/export'} aria-label="Unduh Excel jawaban" className={'flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /></a>}
                         </div>
                     </div>
 

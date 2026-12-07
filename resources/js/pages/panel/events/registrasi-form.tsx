@@ -85,7 +85,7 @@ function KirimButton({ url, fields, rows, sentAt }: { url: string; fields: Field
     );
 }
 
-function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
+function FormPublish({ fields, rows, sentAt }: { fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
     const cols = fields.filter((f) => !f.archived);
     const required = cols.filter((f) => f.required);
     const filled = (r: ResponseRow) => (required.length ? required.every((f) => hasVal(r.answers[f.key])) : cols.some((f) => hasVal(r.answers[f.key])));
@@ -112,7 +112,6 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
                     <h3 className="text-base font-extrabold">Jawaban peserta</h3>
                     <div className="flex items-center gap-3">
                         <span className="text-sm font-semibold text-slate-500">{done} dari {rows.length} sudah mengisi</span>
-                        {rows.length > 0 && <a href={url.replace('/form/kirim', '/jawaban/export')} title="Unduh Excel" aria-label="Unduh Excel" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-indigo-900 text-white hover:bg-indigo-800"><Download className="h-4 w-4" /></a>}
                     </div>
                 </div>
                 {rows.length === 0 ? (
@@ -420,7 +419,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
                 {tab === 'form' && (
                     <div className="flex flex-col gap-4">
-                        <FormPublish url={`/panel/event/${eventId}/registrasi/form/kirim`} fields={fields} rows={responseRows} sentAt={formSentAt ?? null} />
+                        <FormPublish fields={fields} rows={responseRows} sentAt={formSentAt ?? null} />
 
                         {items.map((f, i) => (
                             <div key={f.key ?? `new-${i}`} className={`${card} space-y-3 p-5`}>

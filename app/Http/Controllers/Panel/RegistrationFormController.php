@@ -336,9 +336,25 @@ class RegistrationFormController extends Controller
         $name = 'pendaftar-'.Str::slug($event->title ?: 'event').'.xlsx';
 
         return response()->streamDownload(function () use ($events, $tz) {
-            $writer = new \OpenSpout\Writer\XLSX\Writer();
+            $opt = new \OpenSpout\Writer\XLSX\Options();
+            foreach ([22, 26, 24, 30, 30, 18, 14, 10, 14, 20] as $i => $w) {
+                $opt->setColumnWidth($w, $i + 1);
+            }
+            $opt->setColumnWidthForRange(28, 11, 60);
+            $writer = new \OpenSpout\Writer\XLSX\Writer($opt);
             $writer->openToFile('php://output');
-            $writer->getCurrentSheet()->setName('Pendaftar');
+            $sheet = $writer->getCurrentSheet();
+            $sheet->setName('Pendaftar');
+            $svc = '\OpenSpout\Writer\XLSX\Entity\SheetView';
+            if (class_exists($svc)) {
+                $sv = (new $svc())->withFreezeRow(2);
+                $sheet->setSheetView($sv);
+            }
+            $head = (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true)
+                ->withFontColor(\OpenSpout\Common\Entity\Style\Color::WHITE)
+                ->withBackgroundColor(\OpenSpout\Common\Entity\Style\Color::rgb(49, 46, 129))
+                ->withShouldWrapText(true);
+            $body = (new \OpenSpout\Common\Entity\Style\Style())->withShouldWrapText(true)->withFormat('#,##0');
             $put = function (array $vals, ?\OpenSpout\Common\Entity\Style\Style $style = null) use ($writer) {
                 $cells = array_map(
                     fn ($v) => (is_int($v) || is_float($v))
@@ -434,14 +450,14 @@ class RegistrationFormController extends Controller
             $put(array_merge(
                 ['ID Peserta', 'Peserta', 'Didaftarkan oleh', 'Sub-event', 'Sekolah / instansi', 'Jenis / kategori', 'Tagihan', 'Bukti', 'Status', 'Waktu'],
                 array_map(fn ($f) => $f['label'].(! empty($f['archived']) ? ' (arsip)' : ''), $fields)
-            ), (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true));
+            ), $head);
 
             foreach ($rows as $x) {
                 $put(array_merge([
                     $x['rid'] ?? '-', $x['name'], $x['by'], $x['sub'], $x['school'], $x['cat'],
                     (is_int($x['amount']) && $x['amount'] > 0) ? $x['amount'] : '-',
                     $x['proof'], $x['status'], $x['at'],
-                ], array_map(fn ($f) => $cell($x['ans'][$f['key']] ?? ''), $fields)));
+                ], array_map(fn ($f) => $cell($x['ans'][$f['key']] ?? ''), $fields)), $body);
             }
             $writer->close();
         }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
