@@ -2,7 +2,7 @@ import PanelLayout from '@/components/panel/panel-layout';
 import RegistrasiMobile from '@/components/mobile/pages/registrasi-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, Search, Ticket, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, Search, SlidersHorizontal, Ticket, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 type Row = { order: string; type: string; buyer: string; email: string; status: string; name: string; code: string | null; reg_id: string | null; contact?: string | null; support?: string | null };
@@ -38,6 +38,8 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
     const [status, setStatus] = useState('');
+    const [fo, setFo] = useState(false);
+    const nf = (type ? 1 : 0) + (status ? 1 : 0);
     const phone = usePhone();
 
     const list = useMemo(() => {
@@ -95,21 +97,34 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
 
                 
                 <div className={`${card} p-4 sm:p-6`}>
-                <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
+                <div className="rounded-2xl border border-slate-200 dark:border-white/10">
                     <div className="flex flex-wrap items-center gap-3 p-4">
                         <h3 className="mr-auto text-lg font-bold">Daftar peserta <span className="text-sm font-semibold text-slate-500">({list.length})</span></h3>
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Cari ID, nama, pembeli, kode" className={`${field} w-64 pl-9`} />
                         </div>
-                        <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={field}>
-                            <option value="">Semua jenis tiket</option>
-                            {types.map((t) => <option key={t} value={t}>{t}</option>)}
-                        </select>
-                        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={field}>
+                        <div className="relative">
+                            <button type="button" onClick={() => setFo((v) => !v)} aria-expanded={fo} className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${nf > 0 ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/10 dark:text-indigo-200' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}><SlidersHorizontal className="h-4 w-4" /> Filter{nf > 0 ? ` (${nf})` : ''}</button>
+                            {fo && <button type="button" aria-label="Tutup filter" onClick={() => setFo(false)} className="fixed inset-0 z-10 cursor-default" />}
+                            {fo && (
+                                <div className="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-slate-900">
+                                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Jenis tiket
+                                        <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={`${field} mt-1 w-full`}>
+                                            <option value="">Semua jenis tiket</option>
+                                            {types.map((t) => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Status
+                                        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${field} mt-1 w-full`}>
                             <option value="">Semua status</option>
-                            {statuses.map((s) => <option key={s} value={s}>{STATUS[s]?.label ?? s}</option>)}
-                        </select>
+                                            {statuses.map((s) => <option key={s} value={s}>{STATUS[s]?.label ?? s}</option>)}
+                                        </select>
+                                    </label>
+                                    <button type="button" disabled={nf === 0} onClick={() => { setType(''); setStatus(''); setPage(1); }} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5">Reset filter</button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                     {list.length === 0 ? (
                         <p className="border-t border-slate-200 px-5 py-12 text-center text-sm font-semibold text-slate-500 dark:border-white/10">{rows.length === 0 ? 'Belum ada pembelian tiket.' : 'Tidak ada data yang cocok.'}</p>
