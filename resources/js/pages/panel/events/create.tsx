@@ -1671,15 +1671,29 @@ export default function CreateEvent({ packages, categories, selected_package_id,
                                 <div className="space-y-1">
                                     <div className="flex justify-between"><span>Paket {pkg.name}{pkg.included_sub_events > 0 ? ` (termasuk ${pkg.included_sub_events} event)` : ''}</span><span>{c.base === 0 ? 'Gratis' : rp(c.base)}</span></div>
                                     {c.extra > 0 && <div className="flex justify-between"><span>Event tambahan ({c.extra} × {rp(pkg.extra_sub_event_price ?? 0)})</span><span>{rp(c.sub)}</span></div>}
-                                    {c.ad > 0 && <div className="flex justify-between"><span>Add-on sistem penilaian</span><span>{rp(c.ad)}</span></div>}
-                                    {c.aj > 0 && <div className="flex justify-between"><span>Add-on juri</span><span>{rp(c.aj)}</span></div>}
+                                    {c.ad > 0 && <div className="flex justify-between"><span>Add-on sistem penilaian<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{rp(c.ad)}</span></div>}
+                                    {c.aj > 0 && <div className="flex justify-between"><span>Add-on juri<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{rp(c.aj)}</span></div>}
+                                    {(() => {
+                                        const certP = data.certificate_addon && canCert(pkg) ? (pkg.certificate_addon_price ?? 0) : 0;
+                                        const n = Math.max(1, data.subs.length);
+                                        const customs = (pkg.custom_addons ?? []).filter((a) => data.custom_addons.includes(a.key)).map((a) => ({ key: a.key, label: a.label, price: a.price * (a.unit === 'per_event' ? n : 1), note: a.unit === 'per_event' ? `${n} event × ${rp(a.price)}` : 'Dibayar sekali, di muka' }));
+                                        const known = c.base + c.sub + c.ad + c.aj + certP + customs.reduce((s, x) => s + x.price, 0);
+                                        const rest = c.total - known;
+                                        return (
+                                            <>
+                                                {certP > 0 && <div className="flex justify-between"><span>Add-on sertifikat otomatis<small className="block text-xs text-slate-500">Dibayar sekali, di muka</small></span><span>{rp(certP)}</span></div>}
+                                                {customs.map((x) => <div key={x.key} className="flex justify-between"><span>Add-on {x.label}<small className="block text-xs text-slate-500">{x.note}</small></span><span>{rp(x.price)}</span></div>)}
+                                                {rest > 0 && <div className="flex justify-between"><span>Biaya lain<small className="block text-xs text-slate-500">Bagian dari total di muka</small></span><span>{rp(rest)}</span></div>}
+                                            </>
+                                        );
+                                    })()}
                                     <div className="mt-2 flex justify-between border-t border-indigo-200 pt-2 font-extrabold dark:border-white/10"><span>Total di muka</span><span>{c.total === 0 ? 'Gratis' : rp(c.total)}</span></div>
                                     {/* rincian-fee-midtrans */}
                                     {payMethod === 'midtrans' && fee_percent > 0 && c.total > 0 && (() => {
                                         const feeAmt = Math.round((c.total * fee_percent) / 100);
                                         return (
                                             <>
-                                                <div className="flex justify-between"><span>Biaya layanan Midtrans ({fee_percent}%)</span><span>{rp(feeAmt)}</span></div>
+                                                <div className="flex justify-between"><span>Biaya layanan Midtrans ({fee_percent}%)<small className="block text-xs text-slate-500">{fee_percent}% dari {rp(c.total)}, hanya untuk pembayaran online</small></span><span>{rp(feeAmt)}</span></div>
                                                 <div className="mt-2 flex justify-between border-t border-indigo-200 pt-2 text-lg font-extrabold dark:border-white/10"><span>Total bayar via Midtrans</span><span>{rp(c.total + feeAmt)}</span></div>
                                             </>
                                         );
