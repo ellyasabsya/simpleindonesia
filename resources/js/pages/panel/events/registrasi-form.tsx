@@ -158,10 +158,9 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const [saved, setSaved] = useState(false);
     const [q, setQ] = useState('');
     const [st, setSt] = useState('');
-    const [kd, setKd] = useState('');
     const [fo, setFo] = useState(false);
     const [sendBusy, setSendBusy] = useState(false);
-    const nf = (st ? 1 : 0) + (kd ? 1 : 0);
+    const nf = st ? 1 : 0;
     const [page, setPage] = useState(1);
     const phone = usePhone();
 
@@ -217,13 +216,12 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
         const k = q.trim().toLowerCase();
         return rows.filter((r) =>
             (!st || r.status === st) &&
-            (!kd || (kd === 'pengunjung') === (r.source === 'tiket')) &&
             (!k || [r.name, r.email, r.phone ?? '', r.school ?? '', ...r.teams.map((t) => t.name)].some((v) => v.toLowerCase().includes(k))),
         );
-    }, [rows, q, st, kd]);
+    }, [rows, q, st]);
 
     const [perPage, setPerPage] = useState(10);
-    useEffect(() => { setPage(1); }, [q, st, kd, perPage]);
+    useEffect(() => { setPage(1); }, [q, st, perPage]);
     const pages = Math.max(1, Math.ceil(list.length / perPage));
     const pg = Math.min(page, pages);
     const view = list.slice((pg - 1) * perPage, pg * perPage);
@@ -324,16 +322,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                                     {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                                                 </select>
                                             </label>
-                                            {tix > 0 && tix < rows.length && (
-                                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Jenis
-                                                    <select value={kd} onChange={(e) => setKd(e.target.value)} aria-label="Filter jenis" style={selH} className={`${field} mt-1 w-full`}>
-                                                        <option value="">Semua jenis</option>
-                                                        <option value="peserta">Peserta ({rows.length - tix})</option>
-                                                        <option value="pengunjung">Pengunjung ({tix})</option>
-                                                    </select>
-                                                </label>
-                                            )}
-                                            <button type="button" disabled={nf === 0} onClick={() => { setSt(''); setKd(''); }} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5">Reset filter</button>
+                                            <button type="button" disabled={nf === 0} onClick={() => setSt('')} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5">Reset filter</button>
                                         </div>
                                     )}
                                 </div>
@@ -365,7 +354,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                                 return (
                                                     <tr key={r.id} className="align-middle transition-colors hover:bg-indigo-50/60 dark:hover:bg-white/5">
                                                         <td className={`${td} whitespace-nowrap font-mono text-[13px] font-bold text-indigo-700 dark:text-indigo-300`}>{r.participant_code ?? '-'}</td>
-                                                        <td className={td}><div className="font-extrabold">{r.name}</div><span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${r.source === 'tiket' ? 'bg-violet-100 text-violet-800' : 'bg-sky-100 text-sky-800'}`}>{r.source === 'tiket' ? 'Pengunjung' : 'Peserta'}</span><div className="text-xs text-slate-500">{r.email}</div>{r.phone && <div className="text-xs text-slate-500">{r.phone}</div>}</td>
+                                                        <td className={td}><div className="font-extrabold">{r.name}</div><span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${r.source === 'tiket' ? 'bg-violet-100 text-violet-800' : 'bg-sky-100 text-sky-800'}`}>Peserta</span><div className="text-xs text-slate-500">{r.email}</div>{r.phone && <div className="text-xs text-slate-500">{r.phone}</div>}</td>
                                                         <td className={td}>{r.school ?? ''}</td>
                                                         <td className={td}>
                                                             {isTeam ? r.teams.map((t, i) => <div key={i}>{t.name}{t.category ? <span className="text-xs text-slate-500"> ({t.category})</span> : null}</div>) : r.category ?? ''}

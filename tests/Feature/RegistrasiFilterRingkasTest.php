@@ -5,5 +5,5 @@ it('collapses registration filters into one compact toolbar', function () {
     expect($t)->toContain('SlidersHorizontal');
     expect($t)->toContain('aria-label="Ekspor Excel"');
     expect($t)->toContain('aria-label="Buka scanner"');
-    expect($t)->toContain('tix > 0 && tix < rows.length');
+    expect($t)->not->toContain('tix > 0 && tix < rows.length');
 });

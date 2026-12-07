@@ -376,9 +376,7 @@ class RegistrationFormController extends Controller
             $titles = $events->pluck('title', 'id');
             $cats = DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
             // ATURAN BAKU: hanya tiket peserta (bukan pengunjung/umum).
-            $pesertaTypes = DB::table('ticket_types')->whereIn('event_id', $ids)
-                ->where(fn ($q) => $q->whereNull('audience')->orWhere('audience', 'peserta')->orWhere('name', 'like', 'Pendaftaran%'))
-                ->pluck('id')->all();
+            $pesertaTypes = \App\Support\ParticipantTickets::typeIds($ids);
             $typeName = DB::table('ticket_types')->whereIn('event_id', $ids)->pluck('name', 'id');
             $fmt = fn ($d) => $d ? Carbon::parse($d)->setTimezone($tz)->format('d M Y H:i') : '';
             $cell = fn ($v) => is_array($v) ? (isset($v['name']) && ! array_is_list($v) ? (string) $v['name'] : implode(', ', array_map(fn ($x) => is_array($x) ? ($x['name'] ?? '') : (string) $x, $v))) : ($v === null ? '' : (string) $v);
@@ -610,7 +608,7 @@ class RegistrationFormController extends Controller
                 'batal' => 'Dibatalkan', 'dibatalkan' => 'Dibatalkan', 'kedaluwarsa' => 'Kedaluwarsa', 'ditolak' => 'Ditolak',
             ];
             $typeName = DB::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
-            $orders = DB::table('ticket_orders')->where('event_id', $event->id)->orderByDesc('id')
+            $orders = DB::table('ticket_orders')->where('event_id', $event->id)->whereIn('ticket_type_id', \App\Support\ParticipantTickets::typeIds([$event->id]))->orderByDesc('id')
                 ->get(['id', 'code', 'buyer_name', 'buyer_email', 'ticket_type_id', 'status', 'holders', 'holder_details', 'support_choice']);
             $holders = DB::table('ticket_holders')->where('event_id', $event->id)
                 ->get(['ticket_order_id', 'reg_code', 'participant_code', 'holder_name'])->groupBy('ticket_order_id');

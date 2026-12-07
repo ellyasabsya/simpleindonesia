@@ -399,8 +399,9 @@ class EventDashboardController extends EventScopedController
     private function registrasi(Event $event): Response
     {
         $db = \Illuminate\Support\Facades\DB::class;
-        $typeName = $db::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
-        $orders = $db::table('ticket_orders')->where('event_id', $event->id)
+        $participantTypes = \App\Support\ParticipantTickets::typeIds([$event->id]);
+        $typeName = $db::table('ticket_types')->where('event_id', $event->id)->whereIn('id', $participantTypes)->pluck('name', 'id');
+        $orders = $db::table('ticket_orders')->where('event_id', $event->id)->whereIn('ticket_type_id', $participantTypes)
             ->orderByDesc('id')
             ->get(['id', 'code', 'buyer_name', 'buyer_email', 'ticket_type_id', 'quantity', 'status', 'holders', 'holder_details', 'support_choice']);
         $holders = $db::table('ticket_holders')->where('event_id', $event->id)
@@ -1009,6 +1010,7 @@ class EventDashboardController extends EventScopedController
         $ticketRows = $db::table('ticket_holders as h')
             ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
             ->where('h.event_id', $event->id)->where('o.status', 'lunas')
+            ->whereIn('h.ticket_type_id', \App\Support\ParticipantTickets::typeIds([$event->id]))
             ->orderByDesc('h.id')
             ->get(['h.id', 'h.code', 'h.reg_code', 'h.participant_code', 'h.holder_name', 'h.created_at', 'h.ticket_type_id', 'o.buyer_name', 'o.buyer_email', 'o.buyer_phone', 'o.quantity', 'o.subtotal'])
             ->map(fn ($h) => [
