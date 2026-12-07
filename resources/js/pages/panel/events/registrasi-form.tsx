@@ -1,6 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
-import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import RegistrasiFormMobile from '@/components/mobile/pages/registrasi-form-mobile';
@@ -140,6 +140,8 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const [q, setQ] = useState('');
     const [st, setSt] = useState('');
     const [kd, setKd] = useState('');
+    const [fo, setFo] = useState(false);
+    const nf = (st ? 1 : 0) + (kd ? 1 : 0);
     const [page, setPage] = useState(1);
     const phone = usePhone();
 
@@ -272,17 +274,32 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, sekolah, atau tim" className={`${field} w-64 pl-9`} />
                                 </div>
-                                <select value={st} onChange={(e) => setSt(e.target.value)} style={selH} className={field}>
-                                    <option value="">Semua status</option>
-                                    {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                                </select>
-                                <select value={kd} onChange={(e) => setKd(e.target.value)} aria-label="Filter jenis" style={selH} className={field}>
-                                    <option value="">Semua jenis</option>
-                                    <option value="peserta">Peserta ({rows.length - tix})</option>
-                                    <option value="pengunjung">Pengunjung ({tix})</option>
-                                </select>
-                                <a href={`/panel/event/${eventId}/registrasi/export`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"><Download className="h-4 w-4" /> Ekspor Excel</a>
-                                <a href={`/panel/event/${eventId}/checkin`} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /> Buka scanner</a>
+                                <div className="relative">
+                                    <button type="button" onClick={() => setFo((v) => !v)} aria-expanded={fo} className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${nf > 0 ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/10 dark:text-indigo-200' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}><SlidersHorizontal className="h-4 w-4" /> Filter{nf > 0 ? ` (${nf})` : ''}</button>
+                                    {fo && <button type="button" aria-label="Tutup filter" onClick={() => setFo(false)} className="fixed inset-0 z-10 cursor-default" />}
+                                    {fo && (
+                                        <div className="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-slate-900">
+                                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Status
+                                                <select value={st} onChange={(e) => setSt(e.target.value)} style={selH} className={`${field} mt-1 w-full`}>
+                                                    <option value="">Semua status</option>
+                                                    {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                                                </select>
+                                            </label>
+                                            {tix > 0 && tix < rows.length && (
+                                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Jenis
+                                                    <select value={kd} onChange={(e) => setKd(e.target.value)} aria-label="Filter jenis" style={selH} className={`${field} mt-1 w-full`}>
+                                                        <option value="">Semua jenis</option>
+                                                        <option value="peserta">Peserta ({rows.length - tix})</option>
+                                                        <option value="pengunjung">Pengunjung ({tix})</option>
+                                                    </select>
+                                                </label>
+                                            )}
+                                            <button type="button" disabled={nf === 0} onClick={() => { setSt(''); setKd(''); }} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5">Reset filter</button>
+                                        </div>
+                                    )}
+                                </div>
+                                <a href={`/panel/event/${eventId}/registrasi/export`} title="Ekspor Excel" aria-label="Ekspor Excel" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-indigo-900 text-white hover:bg-indigo-800"><Download className="h-4 w-4" /></a>
+                                <a href={`/panel/event/${eventId}/checkin`} title="Buka scanner" aria-label="Buka scanner" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /></a>
                             </div>
                             {list.length === 0 ? (
                                 <p className="border-t border-slate-200 px-5 py-12 text-center text-sm font-semibold text-slate-500 dark:border-white/10">{rows.length === 0 ? 'Belum ada pendaftar.' : 'Tidak ada data yang cocok.'}</p>
