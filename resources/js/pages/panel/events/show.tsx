@@ -38,6 +38,7 @@ type Ev = {
     poster_url: string | null;
     package: string;
     share_percent: number | null;
+    payment_type: string | null;
 };
 type Nav = { title: string; items: { key: string; label: string; href: string }[] };
 type Step = { label: string; done: boolean; href: string };
@@ -170,7 +171,7 @@ export default function EventDashboard({ event, progress = {}, parent = null, st
     const statCards: StatCard[] = [];
     if (s) {
         statCards.push({ label: terms?.mode === 'team' ? 'Total tim' : terms?.mode === 'mixed' ? 'Total pendaftar' : 'Total peserta', value: terms?.mode === 'team' ? String(terms.teams) : String(s.total), sub: terms?.mode === 'team' ? `${terms.members} anggota terdaftar` : `${s.lunas} lunas · ${s.menunggu} menunggu`, Icon: Users, tone: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300', spark: trend.map((t) => t.n), sparkTone: 'text-indigo-500' });
-        statCards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: 'bersih, setelah bagi hasil paket', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' });
+        statCards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: event.share_percent !== null && Number(event.share_percent) > 0 ? `bersih, setelah bagi hasil ${Number(event.share_percent)}%` : event.payment_type === 'free' ? 'diterima penuh, paket gratis tanpa bagi hasil' : 'diterima penuh, tanpa bagi hasil', Icon: Banknote, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', spark: trend.map((t) => t.rev), sparkTone: 'text-violet-500' });
         if (vis > 0) {
             statCards.push({ label: 'Pengunjung', value: String(vis), sub: `${vHadir} sudah check-in · tiket pengunjung lunas`, Icon: Users, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', bar: Math.round((vHadir / vis) * 100) });
         }

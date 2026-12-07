@@ -57,6 +57,7 @@ abstract class EventScopedController extends Controller
                 'poster_url' => $event->posterUrl(),
                 'package' => $event->package_snapshot['name'] ?? '-',
                 'share_percent' => $event->package_snapshot['share_percent'] ?? null,
+                'payment_type' => $event->package_snapshot['payment_type'] ?? null,
             ],
             'eventNav' => $this->nav($event),
             'regIds' => str_contains($component, 'registrasi') ? $this->regIds($event) : [],
