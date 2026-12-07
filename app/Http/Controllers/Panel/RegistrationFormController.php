@@ -302,7 +302,7 @@ class RegistrationFormController extends Controller
                     $vals
                 )));
             };
-            $put(array_merge(['Peserta', 'Email', 'Status isi'], array_map(fn ($f) => $f['label'], $fields)), (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true));
+            $put(array_merge(['ID Peserta', 'Peserta', 'Email', 'Status isi'], array_map(fn ($f) => $f['label'], $fields)), (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true));
 
             $regs = DB::table('event_registrations')->where('event_id', $event->id)->where('status', 'terdaftar')->orderBy('id')->get();
             $users = DB::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->get(['id', 'name', 'email'])->keyBy('id');
@@ -316,7 +316,7 @@ class RegistrationFormController extends Controller
                     ? collect($required)->every(fn ($f) => $has($ans[$f['key']] ?? null))
                     : collect($fields)->contains(fn ($f) => $has($ans[$f['key']] ?? null));
                 $put(array_merge(
-                    [$u->name ?? ($r->contact_name ?? '-'), $u->email ?? ($r->contact_email ?? ''), $filled ? 'Sudah isi' : 'Belum isi'],
+                    [$r->participant_code ?? $r->reg_code ?? '-', $u->name ?? ($r->contact_name ?? '-'), $u->email ?? ($r->contact_email ?? ''), $filled ? 'Sudah isi' : 'Belum isi'],
                     array_map(fn ($f) => $cell($ans[$f['key']] ?? ''), $fields)
                 ));
             }

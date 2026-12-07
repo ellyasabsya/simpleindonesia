@@ -48,7 +48,7 @@ type Props = {
     canSend: boolean;
     onSend: () => void;
     formDone: number;
-    responses: { key: string; name: string; email: string; filled: boolean; answers: [string, string][] }[];
+    responses: { key: string; name: string; email: string; code: string | null; filled: boolean; answers: [string, string][] }[];
 };
 
 const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
@@ -238,8 +238,10 @@ export default function RegistrasiFormMobile(p: Props) {
                             <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400"><span>Kemajuan pengisian</span><span>{p.formDone} dari {p.responses.length} sudah mengisi</span></div>
                             <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" style={{ width: (p.responses.length ? Math.round((p.formDone / p.responses.length) * 100) : 0) + '%' }} /></div>
                         </div>
-                        <button type="button" onClick={p.onSend} disabled={p.sendBusy || !p.canSend} className={'flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-medium text-white disabled:opacity-50 ' + PRESS}><Send className="size-4" /> {p.sendBusy ? 'Mengirim...' : p.sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}</button>
-                        {p.responses.length > 0 && <a href={'/panel/event/' + p.eventId + '/registrasi/jawaban/export'} className={'flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-sm font-medium ' + FIELD + ' ' + PRESS}><Download className="size-4" /> Unduh Excel jawaban</a>}
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={p.onSend} disabled={p.sendBusy || !p.canSend} className={'flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-medium text-white disabled:opacity-50 ' + PRESS}><Send className="size-4" /> {p.sendBusy ? 'Mengirim...' : p.sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}</button>
+                            {p.responses.length > 0 && <a href={'/panel/event/' + p.eventId + '/registrasi/jawaban/export'} aria-label="Unduh Excel jawaban" className={'flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /></a>}
+                        </div>
                     </div>
 
                     <div className={GROUP}>
@@ -248,7 +250,7 @@ export default function RegistrasiFormMobile(p: Props) {
                         {p.responses.map((r) => (
                             <div key={r.key} className="space-y-1.5 px-4 py-3">
                                 <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name}</div><div className={'truncate text-xs ' + MUTED}>{r.email}</div></div>
+                                    <div className="min-w-0">{r.code && <div className="font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">{r.code}</div>}<div className="truncate text-sm font-semibold">{r.name}</div><div className={'truncate text-xs ' + MUTED}>{r.email}</div></div>
                                     <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (r.filled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{r.filled ? 'Sudah isi' : 'Belum isi'}</span>
                                 </div>
                                 {r.answers.filter(([, v]) => v !== '').map(([l, v]) => (

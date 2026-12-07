@@ -50,7 +50,7 @@ const pgNum = (on: boolean) => `inline-flex h-8 min-w-8 items-center justify-cen
 const PER_PAGE_OPTIONS = [10, 15, 25, 50];
 const iconBtn = 'rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10';
 
-type ResponseRow = { key: string; name: string; email: string; sub: string | null; answers: Record<string, unknown> };
+type ResponseRow = { key: string; name: string; email: string; sub: string | null; code?: string | null; answers: Record<string, unknown> };
 
 const hasVal = (v: unknown) => !(v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0));
 const showVal = (v: unknown) => {
@@ -112,7 +112,7 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
                     <h3 className="text-base font-extrabold">Jawaban peserta</h3>
                     <div className="flex items-center gap-3">
                         <span className="text-sm font-semibold text-slate-500">{done} dari {rows.length} sudah mengisi</span>
-                        {rows.length > 0 && <a href={url.replace('/form/kirim', '/jawaban/export')} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><Download className="h-4 w-4" /> Unduh Excel</a>}
+                        {rows.length > 0 && <a href={url.replace('/form/kirim', '/jawaban/export')} title="Unduh Excel" aria-label="Unduh Excel" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-indigo-900 text-white hover:bg-indigo-800"><Download className="h-4 w-4" /></a>}
                     </div>
                 </div>
                 {rows.length === 0 ? (
@@ -122,6 +122,7 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
                         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                             <thead className="bg-slate-50 dark:bg-white/5">
                                 <tr>
+                                    <th className={`${th} whitespace-nowrap`}>ID peserta</th>
                                     <th className={`${th} whitespace-nowrap`}>Peserta</th>
                                     <th className={`${th} whitespace-nowrap`}>Status isi</th>
                                     {cols.map((f) => <th key={f.key} className={`${th} whitespace-nowrap`}>{f.label}</th>)}
@@ -130,6 +131,7 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
                             <tbody>
                                 {rows.map((r) => (
                                     <tr key={r.key} className="align-top">
+                                        <td className={`${td} whitespace-nowrap font-mono text-xs font-bold text-indigo-700 dark:text-indigo-300`}>{r.code ?? '-'}</td>
                                         <td className={td}>
                                             <div className="font-extrabold">{r.name}</div>
                                             <div className="text-xs text-slate-500">{r.email}{r.sub ? ` · ${r.sub}` : ''}</div>
@@ -227,7 +229,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const pg = Math.min(page, pages);
     const view = list.slice((pg - 1) * perPage, pg * perPage);
 
-    const responseRows: ResponseRow[] = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').map((r) => ({ key: String(r.id), name: r.name, email: r.email, sub: null, answers: r.answers }));
+    const responseRows: ResponseRow[] = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').map((r) => ({ key: String(r.id), name: r.name, email: r.email, sub: null, code: r.participant_code, answers: r.answers }));
 
     const formCols = fields.filter((f) => !f.archived);
     const formReq = formCols.filter((f) => f.required);
@@ -245,7 +247,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
             onError: (e) => window.alert(Object.values(e)[0] ?? 'Gagal mengirim.'),
         });
     };
-    const mobileResponses = responseRows.map((r) => ({ key: r.key, name: r.name, email: r.email, filled: rowFilled(r), answers: formCols.map((f) => [f.label, showVal(r.answers[f.key])] as [string, string]) }));
+    const mobileResponses = responseRows.map((r) => ({ key: r.key, name: r.name, email: r.email, code: r.code ?? null, filled: rowFilled(r), answers: formCols.map((f) => [f.label, showVal(r.answers[f.key])] as [string, string]) }));
     const shown = isTeam ? [] : fields;
     const cell = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v));
     const show = (r: Row, k: string) => {
