@@ -2,7 +2,7 @@ import PanelLayout from '@/components/panel/panel-layout';
 import RegistrasiMobile from '@/components/mobile/pages/registrasi-mobile';
 import { usePhone } from '@/components/mobile/use-phone';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, Search, SlidersHorizontal, Ticket, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Receipt, ScanLine, Search, SlidersHorizontal, Ticket, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 type Row = { order: string; type: string; buyer: string; email: string; status: string; name: string; code: string | null; reg_id: string | null; contact?: string | null; support?: string | null };
@@ -125,6 +125,7 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
                                 </div>
                             )}
                         </div>
+                        <a href={`/panel/event/${eventId}/checkin`} title="Buka scanner" aria-label="Buka scanner" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><ScanLine className="h-4 w-4" /></a>
                     </div>
                     {list.length === 0 ? (
                         <p className="border-t border-slate-200 px-5 py-12 text-center text-sm font-semibold text-slate-500 dark:border-white/10">{rows.length === 0 ? 'Belum ada pembelian tiket.' : 'Tidak ada data yang cocok.'}</p>

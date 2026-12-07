@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ScanLine, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CARD, FIELD, MUTED, PRESS } from '../kit/soft';
 
@@ -44,6 +44,8 @@ export default function RegistrasiMobile(p: Props) {
     const stats: [string, number][] = [['Pesanan', p.summary.orders], ['Terjual', p.summary.sold], ['Menunggu', p.summary.pending]];
     const [page, setPage] = useState(1);
     const [open, setOpen] = useState<string | null>(null);
+    const [fo, setFo] = useState(false);
+    const nf = (p.type ? 1 : 0) + (p.status ? 1 : 0);
 
     useEffect(() => { setPage(1); setOpen(null); }, [p.q, p.type, p.status]);
 
@@ -68,20 +70,30 @@ export default function RegistrasiMobile(p: Props) {
                     <Link href={'/panel/event/' + p.eventId + '/tiket'} className={'flex h-10 shrink-0 items-center rounded-full bg-indigo-600 px-3.5 text-xs font-medium text-white dark:bg-indigo-500 ' + PRESS}>Atur tiket</Link>
                 </div>
 
-                <label className={'flex h-10 items-center gap-2 rounded-xl px-3 ' + FIELD}>
-                    <Search className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
-                    <input type="search" value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder="Cari ID, nama, pembeli, kode" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400" />
-                </label>
-
-                <div className="grid grid-cols-2 gap-2">
-                    <select value={p.type} onChange={(e) => p.setType(e.target.value)} className={sel}>
-                        <option value="">Semua jenis</option>
-                        {p.types.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                    <select value={p.status} onChange={(e) => p.setStatus(e.target.value)} className={sel}>
-                        <option value="">Semua status</option>
-                        {p.statuses.map((s) => <option key={s} value={s}>{ST[s]?.label ?? s}</option>)}
-                    </select>
+                <div className="relative flex items-center gap-2">
+                    <label className={'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-3 ' + FIELD}>
+                        <Search className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+                        <input type="search" value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder="Cari ID, nama, pembeli, kode" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400" />
+                    </label>
+                    <button type="button" onClick={() => setFo((v) => !v)} aria-expanded={fo} aria-label="Filter" className={'relative flex size-10 shrink-0 items-center justify-center rounded-xl ' + (nf > 0 ? 'bg-indigo-600 text-white dark:bg-indigo-500' : FIELD) + ' ' + PRESS}>
+                        <SlidersHorizontal className="size-4" />
+                        {nf > 0 && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-rose-500 text-[12px] leading-none font-semibold text-white">{nf}</span>}
+                    </button>
+                    <Link href={'/panel/event/' + p.eventId + '/checkin'} aria-label="Buka scanner" className={'flex size-10 shrink-0 items-center justify-center rounded-xl ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /></Link>
+                    {fo && <button type="button" aria-label="Tutup filter" onClick={() => setFo(false)} className="fixed inset-0 z-10 cursor-default" />}
+                    {fo && (
+                        <div className={'absolute top-12 right-0 left-0 z-20 space-y-2.5 rounded-2xl p-3 shadow-lg ' + CARD}>
+                            <select value={p.type} onChange={(e) => p.setType(e.target.value)} className={sel + ' w-full'}>
+                                <option value="">Semua jenis</option>
+                                {p.types.map((t) => <option key={t} value={t}>{t}</option>)}
+                            </select>
+                            <select value={p.status} onChange={(e) => p.setStatus(e.target.value)} className={sel + ' w-full'}>
+                                <option value="">Semua status</option>
+                                {p.statuses.map((s) => <option key={s} value={s}>{ST[s]?.label ?? s}</option>)}
+                            </select>
+                            <button type="button" disabled={nf === 0} onClick={() => { p.setType(''); p.setStatus(''); }} className={'h-10 w-full rounded-full text-sm font-medium disabled:opacity-40 ' + FIELD + ' ' + PRESS}>Reset filter</button>
+                        </div>
+                    )}
                 </div>
             </section>
 
