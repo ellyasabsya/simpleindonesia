@@ -616,6 +616,7 @@ class RegistrationFormController extends Controller
             foreach ([26, 26, 24, 26, 30, 34, 22, 22, 22] as $i => $w) {
                 $opt->setColumnWidth($w, $i + 1);
             }
+            $opt->setColumnWidthForRange(28, 11, 60);
             $writer = new \OpenSpout\Writer\XLSX\Writer($opt);
             $writer->openToFile('php://output');
             $sheet = $writer->getCurrentSheet();
@@ -644,10 +645,18 @@ class RegistrationFormController extends Controller
             $orders = DB::table('ticket_orders')->where('event_id', $event->id)->whereIn('ticket_type_id', \App\Support\ParticipantTickets::typeIds([$event->id]))->orderByDesc('id')
                 ->get(['id', 'code', 'buyer_name', 'buyer_email', 'ticket_type_id', 'status', 'holders', 'holder_details', 'support_choice']);
             $holders = DB::table('ticket_holders')->where('event_id', $event->id)
-                ->get(['ticket_order_id', 'reg_code', 'participant_code', 'holder_name'])->groupBy('ticket_order_id');
+                ->get(['ticket_order_id', 'reg_code', 'participant_code', 'holder_name', 'answers', 'completed_at'])->groupBy('ticket_order_id');
             $contact = fn ($d) => $d ? trim(($d['email'] ?? '').' · '.($d['phone'] ?? ''), ' ·') : '';
 
-            $put(['ID registrasi', 'Peserta', 'Jenis tiket', 'Pembeli', 'Email pembeli', 'Kontak peserta', 'Mendukung', 'Status', 'Kode pesanan'], $head);
+            $fields = array_values(\App\Support\FormFields::all($event));
+            $fv = fn ($v) => is_array($v)
+                ? implode(', ', array_map(fn ($x) => is_array($x) ? (string) ($x['name'] ?? '') : (string) $x, $v))
+                : ($v === null ? '' : (string) $v);
+
+            $put(array_merge(
+                ['ID registrasi', 'Peserta', 'Jenis tiket', 'Pembeli', 'Email pembeli', 'Kontak peserta', 'Mendukung', 'Status', 'Kode pesanan', 'Status isi'],
+                array_map(fn ($f) => (string) ($f['label'] ?? $f['key']), $fields)
+            ), $head);
 
             foreach ($orders as $o) {
                 $type = $typeName[$o->ticket_type_id] ?? '-';
@@ -657,10 +666,17 @@ class RegistrationFormController extends Controller
                 $det = json_decode((string) $o->holder_details, true) ?: [];
 
                 foreach ($list as $i => $h) {
-                    $put([$h->participant_code ?? $h->reg_code ?? '', $h->holder_name, $type, $o->buyer_name, $o->buyer_email, $contact($det[$i] ?? null), $o->support_choice, $status, $o->code], $body);
+                    $ans = json_decode((string) $h->answers, true) ?: [];
+                    $put(array_merge(
+                        [$h->participant_code ?? $h->reg_code ?? '', $h->holder_name, $type, $o->buyer_name, $o->buyer_email, $contact($det[$i] ?? null), $o->support_choice, $status, $o->code, $h->completed_at ? 'Sudah' : 'Belum'],
+                        array_map(fn ($f) => $fv($ans[$f['key']] ?? null), $fields)
+                    ), $body);
                 }
                 foreach ($names as $j => $n) {
-                    $put(['', (string) $n, $type, $o->buyer_name, $o->buyer_email, $contact($det[$j] ?? null), $o->support_choice, $status, $o->code], $body);
+                    $put(array_merge(
+                        ['', (string) $n, $type, $o->buyer_name, $o->buyer_email, $contact($det[$j] ?? null), $o->support_choice, $status, $o->code, 'Belum'],
+                        array_fill(0, count($fields), '')
+                    ), $body);
                 }
             }
             $writer->close();
