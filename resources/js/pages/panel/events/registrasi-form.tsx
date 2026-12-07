@@ -1,6 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
-import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
+import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Send, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import RegistrationInfoCard from '@/components/panel/registration-info-card';
 import RegistrasiFormMobile from '@/components/mobile/pages/registrasi-form-mobile';
@@ -93,13 +93,18 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
 
     return (
         <div className="order-last space-y-4">
-            <div className={`${card} flex flex-wrap items-center gap-4 p-5`}>
-                <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-extrabold">Kirim form ke peserta</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                        Simpan form dulu, lalu kirim lewat tombol di atas. Peserta yang sudah disetujui menerima notifikasi untuk mengisinya.
-                        {sentAt ? ` Terakhir dikirim ${sentAt}.` : ' Form belum dikirim.'}
-                    </p>
+            <div className={`${card} p-5`}>
+                <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30"><Send className="h-5 w-5" /></div>
+                    <div className="min-w-0 flex-1">
+                        <h3 className="text-base font-extrabold">Kirim form ke peserta</h3>
+                        <p className="mt-0.5 text-sm text-slate-500">Simpan form, lalu kirim lewat tombol di atas. Peserta yang disetujui otomatis mendapat notifikasi.</p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${sentAt ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200'}`}>{sentAt ? `Terakhir dikirim ${sentAt}` : 'Belum dikirim'}</span>
+                </div>
+                <div className="mt-4">
+                    <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-slate-500"><span>Kemajuan pengisian</span><span>{done} dari {rows.length} sudah mengisi</span></div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all" style={{ width: `${rows.length ? Math.round((done / rows.length) * 100) : 0}%` }} /></div>
                 </div>
             </div>
             <div className={`${card} overflow-hidden`}>
