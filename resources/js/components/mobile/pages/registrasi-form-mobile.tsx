@@ -1,3 +1,4 @@
+import { usePage as usePageProps } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, Plus, ScanLine, Search, Send, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CARD, FIELD, GROUP, MUTED, PRESS } from '../kit/soft';
@@ -62,6 +63,7 @@ const mini = 'flex size-9 shrink-0 items-center justify-center rounded-full disa
 export default function RegistrasiFormMobile(p: Props) {
     const paid = p.fee > 0;
     const who = p.isTeam ? 'Tim' : 'Peserta';
+    const netIncome = usePageProps<{ netIncome?: { transfer: number; tiket: number } }>().props.netIncome;
     const title = paid ? 'Pendaftaran formulir dan bukti transfer' : 'Pendaftaran lewat formulir';
     const desc = paid
         ? who + ' mengisi formulir dan mengunggah bukti transfer ' + rupiah(p.fee) + (p.isTeam ? ' per tim' : '') + '. Anda yang memverifikasinya.'
@@ -89,6 +91,10 @@ export default function RegistrasiFormMobile(p: Props) {
                             <p className={'text-[12px] ' + MUTED}>{l}</p>
                         </div>
                     ))}
+                </div>
+                <div className="flex items-baseline justify-between gap-3 border-t border-slate-900/[0.07] pt-2.5 dark:border-white/10">
+                    <p className={'text-[12px] ' + MUTED}>Pendapatan bersih</p>
+                    <p className="text-base font-semibold">{rupiah((netIncome?.transfer ?? 0) + (netIncome?.tiket ?? 0))}</p>
                 </div>
 
                 <div className="flex gap-1.5">

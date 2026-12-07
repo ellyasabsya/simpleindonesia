@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class EventLedger
 {
-    /** Biaya Midtrans mengurangi saldo panitia. Ubah ke false bila ditanggung platform. */
-    public const MDR_DITANGGUNG_PANITIA = true;
+    /** ATURAN BAKU: biaya Midtrans diambil dari biaya layanan dan ditanggung platform. */
+    public const MDR_DITANGGUNG_PANITIA = false;
 
     /** Selang minimum (detik) antar sinkronisasi untuk kumpulan event yang sama. */
     public const SYNC_TTL = 15;

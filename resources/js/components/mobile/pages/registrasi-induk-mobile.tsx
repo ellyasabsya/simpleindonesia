@@ -94,6 +94,10 @@ export default function RegistrasiIndukMobile(p: Props) {
                         </div>
                     ))}
                 </div>
+                <div className="flex items-baseline justify-between gap-3 border-t border-slate-900/[0.07] pt-2.5 dark:border-white/10">
+                    <p className={'text-[12px] ' + MUTED}>Pendapatan bersih</p>
+                    <p className="text-base font-semibold">{rupiah(cur ? (cur.net ?? 0) : p.subs.reduce((t, s) => t + (s.net ?? 0), 0))}</p>
+                </div>
 
                 {mode === 'form' && (
                     <div className="flex gap-1.5">

@@ -28,3 +28,11 @@ it('shows net income on manual Registrasi and on the ticket Registrasi phone vie
 it('shows net income on the parent event Registrasi', function () {
     expect(file_get_contents(base_path('resources/js/pages/panel/events/registrasi-induk.tsx')))->toContain("statCard('Pendapatan bersih'")->not->toContain('Total pendapatan');
 });
+
+it('shows net income on Registrasi phone views and keeps the Midtrans fee on the platform', function () {
+    foreach (['registrasi-induk-mobile', 'registrasi-form-mobile'] as $f) {
+        expect(file_get_contents(base_path("resources/js/components/mobile/pages/$f.tsx")))->toContain('Pendapatan bersih');
+    }
+    expect(\App\Support\EventFinance::MDR_BORNE_BY)->toBe('platform');
+    expect(\App\Support\EventLedger::MDR_DITANGGUNG_PANITIA)->toBeFalse();
+});
