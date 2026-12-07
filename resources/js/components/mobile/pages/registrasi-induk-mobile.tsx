@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { CARD, FIELD, GROUP, MUTED, PRESS } from '../kit/soft';
 
 type Field = { key: string; label: string; archived?: boolean };
-type Sub = { id: number; title: string; ticket: boolean; fee: number; published: boolean; isTeam: boolean; quota: number | null; count: number; summary: { orders: number; sold: number; pending: number } };
+type Sub = { id: number; title: string; ticket: boolean; fee: number; published: boolean; isTeam: boolean; quota: number | null; count: number; summary: { orders: number; sold: number; pending: number }; net?: number };
 type Row = {
     kind: 'form' | 'tiket'; id: number | null; sub_id: number; sub: string; reg_id: string | null; name: string; email: string; phone: string | null;
     school: string | null; category: string | null; status: string; amount: number; proof: boolean; note: string | null; at: string; followup_done: boolean;

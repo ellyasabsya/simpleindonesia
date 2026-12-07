@@ -753,6 +753,8 @@ class EventDashboardController extends EventScopedController
                     'message' => $ticket ? '' : (string) $db::table('events')->where('id', $c->id)->value('registration_message'),
                     'count' => (int) ($count[$c->id] ?? 0),
                     'summary' => $sum[$c->id],
+                    'net' => (int) \App\Support\EventFinance::forSource([$c->id], 'transfer')['entitlement']
+                        + (int) \App\Support\EventFinance::forSource([$c->id], 'tiket', ticketTypeIds: \App\Support\ParticipantTickets::typeIds([$c->id]))['entitlement'],
                 ];
             })->values(),
             'rows' => $rows,

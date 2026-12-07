@@ -12,7 +12,7 @@ type Field = { key: string; label: string; type: FieldType; required: boolean; o
 type Item = { key?: string; label: string; type: FieldType; required: boolean; optionsText: string; stage: 'register' | 'after' };
 type Sub = {
     id: number; title: string; ticket: boolean; fee: number; published: boolean; isTeam: boolean; quota: number | null;
-    fields: Field[]; formChoice?: string | null; message: string; count: number; summary: { orders: number; sold: number; pending: number };
+    fields: Field[]; formChoice?: string | null; message: string; count: number; summary: { orders: number; sold: number; pending: number }; net?: number;
 };
 type Row = {
     kind: 'form' | 'tiket'; id: number | null; sub_id: number; sub: string; reg_id: string | null; name: string; email: string; phone: string | null;
@@ -391,7 +391,7 @@ export default function RegistrasiInduk({ subs, rows, form: formDef, participant
             {statCard(cur?.isTeam ? 'Tim terdaftar' : 'Pendaftar', String(open(scoped)), cur?.quota ? `dari kuota ${cur.quota}` : sub ? 'sub-event ini' : 'dari semua sub-event', Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300')}
             {statCard('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300')}
             {statCard('Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300')}
-            {statCard('Total pendapatan', rupiah(scoped.filter((r) => r.status === 'terdaftar').reduce((t, r) => t + r.amount, 0)), 'transfer terverifikasi + tiket lunas', Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
+            {statCard('Pendapatan bersih', rupiah(subs.filter((s) => !sub || String(s.id) === sub).reduce((t, s) => t + (s.net ?? 0), 0)), 'transfer terverifikasi + tiket peserta, setelah bagi hasil', Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
         </div>
     );
 
