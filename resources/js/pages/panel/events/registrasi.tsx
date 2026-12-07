@@ -1,5 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import RegistrasiMobile from '@/components/mobile/pages/registrasi-mobile';
+import FormTambahan, { type FormField, type FormResponse } from '@/components/panel/form-tambahan';
 import { usePhone } from '@/components/mobile/use-phone';
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Receipt, ScanLine, Search, SlidersHorizontal, Ticket, Wallet } from 'lucide-react';
@@ -11,6 +12,9 @@ type Props = {
     summary: { orders: number; sold: number; pending: number; revenue?: number };
     types: string[];
     rows: Row[];
+    fields: FormField[];
+    formSentAt: string | null;
+    responses: FormResponse[];
 };
 
 const STATUS: Record<string, { label: string; style: string }> = {
@@ -32,7 +36,7 @@ const pgIcon = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-
 const pgNum = (on: boolean) => `inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-extrabold ${on ? 'bg-indigo-700 text-white' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'}`;
 const PER_PAGE = [10, 15, 25, 50];
 
-export default function Registrasi({ eventId, summary, types, rows }: Props) {
+export default function Registrasi({ eventId, summary, types, rows, fields, formSentAt, responses }: Props) {
     const [q, setQ] = useState('');
     const [type, setType] = useState('');
     const [page, setPage] = useState(1);
@@ -41,6 +45,7 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
     const [fo, setFo] = useState(false);
     const nf = (type ? 1 : 0) + (status ? 1 : 0);
     const phone = usePhone();
+    const [tab, setTab] = useState<'data' | 'form'>('data');
 
     const list = useMemo(() => {
         const k = q.trim().toLowerCase();
@@ -97,7 +102,13 @@ export default function Registrasi({ eventId, summary, types, rows }: Props) {
 
                 
                 <div className={`${card} p-4 sm:p-6`}>
-                <div className="rounded-2xl border border-slate-200 dark:border-white/10">
+                <div className="mb-4 flex gap-2">
+                    {([['data', `Pendaftar (${rows.length})`], ['form', 'Form tambahan']] as const).map(([k, t]) => (
+                        <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-indigo-900 text-white' : 'border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>{t}</button>
+                    ))}
+                </div>
+                {tab === 'form' && <FormTambahan eventId={eventId} fields={fields} sentAt={formSentAt} responses={responses} />}
+                <div className={`rounded-2xl border border-slate-200 dark:border-white/10 ${tab === 'data' ? '' : 'hidden'}`}>
                     <div className="flex flex-wrap items-center gap-3 p-4">
                         <h3 className="mr-auto text-lg font-bold">Daftar peserta <span className="text-sm font-semibold text-slate-500">({list.length})</span></h3>
                         <div className="relative">

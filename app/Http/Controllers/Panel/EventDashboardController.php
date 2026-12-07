@@ -438,11 +438,29 @@ class EventDashboardController extends EventScopedController
         \App\Support\EventLedger::sync([$event->id]);
         $sum['revenue'] = (int) (\App\Support\EventFinance::forEvents([$event->id])['bySource']['tiket'] ?? 0);
 
+        $responses = $db::table('ticket_holders as h')
+            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+            ->where('h.event_id', $event->id)->where('o.status', 'lunas')
+            ->whereIn('h.ticket_type_id', $participantTypes)
+            ->orderBy('h.id')
+            ->get(['h.id', 'h.holder_name', 'h.participant_code', 'h.reg_code', 'h.answers', 'o.buyer_name', 'o.buyer_email'])
+            ->map(fn ($h) => [
+                'key' => (string) $h->id,
+                'name' => $h->holder_name ?: $h->buyer_name,
+                'email' => (string) $h->buyer_email,
+                'code' => $h->participant_code ?: $h->reg_code,
+                'answers' => (object) (array) \App\Support\RegistrationForm::publicAnswers($h->answers),
+            ])->values();
+        $sentRaw = $db::table('events')->where('id', $event->id)->value('form_sent_at');
+
         return $this->render('panel/events/registrasi', $event, [
             'eventId' => $event->id,
             'summary' => $sum,
             'types' => $typeName->values(),
             'rows' => $rows,
+            'fields' => \App\Support\FormFields::all($event),
+            'formSentAt' => $sentRaw ? \Illuminate\Support\Carbon::parse($sentRaw)->setTimezone(config('app.agenda_timezone', 'Asia/Jakarta'))->format('d M Y H:i') : null,
+            'responses' => $responses,
         ]);
     }
 
