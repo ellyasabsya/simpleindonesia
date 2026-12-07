@@ -160,7 +160,7 @@ export default function Dashboard({ history = [], friends = [], followingList = 
     return (
         <UserLayout title="Profil" hasPanel>
             <div className="md:hidden">
-                <DashboardMobile user={user} name={name} isJudge={isJudge} judgeTasks={judgeTasks} lembagaReady={lembagaReady} shareUrl={shareUrl} joined={joined} pct={pct} info={info} tab={tab} setTab={setTab} filter={filter} setFilter={setFilter} count={count} friendList={friendList} invites={invites} years={years} hp={hp} fp={fp} ip={ip} answer={answer} fmt={fmt} renderScanner={(onResult: (t: string) => void) => <Scanner onResult={onResult} />} />
+                <DashboardMobile user={user} name={name} isJudge={isJudge} judgeTasks={judgeTasks} lembagaReady={lembagaReady} shareUrl={shareUrl} joined={joined} pct={pct} info={info} tab={tab} setTab={setTab} filter={filter} setFilter={setFilter} count={count} friendList={friendList} followingList={followingList} invites={invites} years={years} hp={hp} fp={fp} ip={ip} answer={answer} fmt={fmt} renderScanner={(onResult: (t: string) => void) => <Scanner onResult={onResult} />} />
             </div>
             <div className="hidden md:contents">
             <section className={`${card} overflow-hidden`}>

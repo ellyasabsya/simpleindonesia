@@ -45,7 +45,7 @@ export default function DashboardMobile(p: any) {
     const [scanned, setScanned] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
 
-    const { user, name, isJudge, judgeTasks, lembagaReady, shareUrl, joined, pct, info, tab, setTab, filter, setFilter, count, friendList, invites, years, hp, fp, ip, answer, fmt, renderScanner } = p;
+    const { user, name, isJudge, judgeTasks, lembagaReady, shareUrl, joined, pct, info, tab, setTab, filter, setFilter, count, friendList, followingList, invites, years, hp, fp, ip, answer, fmt, renderScanner } = p;
 
     const closeSheet = () => {
         setSheet(null);
@@ -61,14 +61,16 @@ export default function DashboardMobile(p: any) {
     const accent = 'text-indigo-700 dark:text-indigo-300';
     const muted = MUTED;
 
-    const stats: { key: Role | 'teman'; label: string; n: number }[] = [
+    const stats: { key: Role | 'teman' | 'mengikuti'; label: string; n: number }[] = [
         { key: 'peserta', label: 'Peserta', n: count('peserta') },
-        { key: 'penyelenggara', label: 'Penyelenggara', n: count('penyelenggara') },
+        { key: 'penyelenggara', label: 'Panitia', n: count('penyelenggara') },
         { key: 'juri', label: 'Juri', n: count('juri') },
         { key: 'teman', label: 'Pengikut', n: friendList.length },
+        { key: 'mengikuti', label: 'Mengikuti', n: followingList.length },
     ];
-    const pickStat = (k: Role | 'teman') => {
+    const pickStat = (k: Role | 'teman' | 'mengikuti') => {
         if (k === 'teman') return setTab('teman');
+        if (k === 'mengikuti') return setTab('mengikuti');
         setTab('riwayat');
         setFilter(filter === k ? 'semua' : k);
     };
@@ -92,7 +94,7 @@ export default function DashboardMobile(p: any) {
                 {joined && <p className={`mt-2 text-xs ${muted}`}>Bergabung {joined}</p>}
             </div>
 
-            <div className={`grid grid-cols-4 py-3 ${surface}`}>
+            <div className={`grid grid-cols-5 py-3 ${surface}`}>
                 {stats.map((s) => {
                     const on = tab === 'riwayat' && filter === s.key;
                     return (
