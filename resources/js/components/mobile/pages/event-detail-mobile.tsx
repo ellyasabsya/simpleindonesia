@@ -1,5 +1,6 @@
 // indigo-detail v1
 import { Link, router, useForm } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import { Building2, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, FileText, Flag, Info, Layers, Mail, MapPin, MessageCircle, Phone, Share2, Tag, Ticket, Trash2, Trophy, Users } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import { useState } from 'react';
@@ -36,7 +37,7 @@ type Child = {
     quota: number;
     registered: number;
 };
-type CommentItem = { id: number; body: string; author: string; created_at: string; mine: boolean; reported: boolean };
+type CommentItem = { id: number; parent_id?: number | null; body: string; author: string; created_at: string; mine: boolean; reported: boolean };
 type Detail = {
     id: number;
     title: string;
@@ -426,11 +427,19 @@ function KontakMobile({ event }: { event: Detail }) {
 
 function CommentsMobile({ event }: { event: Detail }) {
     const { user } = useAuth();
-    const { data, setData, post, processing, errors, reset } = useForm({ body: '' });
+    const [replyTo, setReplyTo] = useState<{ id: number; name: string } | null>(null);
+    const ids = new Set(event.comments.map((x) => x.id));
+    const roots = event.comments.filter((x) => !x.parent_id || !ids.has(x.parent_id));
+    const repliesOf = (id: number) => event.comments.filter((x) => x.parent_id === id);
+    const startReply = (c: CommentItem) => {
+        setReplyTo({ id: c.id, name: c.author });
+        setData('parent_id', c.id);
+    };
+    const { data, setData, post, processing, errors, reset } = useForm<{ body: string; parent_id: number | null }>({ body: '', parent_id: null });
 
     const submit = () => {
         if (processing || data.body.trim() === '') return;
-        post(`/events/${event.id}/komentar`, { preserveScroll: true, onSuccess: () => reset() });
+        post(`/events/${event.id}/komentar`, { preserveScroll: true, onSuccess: () => { reset(); setReplyTo(null); } });
     };
     const remove = (id: number) => {
         if (confirm('Hapus komentar ini?')) router.delete(`/komentar/${id}`, { preserveScroll: true });
@@ -444,12 +453,20 @@ function CommentsMobile({ event }: { event: Detail }) {
             <h2 className="px-1 text-[12px] font-semibold tracking-[0.2em] text-indigo-700 uppercase dark:text-indigo-300">Komentar · {event.comments.length}</h2>
             {user ? (
                 <div className="space-y-2">
+                    {replyTo && (
+                        <div className="flex items-center justify-between rounded-2xl bg-indigo-50 px-3 py-1.5 text-[13px] text-indigo-700 dark:bg-white/10 dark:text-indigo-200">
+                            <span className="truncate">Membalas {replyTo.name}</span>
+                            <button type="button" aria-label="Batal membalas" onClick={() => { setReplyTo(null); setData('parent_id', null); }} className={PRESS}>
+                                <X className="size-4" />
+                            </button>
+                        </div>
+                    )}
                     <textarea
                         value={data.body}
                         onChange={(e) => setData('body', e.target.value)}
                         maxLength={1000}
                         rows={3}
-                        placeholder="Tulis komentar..."
+                        placeholder={replyTo ? 'Tulis balasan...' : 'Tulis komentar...'}
                         className={'w-full resize-none rounded-3xl p-4 text-base outline-none ' + FIELD}
                     />
                     {errors.body && <p className="px-1 text-sm text-rose-600 dark:text-rose-400">{errors.body}</p>}
@@ -467,9 +484,11 @@ function CommentsMobile({ event }: { event: Detail }) {
                 <p className={'px-1 py-2 text-sm ' + MUTED}>Belum ada komentar. Jadilah yang pertama.</p>
             ) : (
                 <Group>
-                    {event.comments.map((c) => (
-                        <div key={c.id} className="flex gap-3 px-4 py-3.5">
-                            <Avatar name={c.author} size="size-9" />
+                    {roots.map((root) => (
+                        <div key={root.id} className="px-4 py-3.5">
+                            {[root, ...repliesOf(root.id)].map((c, idx) => (
+                        <div key={c.id} className={idx === 0 ? 'flex gap-3' : 'ml-5 mt-3 flex gap-3 border-l-2 border-indigo-100 pl-3 dark:border-white/10'}>
+                            <Avatar name={c.author} size={idx === 0 ? 'size-9' : 'size-7'} />
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                     <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">{c.author}</span>
@@ -487,7 +506,14 @@ function CommentsMobile({ event }: { event: Detail }) {
                                     )}
                                 </div>
                                 <p className="mt-1 text-base leading-snug break-words whitespace-pre-line text-slate-800 dark:text-slate-100">{c.body}</p>
+                                {user && (
+                                    <button type="button" onClick={() => startReply(idx === 0 ? c : root)} className={'mt-1 text-[13px] font-medium text-indigo-700 dark:text-indigo-300 ' + PRESS}>
+                                        Jawab
+                                    </button>
+                                )}
                             </div>
+                        </div>
+                            ))}
                         </div>
                     ))}
                 </Group>

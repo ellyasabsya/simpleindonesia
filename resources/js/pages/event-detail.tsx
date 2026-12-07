@@ -1,6 +1,7 @@
 import { Trophy } from 'lucide-react';
 import { Users } from 'lucide-react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import {
     ArrowLeft,
     Building2,
@@ -57,7 +58,7 @@ type Child = {
     my_status?: string | null;
 };
 
-type CommentItem = { id: number; body: string; author: string; created_at: string; mine: boolean; reported: boolean };
+type CommentItem = { id: number; parent_id?: number | null; body: string; author: string; created_at: string; mine: boolean; reported: boolean };
 
 type Detail = {
     id: number;
@@ -149,11 +150,19 @@ function Fact({ icon: Icon, label, value, tone, action }: { icon: Icon; label: s
 
 function Comments({ event }: { event: Detail }) {
     const { user } = useAuth();
-    const { data, setData, post, processing, errors, reset } = useForm({ body: '' });
+    const [replyTo, setReplyTo] = useState<{ id: number; name: string } | null>(null);
+    const ids = new Set(event.comments.map((x) => x.id));
+    const roots = event.comments.filter((x) => !x.parent_id || !ids.has(x.parent_id));
+    const repliesOf = (id: number) => event.comments.filter((x) => x.parent_id === id);
+    const startReply = (c: CommentItem) => {
+        setReplyTo({ id: c.id, name: c.author });
+        setData('parent_id', c.id);
+    };
+    const { data, setData, post, processing, errors, reset } = useForm<{ body: string; parent_id: number | null }>({ body: '', parent_id: null });
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(`/events/${event.id}/komentar`, { preserveScroll: true, onSuccess: () => reset() });
+        post(`/events/${event.id}/komentar`, { preserveScroll: true, onSuccess: () => { reset(); setReplyTo(null); } });
     };
 
     const remove = (id: number) => {
@@ -171,12 +180,20 @@ function Comments({ event }: { event: Detail }) {
 
             {user ? (
                 <form onSubmit={submit} className="mt-5">
+                    {replyTo && (
+                        <div className="mb-2 flex items-center justify-between rounded-xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 dark:bg-white/10 dark:text-indigo-200">
+                            <span className="truncate">Membalas {replyTo.name}</span>
+                            <button type="button" aria-label="Batal membalas" onClick={() => { setReplyTo(null); setData('parent_id', null); }}>
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                    )}
                     <textarea
                         value={data.body}
                         onChange={(e) => setData('body', e.target.value)}
                         maxLength={1000}
                         rows={4}
-                        placeholder="Tulis komentar..."
+                        placeholder={replyTo ? 'Tulis balasan...' : 'Tulis komentar...'}
                         className="w-full resize-y rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-950/60 dark:text-white"
                     />
                     {errors.body && <p className="mt-2 text-sm font-medium text-red-600">{errors.body}</p>}
@@ -205,8 +222,10 @@ function Comments({ event }: { event: Detail }) {
                     <p className="text-sm text-slate-600 dark:text-slate-300">Belum ada komentar. Jadilah yang pertama.</p>
                 ) : (
                     <ul className="space-y-5">
-                        {event.comments.map((c) => (
-                            <li key={c.id} className="flex gap-3">
+                        {roots.map((root) => (
+                            <li key={root.id} className="space-y-4">
+                                {[root, ...repliesOf(root.id)].map((c, idx) => (
+                            <div key={c.id} className={idx === 0 ? 'flex gap-3' : 'ml-12 flex gap-3 border-l-2 border-slate-200 pl-4 dark:border-white/10'}>
                                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-900 text-xs font-bold text-white">
                                     {initials(c.author)}
                                 </span>
@@ -235,7 +254,14 @@ function Comments({ event }: { event: Detail }) {
                                         )}
                                     </div>
                                     <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 dark:text-slate-200">{c.body}</p>
+                                    {user && (
+                                        <button type="button" onClick={() => startReply(idx === 0 ? c : root)} className="mt-1 text-xs font-bold text-slate-500 hover:text-indigo-600">
+                                            Jawab
+                                        </button>
+                                    )}
                                 </div>
+                            </div>
+                                ))}
                             </li>
                         ))}
                     </ul>

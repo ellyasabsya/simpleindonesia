@@ -154,10 +154,12 @@ class EventDetailController extends Controller
                 'comments' => $event->comments()
                     ->with('user:id,name')
                     ->latest()
-                    ->limit(50)
+                    ->limit(100)
                     ->get()
+                    ->reverse()
                     ->map(fn ($c) => [
                         'id' => $c->id,
+                        'parent_id' => $c->parent_id,
                         'body' => $c->body,
                         'author' => $c->user?->name ?? 'Pengguna',
                         'created_at' => $c->created_at->toIso8601String(),
