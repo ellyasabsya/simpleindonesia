@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronDown, ChevronLeft, ChevronRight, ScanLine, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ScanLine, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CARD, FIELD, MUTED, PRESS } from '../kit/soft';
 
@@ -79,6 +79,7 @@ export default function RegistrasiMobile(p: Props) {
                         <SlidersHorizontal className="size-4" />
                         {nf > 0 && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-rose-500 text-[12px] leading-none font-semibold text-white">{nf}</span>}
                     </button>
+                    {p.rows.length > 0 && <a href={'/panel/event/' + p.eventId + '/registrasi/export-tiket'} aria-label="Unduh Excel" className={'flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /></a>}
                     <Link href={'/panel/event/' + p.eventId + '/checkin'} aria-label="Buka scanner" className={'flex size-10 shrink-0 items-center justify-center rounded-xl ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /></Link>
                     {fo && <button type="button" aria-label="Tutup filter" onClick={() => setFo(false)} className="fixed inset-0 z-10 cursor-default" />}
                     {fo && (

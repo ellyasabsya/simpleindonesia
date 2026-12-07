@@ -566,4 +566,66 @@ class RegistrationFormController extends Controller
 
         return $disk->response($r->payment_proof, 'bukti-transfer-'.$r->id.'.'.pathinfo($r->payment_proof, PATHINFO_EXTENSION), ['X-Content-Type-Options' => 'nosniff']);
     }
+
+    /** Ekspor semua pesanan tiket sebuah event (sama dengan baris di halaman Registrasi tiket). */
+    public function exportTiket(Request $request, Event $event): StreamedResponse
+    {
+        $this->own($request, $event);
+        $name = 'pesanan-tiket-'.Str::slug($event->title ?: 'event').'.xlsx';
+
+        return response()->streamDownload(function () use ($event) {
+            $opt = new \OpenSpout\Writer\XLSX\Options();
+            foreach ([26, 26, 24, 26, 30, 34, 22, 22, 22] as $i => $w) {
+                $opt->setColumnWidth($w, $i + 1);
+            }
+            $writer = new \OpenSpout\Writer\XLSX\Writer($opt);
+            $writer->openToFile('php://output');
+            $sheet = $writer->getCurrentSheet();
+            $sheet->setName('Pesanan tiket');
+            $svc = '\OpenSpout\Writer\XLSX\Entity\SheetView';
+            if (class_exists($svc)) {
+                $sheet->setSheetView((new $svc())->withFreezeRow(2));
+            }
+            $head = (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true)
+                ->withFontColor(\OpenSpout\Common\Entity\Style\Color::WHITE)
+                ->withBackgroundColor(\OpenSpout\Common\Entity\Style\Color::rgb(49, 46, 129))
+                ->withShouldWrapText(true);
+            $body = (new \OpenSpout\Common\Entity\Style\Style())->withShouldWrapText(true);
+            $put = function (array $vals, ?\OpenSpout\Common\Entity\Style\Style $style = null) use ($writer) {
+                $writer->addRow(new \OpenSpout\Common\Entity\Row(array_map(
+                    fn ($v) => \OpenSpout\Common\Entity\Cell::fromValue((string) ($v ?? ''), $style),
+                    $vals
+                )));
+            };
+
+            $labels = [
+                'lunas' => 'Terdaftar', 'menunggu' => 'Menunggu verifikasi', 'menunggu_verifikasi' => 'Menunggu verifikasi',
+                'batal' => 'Dibatalkan', 'dibatalkan' => 'Dibatalkan', 'kedaluwarsa' => 'Kedaluwarsa', 'ditolak' => 'Ditolak',
+            ];
+            $typeName = DB::table('ticket_types')->where('event_id', $event->id)->pluck('name', 'id');
+            $orders = DB::table('ticket_orders')->where('event_id', $event->id)->orderByDesc('id')
+                ->get(['id', 'code', 'buyer_name', 'buyer_email', 'ticket_type_id', 'status', 'holders', 'holder_details', 'support_choice']);
+            $holders = DB::table('ticket_holders')->where('event_id', $event->id)
+                ->get(['ticket_order_id', 'reg_code', 'participant_code', 'holder_name'])->groupBy('ticket_order_id');
+            $contact = fn ($d) => $d ? trim(($d['email'] ?? '').' · '.($d['phone'] ?? ''), ' ·') : '';
+
+            $put(['ID registrasi', 'Peserta', 'Jenis tiket', 'Pembeli', 'Email pembeli', 'Kontak peserta', 'Mendukung', 'Status', 'Kode pesanan'], $head);
+
+            foreach ($orders as $o) {
+                $type = $typeName[$o->ticket_type_id] ?? '-';
+                $status = $labels[$o->status] ?? (string) $o->status;
+                $list = ($holders[$o->id] ?? collect())->values();
+                $names = $list->isNotEmpty() ? [] : (json_decode((string) $o->holders, true) ?: []);
+                $det = json_decode((string) $o->holder_details, true) ?: [];
+
+                foreach ($list as $i => $h) {
+                    $put([$h->participant_code ?? $h->reg_code ?? '', $h->holder_name, $type, $o->buyer_name, $o->buyer_email, $contact($det[$i] ?? null), $o->support_choice, $status, $o->code], $body);
+                }
+                foreach ($names as $j => $n) {
+                    $put(['', (string) $n, $type, $o->buyer_name, $o->buyer_email, $contact($det[$j] ?? null), $o->support_choice, $status, $o->code], $body);
+                }
+            }
+            $writer->close();
+        }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
 }

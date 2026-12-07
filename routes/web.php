@@ -255,6 +255,7 @@ Route::middleware([
         Route::put('event/{event}/registrasi/form', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'update'])->name('event.form');
         Route::post('event/{event}/registrasi/form/kirim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'send'])->name('event.form.send');
         Route::get('event/{event}/registrasi/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'export'])->name('event.form.export');
+        Route::get('event/{event}/registrasi/export-tiket', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportTiket'])->name('event.form.export-tiket');
         Route::get('event/{event}/registrasi/jawaban/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportJawaban'])->name('event.form.answers-export');
         Route::get('event/{event}/registrasi/export-tim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportTim'])->name('event.form.export-tim');
         Route::delete('event/{event}/registrasi/pendaftar/{reg}', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'destroy'])->whereNumber('reg')->name('event.form.destroy');
