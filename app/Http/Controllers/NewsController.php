@@ -37,6 +37,7 @@ class NewsController extends Controller
                 'id' => $c->id,
                 'user_id' => $c->user_id,
                 'name' => $c->user?->name ?? 'Pengguna',
+                'parent_id' => $c->parent_id,
                 'body' => $c->body,
                 'date' => $c->created_at?->locale('id')->diffForHumans(),
             ]),

@@ -9,7 +9,7 @@ class NewsComment extends Model
 {
     protected $table = 'news_comments';
 
-    protected $fillable = ['user_id', 'body', 'reported_at'];
+    protected $fillable = ['user_id', 'parent_id', 'body', 'reported_at'];
 
     protected $casts = ['reported_at' => 'datetime'];
 
