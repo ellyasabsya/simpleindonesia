@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, Plus, ScanLine, Search, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, Plus, ScanLine, Search, Send, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CARD, FIELD, GROUP, MUTED, PRESS } from '../kit/soft';
 
@@ -43,6 +43,12 @@ type Props = {
     saving: boolean;
     saved: boolean;
     errors: string[];
+    sentAt: string | null;
+    sendBusy: boolean;
+    canSend: boolean;
+    onSend: () => void;
+    formDone: number;
+    responses: { key: string; name: string; email: string; filled: boolean; answers: [string, string][] }[];
 };
 
 const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n);
@@ -219,6 +225,37 @@ export default function RegistrasiFormMobile(p: Props) {
                             <button type="button" onClick={p.save} disabled={p.saving} className={'h-10 flex-1 rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-60 dark:bg-indigo-500 ' + PRESS}>{p.saving ? 'Menyimpan...' : 'Simpan form'}</button>
                         </div>
                         {p.saved && <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="size-4" /> Tersimpan</span>}
+                    </div>
+                    <div className={'space-y-3 rounded-3xl p-4 ' + CARD}>
+                        <div className="flex items-center gap-3">
+                            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30"><Send className="size-5" /></div>
+                            <div className="min-w-0 flex-1">
+                                <div className="text-[15px] font-semibold">Kirim form ke peserta</div>
+                                <span className={'mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (p.sentAt ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{p.sentAt ? 'Terakhir dikirim ' + p.sentAt : 'Belum dikirim'}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400"><span>Kemajuan pengisian</span><span>{p.formDone} dari {p.responses.length} sudah mengisi</span></div>
+                            <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" style={{ width: (p.responses.length ? Math.round((p.formDone / p.responses.length) * 100) : 0) + '%' }} /></div>
+                        </div>
+                        <button type="button" onClick={p.onSend} disabled={p.sendBusy || !p.canSend} className={'flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-medium text-white disabled:opacity-50 ' + PRESS}><Send className="size-4" /> {p.sendBusy ? 'Mengirim...' : p.sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}</button>
+                        {p.responses.length > 0 && <a href={'/panel/event/' + p.eventId + '/registrasi/jawaban/export'} className={'flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-sm font-medium ' + FIELD + ' ' + PRESS}><Download className="size-4" /> Unduh Excel jawaban</a>}
+                    </div>
+
+                    <div className={GROUP}>
+                        <div className="px-4 py-3 text-[15px] font-semibold">Jawaban peserta</div>
+                        {p.responses.length === 0 && <p className={'px-4 py-6 text-center text-sm ' + MUTED}>Belum ada peserta yang disetujui.</p>}
+                        {p.responses.map((r) => (
+                            <div key={r.key} className="space-y-1.5 px-4 py-3">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0"><div className="truncate text-sm font-semibold">{r.name}</div><div className={'truncate text-xs ' + MUTED}>{r.email}</div></div>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (r.filled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{r.filled ? 'Sudah isi' : 'Belum isi'}</span>
+                                </div>
+                                {r.answers.filter(([, v]) => v !== '').map(([l, v]) => (
+                                    <div key={l} className="flex justify-between gap-3 text-xs"><span className={MUTED}>{l}</span><span className="min-w-0 break-words text-right font-medium">{v}</span></div>
+                                ))}
+                            </div>
+                        ))}
                     </div>
                 </section>
             )}

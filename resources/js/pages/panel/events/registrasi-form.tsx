@@ -110,7 +110,10 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
             <div className={`${card} overflow-hidden`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 p-5">
                     <h3 className="text-base font-extrabold">Jawaban peserta</h3>
-                    <span className="text-sm font-semibold text-slate-500">{done} dari {rows.length} sudah mengisi</span>
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold text-slate-500">{done} dari {rows.length} sudah mengisi</span>
+                        {rows.length > 0 && <a href={url.replace('/form/kirim', '/jawaban/export')} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"><Download className="h-4 w-4" /> Unduh Excel</a>}
+                    </div>
                 </div>
                 {rows.length === 0 ? (
                     <p className="border-t border-slate-200 px-5 py-10 text-center text-sm font-semibold text-slate-500 dark:border-white/10">Belum ada peserta yang disetujui.</p>
@@ -156,6 +159,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const [st, setSt] = useState('');
     const [kd, setKd] = useState('');
     const [fo, setFo] = useState(false);
+    const [sendBusy, setSendBusy] = useState(false);
     const nf = (st ? 1 : 0) + (kd ? 1 : 0);
     const [page, setPage] = useState(1);
     const phone = usePhone();
@@ -224,6 +228,24 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
     const view = list.slice((pg - 1) * perPage, pg * perPage);
 
     const responseRows: ResponseRow[] = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').map((r) => ({ key: String(r.id), name: r.name, email: r.email, sub: null, answers: r.answers }));
+
+    const formCols = fields.filter((f) => !f.archived);
+    const formReq = formCols.filter((f) => f.required);
+    const rowFilled = (r: ResponseRow) => (formReq.length ? formReq.every((f) => hasVal(r.answers[f.key])) : formCols.some((f) => hasVal(r.answers[f.key])));
+    const formDone = responseRows.filter(rowFilled).length;
+    const sendForm = () => {
+        const msg = formSentAt
+            ? `Kirim ulang pengingat ke peserta yang belum mengisi (${responseRows.length - formDone} orang)?`
+            : `Kirim form ini ke ${responseRows.length} peserta yang sudah disetujui? Peserta yang disetujui berikutnya otomatis menerima notifikasi.`;
+        if (!confirm(msg)) return;
+        router.post(`/panel/event/${eventId}/registrasi/form/kirim`, {}, {
+            preserveScroll: true,
+            onStart: () => setSendBusy(true),
+            onFinish: () => setSendBusy(false),
+            onError: (e) => window.alert(Object.values(e)[0] ?? 'Gagal mengirim.'),
+        });
+    };
+    const mobileResponses = responseRows.map((r) => ({ key: r.key, name: r.name, email: r.email, filled: rowFilled(r), answers: formCols.map((f) => [f.label, showVal(r.answers[f.key])] as [string, string]) }));
     const shown = isTeam ? [] : fields;
     const cell = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v));
     const show = (r: Row, k: string) => {
@@ -260,6 +282,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                     onDelete={(r) => { if (confirm(`Hapus pendaftar ${r.name}? Data dan berkasnya ikut terhapus.`)) router.delete(`/panel/event/${eventId}/registrasi/pendaftar/${r.id}`, { preserveScroll: true }); }}
                     items={items} types={TYPES} patch={patch} move={move} add={add} remove={remove}
                     save={save} saving={saving} saved={saved} errors={errors}
+                    sentAt={formSentAt ?? null} sendBusy={sendBusy} canSend={formCols.length > 0 && responseRows.length > 0} onSend={sendForm} responses={mobileResponses} formDone={formDone}
                 />
             )}
             <div className={phone ? 'hidden' : 'space-y-5'}>

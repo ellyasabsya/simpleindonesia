@@ -282,6 +282,48 @@ class RegistrationFormController extends Controller
         return back();
     }
 
+    /** Ekspor jawaban form tambahan peserta yang disetujui. Aturan sama dengan tabel Jawaban peserta di panel. */
+    public function exportJawaban(Request $request, Event $event): StreamedResponse
+    {
+        $this->own($request, $event);
+        $fields = array_values(array_filter(\App\Support\FormFields::all($event), fn ($f) => empty($f['archived'])));
+        $required = array_values(array_filter($fields, fn ($f) => ! empty($f['required'])));
+        $has = fn ($v) => ! ($v === null || $v === '' || (is_array($v) && count($v) === 0));
+        $cell = fn ($v) => is_array($v) ? (isset($v['name']) && ! array_is_list($v) ? (string) $v['name'] : implode(', ', array_map(fn ($x) => is_array($x) ? ($x['name'] ?? '') : (string) $x, $v))) : ($v === null ? '' : (string) $v);
+        $name = 'jawaban-form-'.Str::slug($event->title ?: 'event').'.xlsx';
+
+        return response()->streamDownload(function () use ($event, $fields, $required, $has, $cell) {
+            $writer = new \OpenSpout\Writer\XLSX\Writer();
+            $writer->openToFile('php://output');
+            $writer->getCurrentSheet()->setName('Jawaban');
+            $put = function (array $vals, ?\OpenSpout\Common\Entity\Style\Style $style = null) use ($writer) {
+                $writer->addRow(new \OpenSpout\Common\Entity\Row(array_map(
+                    fn ($v) => \OpenSpout\Common\Entity\Cell::fromValue((string) ($v ?? ''), $style),
+                    $vals
+                )));
+            };
+            $put(array_merge(['Peserta', 'Email', 'Status isi'], array_map(fn ($f) => $f['label'], $fields)), (new \OpenSpout\Common\Entity\Style\Style())->withFontBold(true));
+
+            $regs = DB::table('event_registrations')->where('event_id', $event->id)->where('status', 'terdaftar')->orderBy('id')->get();
+            $users = DB::table('users')->whereIn('id', $regs->pluck('user_id')->filter()->all())->get(['id', 'name', 'email'])->keyBy('id');
+            foreach ($regs as $r) {
+                $u = $users->get($r->user_id);
+                $ans = array_merge(
+                    (array) \App\Support\RegistrationForm::publicAnswers($r->answers),
+                    (array) \App\Support\RegistrationForm::publicAnswers($r->followup_answers)
+                );
+                $filled = $required
+                    ? collect($required)->every(fn ($f) => $has($ans[$f['key']] ?? null))
+                    : collect($fields)->contains(fn ($f) => $has($ans[$f['key']] ?? null));
+                $put(array_merge(
+                    [$u->name ?? ($r->contact_name ?? '-'), $u->email ?? ($r->contact_email ?? ''), $filled ? 'Sudah isi' : 'Belum isi'],
+                    array_map(fn ($f) => $cell($ans[$f['key']] ?? ''), $fields)
+                ));
+            }
+            $writer->close();
+        }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
     /** Ekspor pendaftar ke Excel. Event induk: semua kegiatan di bawahnya, dengan kolom Sub-event. */
     public function export(Request $request, Event $event): StreamedResponse
     {
