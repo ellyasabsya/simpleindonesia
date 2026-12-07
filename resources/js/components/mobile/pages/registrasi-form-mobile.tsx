@@ -231,7 +231,7 @@ export default function RegistrasiFormMobile(p: Props) {
                             <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30"><Send className="size-5" /></div>
                             <div className="min-w-0 flex-1">
                                 <div className="text-[15px] font-semibold">Kirim form ke peserta</div>
-                                <span className={'mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (p.sentAt ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{p.sentAt ? 'Terakhir dikirim ' + p.sentAt : 'Belum dikirim'}</span>
+                                <span className={'mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ' + (p.sentAt ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{p.sentAt ? 'Terakhir dikirim ' + p.sentAt : 'Belum dikirim'}</span>
                             </div>
                         </div>
                         <div>
@@ -249,8 +249,8 @@ export default function RegistrasiFormMobile(p: Props) {
                         {p.responses.map((r) => (
                             <div key={r.key} className="space-y-1.5 px-4 py-3">
                                 <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">{r.code && <div className="font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">{r.code}</div>}<div className="truncate text-sm font-semibold">{r.name}</div><div className={'truncate text-xs ' + MUTED}>{r.email}</div></div>
-                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ' + (r.filled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{r.filled ? 'Sudah isi' : 'Belum isi'}</span>
+                                    <div className="min-w-0">{r.code && <div className="font-mono text-xs font-bold text-indigo-700 dark:text-indigo-300">{r.code}</div>}<div className="truncate text-sm font-semibold">{r.name}</div><div className={'truncate text-xs ' + MUTED}>{r.email}</div></div>
+                                    <span className={'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ' + (r.filled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-800 dark:text-amber-200')}>{r.filled ? 'Sudah isi' : 'Belum isi'}</span>
                                 </div>
                                 {r.answers.filter(([, v]) => v !== '').map(([l, v]) => (
                                     <div key={l} className="flex justify-between gap-3 text-xs"><span className={MUTED}>{l}</span><span className="min-w-0 break-words text-right font-medium">{v}</span></div>
