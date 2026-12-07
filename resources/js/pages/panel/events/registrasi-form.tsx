@@ -59,7 +59,7 @@ const showVal = (v: unknown) => {
     return v == null ? '' : String(v);
 };
 
-function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
+function KirimButton({ url, fields, rows, sentAt }: { url: string; fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
     const [busy, setBusy] = useState(false);
     const cols = fields.filter((f) => !f.archived);
     const required = cols.filter((f) => f.required);
@@ -79,18 +79,28 @@ function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field
     };
 
     return (
+        <button type="button" onClick={send} disabled={busy || cols.length === 0 || rows.length === 0} className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-50">
+                    {busy ? 'Mengirim...' : sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}
+                </button>
+    );
+}
+
+function FormPublish({ url, fields, rows, sentAt }: { url: string; fields: Field[]; rows: ResponseRow[]; sentAt: string | null }) {
+    const cols = fields.filter((f) => !f.archived);
+    const required = cols.filter((f) => f.required);
+    const filled = (r: ResponseRow) => (required.length ? required.every((f) => hasVal(r.answers[f.key])) : cols.some((f) => hasVal(r.answers[f.key])));
+    const done = rows.filter(filled).length;
+
+    return (
         <div className="order-last space-y-4">
             <div className={`${card} flex flex-wrap items-center gap-4 p-5`}>
                 <div className="min-w-0 flex-1">
                     <h3 className="text-base font-extrabold">Kirim form ke peserta</h3>
                     <p className="mt-1 text-sm text-slate-500">
-                        Simpan form dulu, lalu kirim. Peserta yang sudah disetujui menerima notifikasi untuk mengisinya.
+                        Simpan form dulu, lalu kirim lewat tombol di atas. Peserta yang sudah disetujui menerima notifikasi untuk mengisinya.
                         {sentAt ? ` Terakhir dikirim ${sentAt}.` : ' Form belum dikirim.'}
                     </p>
                 </div>
-                <button type="button" onClick={send} disabled={busy || cols.length === 0 || rows.length === 0} className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-50">
-                    {busy ? 'Mengirim...' : sentAt ? 'Kirim ulang ke yang belum isi' : 'Kirim ke peserta'}
-                </button>
             </div>
             <div className={`${card} overflow-hidden`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 p-5">
@@ -418,6 +428,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                             <div className="ml-auto flex items-center gap-3">
                                 {saved && <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> Tersimpan</span>}
                                 <button type="button" onClick={save} disabled={saving} className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-60">{saving ? 'Menyimpan...' : 'Simpan form'}</button>
+                                <KirimButton url={`/panel/event/${eventId}/registrasi/form/kirim`} fields={fields} rows={responseRows} sentAt={formSentAt ?? null} />
                             </div>
                         </div>
                     </div>
