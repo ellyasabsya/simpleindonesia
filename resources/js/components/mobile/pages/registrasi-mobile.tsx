@@ -9,7 +9,7 @@ type Row = { order: string; type: string; buyer: string; email: string; status: 
 
 type Props = {
     eventId: number;
-    summary: { orders: number; sold: number; pending: number };
+    summary: { orders: number; sold: number; pending: number; revenue?: number; revenue_note?: string };
     types: string[];
     statuses: string[];
     rows: Row[];
@@ -82,6 +82,14 @@ export default function RegistrasiMobile(p: Props) {
                         ))}
                     </div>
                     <Link href={'/panel/event/' + p.eventId + '/tiket'} className={'flex h-10 shrink-0 items-center rounded-full bg-indigo-600 px-3.5 text-xs font-medium text-white dark:bg-indigo-500 ' + PRESS}>Atur tiket</Link>
+                </div>
+
+                <div className="border-t border-slate-900/[0.07] pt-2.5 dark:border-white/10">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <p className={'text-[12px] ' + MUTED}>Pendapatan bersih</p>
+                        <p className="text-base font-semibold">{'Rp' + new Intl.NumberFormat('id-ID').format(p.summary.revenue ?? 0)}</p>
+                    </div>
+                    {p.summary.revenue_note && <p className={'text-[12px] ' + MUTED}>{p.summary.revenue_note}</p>}
                 </div>
 
                 <div className="relative flex items-center gap-2">

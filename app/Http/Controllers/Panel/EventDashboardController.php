@@ -1055,6 +1055,10 @@ class EventDashboardController extends EventScopedController
         $rows = $rows->concat($ticketRows)->values();
 
         return $this->render('panel/events/registrasi-form', $event, [
+            'netIncome' => [
+                'transfer' => (int) \App\Support\EventFinance::forSource([$event->id], 'transfer')['entitlement'],
+                'tiket' => (int) \App\Support\EventFinance::forSource([$event->id], 'tiket', ticketTypeIds: \App\Support\ParticipantTickets::typeIds([$event->id]))['entitlement'],
+            ],
             'eventId' => $event->id,
             'fields' => \App\Support\FormFields::all($event),
             'message' => (string) $db::table('events')->where('id', $event->id)->value('registration_message'),

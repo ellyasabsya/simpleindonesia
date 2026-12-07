@@ -19,3 +19,8 @@ it('shows net income on the event dashboard and on Registrasi, always from Event
     expect(file_get_contents(base_path('resources/js/pages/panel/events/show.tsx')))->toContain("label: 'Pendapatan bersih'");
     expect(file_get_contents(base_path('resources/js/components/mobile/pages/event-dashboard-mobile.tsx')))->toContain("label: 'Pendapatan bersih'");
 });
+
+it('shows net income on manual Registrasi and on the ticket Registrasi phone view', function () {
+    expect(file_get_contents(base_path('resources/js/pages/panel/events/registrasi-form.tsx')))->toContain('netIncome')->toContain('Pendapatan bersih');
+    expect(file_get_contents(base_path('resources/js/components/mobile/pages/registrasi-mobile.tsx')))->toContain('Pendapatan bersih');
+});

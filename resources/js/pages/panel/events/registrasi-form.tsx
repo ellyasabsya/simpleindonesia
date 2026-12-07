@@ -1,3 +1,4 @@
+import { usePage as usePageProps } from '@inertiajs/react';
 import PanelLayout from '@/components/panel/panel-layout';
 import { router } from '@inertiajs/react';
 import { ClipboardList, Wallet, ArrowDown, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock, Download, Paperclip, ScanLine, Plus, Search, Send, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
@@ -210,8 +211,9 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
 
     const count = (s: string) => rows.filter((r) => r.status === s).length;
     const tix = rows.filter((r) => r.source === 'tiket').length;
-    const incTransfer = rows.filter((r) => r.source !== 'tiket' && r.status === 'terdaftar').reduce((a, r) => a + r.amount, 0);
-    const incTiket = rows.filter((r) => r.source === 'tiket').reduce((a, r) => a + r.amount, 0);
+    const netIncome = usePageProps<{ netIncome?: { transfer: number; tiket: number } }>().props.netIncome;
+    const incTransfer = netIncome?.transfer ?? 0;
+    const incTiket = netIncome?.tiket ?? 0;
     const list = useMemo(() => {
         const k = q.trim().toLowerCase();
         return rows.filter((r) =>
@@ -290,7 +292,7 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                     {stat(isTeam ? 'Tim terdaftar' : 'Pendaftar', String(used + (isTeam ? 0 : tix)), `${quota ? `dari kuota ${quota}` : 'tanpa batas kuota'}${!isTeam && tix ? ` · ${tix} dari tiket` : ''}`, Users, 'bg-emerald-50 dark:bg-emerald-500/15', 'text-emerald-700 dark:text-emerald-300')}
                     {stat('Menunggu verifikasi', String(count('menunggu')), 'perlu ditinjau', Clock, 'bg-amber-50 dark:bg-amber-500/15', 'text-amber-700 dark:text-amber-300')}
                     {stat('Disetujui', String(count('terdaftar')), 'sudah terdaftar', CheckCircle2, 'bg-rose-50 dark:bg-rose-500/15', 'text-rose-600 dark:text-rose-300')}
-                    {stat('Total pendapatan', rupiah(incTransfer + incTiket), `transfer ${rupiah(incTransfer)} · tiket ${rupiah(incTiket)}`, Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
+                    {stat('Pendapatan bersih', rupiah(incTransfer + incTiket), `transfer ${rupiah(incTransfer)} · tiket ${rupiah(incTiket)}`, Wallet, 'bg-indigo-50 dark:bg-indigo-500/15', 'text-indigo-700 dark:text-indigo-300')}
                 </div>
                     </>}>
                     {!published && <p className="mt-2 text-xs font-semibold text-amber-700">Event belum terbit, jadi form publik belum bisa dibuka.</p>}
