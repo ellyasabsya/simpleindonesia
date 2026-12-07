@@ -33,7 +33,7 @@ class RegistrationFormController extends Controller
 
     public function update(Request $request, Event $event): RedirectResponse
     {
-        $this->own($request, $event);
+        $this->ownAny($request, $event);
 
         $d = $request->validate([
             'fields' => ['present', 'array', 'max:200'],
@@ -87,7 +87,9 @@ class RegistrationFormController extends Controller
         }
 
         // Kolom yang dihapus tapi sudah punya jawaban diarsipkan, supaya jawaban lama tidak hilang.
-        if (DB::table('event_registrations')->whereIn('event_id', \App\Models\Event::where('parent_id', $event->id)->pluck('id')->push($event->id)->all())->where(fn ($q) => $q->whereNotNull('answers')->orWhereNotNull('followup_answers'))->exists()) {
+        $formEventIds = \App\Models\Event::where('parent_id', $event->id)->pluck('id')->push($event->id)->all();
+        if (DB::table('event_registrations')->whereIn('event_id', $formEventIds)->where(fn ($q) => $q->whereNotNull('answers')->orWhereNotNull('followup_answers'))->exists()
+            || DB::table('ticket_holders')->whereIn('event_id', $formEventIds)->whereNotNull('answers')->exists()) {
             foreach ($existing as $key => $f) {
                 if (! isset($seen[$key])) {
                     $out[] = ['archived' => true] + $f;
@@ -116,7 +118,7 @@ class RegistrationFormController extends Controller
     /** Kirim form tambahan ke peserta yang sudah disetujui lewat notifikasi lonceng. */
     public function send(Request $request, Event $event): RedirectResponse
     {
-        $this->own($request, $event);
+        $this->ownAny($request, $event);
         abort_if($event->parent_id, 404);
 
         $active = collect(\App\Support\FormFields::all($event))->filter(fn ($f) => empty($f['archived']));
@@ -137,7 +139,15 @@ class RegistrationFormController extends Controller
             ->whereIn('event_id', $teamIds)->where('status', 'diterima')->whereNotNull('user_id')
             ->when(! $first, fn ($q) => $q->whereNull('completed_at'))
             ->pluck('user_id');
-        $userIds = $soloUsers->merge($memberUsers)->unique()->values()->all();
+        // Event tiket: jawaban disimpan per pemegang tiket, diisi oleh pembeli (akun pada pesanan).
+        $buyerIds = DB::table('ticket_holders as h')
+            ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+            ->whereIn('h.event_id', $ids)
+            ->whereIn('h.ticket_type_id', \App\Support\ParticipantTickets::typeIds($ids))
+            ->where('o.status', 'lunas')->whereNotNull('o.user_id')
+            ->when(! $first, fn ($q) => $q->whereNull('h.completed_at'))
+            ->pluck('o.user_id');
+        $userIds = $soloUsers->merge($memberUsers)->merge($buyerIds)->unique()->values()->all();
 
         DB::table('events')->where('id', $event->id)->update(['form_sent_at' => now()]);
 
