@@ -66,7 +66,7 @@ export default function EventDashboardMobile({ event, cd, progress, tracked, ric
     const cards: { label: string; value: string; sub: string; Icon: typeof Users; bar: number | null }[] = [];
     if (s) {
         cards.push({ label: 'Peserta', value: String(s.total), sub: s.lunas + ' lunas · ' + s.menunggu + ' menunggu', Icon: Users, bar: null });
-        cards.push({ label: 'Pendapatan', value: rp(s.revenue), sub: event.share_percent !== null && Number(event.share_percent) > 0 ? `bersih, setelah bagi hasil ${Number(event.share_percent)}%` : event.payment_type === 'free' ? 'diterima penuh, paket gratis tanpa bagi hasil' : 'diterima penuh, tanpa bagi hasil', Icon: Banknote, bar: null });
+        cards.push({ label: 'Pendapatan bersih', value: rp(s.revenue), sub: event.share_percent !== null && Number(event.share_percent) > 0 ? `bersih, setelah bagi hasil ${Number(event.share_percent)}%` : event.payment_type === 'free' ? 'diterima penuh, paket gratis tanpa bagi hasil' : 'diterima penuh, tanpa bagi hasil', Icon: Banknote, bar: null });
         if (vis > 0) cards.push({ label: 'Pengunjung', value: String(vis), sub: vHadir + ' sudah check-in', Icon: Users, bar: Math.round((vHadir / vis) * 100) });
         if (s.tickets > 0) cards.push({ label: 'Kehadiran peserta', value: s.hadir + '/' + s.tickets, sub: hadirPct + '% check-in', Icon: ScanLine, bar: hadirPct });
         if (s.menunggu > 0 || pend > 0) cards.push({ label: 'Menunggu bayar', value: pend > 0 ? rp(pend) : String(s.menunggu), sub: s.menunggu + ' peserta menunggu' + (s.batal > 0 ? ' · ' + s.batal + ' batal' : ''), Icon: Clock, bar: null });

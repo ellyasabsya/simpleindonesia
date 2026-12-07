@@ -436,7 +436,9 @@ class EventDashboardController extends EventScopedController
         }
 
         \App\Support\EventLedger::sync([$event->id]);
-        $sum['revenue'] = (int) (\App\Support\EventFinance::forEvents([$event->id])['bySource']['tiket'] ?? 0);
+        $finTiket = \App\Support\EventFinance::forSource([$event->id], 'tiket', ticketTypeIds: \App\Support\ParticipantTickets::typeIds([$event->id]));
+        $sum['revenue'] = (int) $finTiket['entitlement'];
+        $sum['revenue_note'] = $finTiket['sales'] === 0 ? 'Belum ada penjualan tiket peserta' : ($finTiket['share_percent'] > 0 ? $finTiket['note'] : 'Diterima penuh, tanpa bagi hasil');
 
         $responses = $db::table('ticket_holders as h')
             ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')

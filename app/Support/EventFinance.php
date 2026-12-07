@@ -108,7 +108,7 @@ class EventFinance
     }
 
     /** Rincian satu sumber uang (tiket/voting/transfer) untuk halaman transaksi. Menjalankan sync sendiri. */
-    public static function forSource(array $ids, string $source, $from = null, $to = null): array
+    public static function forSource(array $ids, string $source, $from = null, $to = null, ?array $ticketTypeIds = null): array
     {
         $out = ['sales' => 0, 'share' => 0, 'entitlement' => 0, 'share_percent' => 0.0, 'note' => 'Harga di luar biaya layanan'];
         if ($ids === [] || ! Schema::hasTable('event_ledger')) {
@@ -121,6 +121,7 @@ class EventFinance
         $organizerMdr = self::MDR_BORNE_BY === 'organizer';
 
         $rows = self::rows($ids, $from, $to)->where('source', $source)
+            ->when($ticketTypeIds !== null, fn ($q) => $q->whereIn('source_id', DB::table('ticket_orders')->select('id')->whereIn('ticket_type_id', $ticketTypeIds)))
             ->selectRaw('event_id, sum(gross) as g, sum(mdr_fee) as m')->groupBy('event_id')->get();
         foreach ($rows as $r) {
             $p = $shared ? $pct($r->event_id) : 0.0;
