@@ -205,18 +205,19 @@ export default function RegistrasiFormMobile(p: Props) {
                         </div>
                     ))}
 
-                    <button type="button" onClick={p.add} className={'flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-indigo-300 text-[13px] font-medium text-indigo-700 dark:border-indigo-400/40 dark:text-indigo-300 ' + PRESS}>
-                        <Plus className="size-4" /> Tambah kolom
-                    </button>
-
                     {p.errors.length > 0 && (
                         <div className="space-y-0.5 rounded-2xl bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300">
                             {p.errors.map((e, i) => <div key={i}>{e}</div>)}
                         </div>
                     )}
 
-                    <div className="flex items-center gap-3">
-                        <button type="button" onClick={p.save} disabled={p.saving} className={'h-10 flex-1 rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-60 dark:bg-indigo-500 ' + PRESS}>{p.saving ? 'Menyimpan...' : 'Simpan form'}</button>
+                    <div data-aksi-form className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={p.add} className={'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-dashed border-indigo-300 text-[13px] font-medium text-indigo-700 dark:border-indigo-400/40 dark:text-indigo-300 ' + PRESS}>
+                                <Plus className="size-4" /> Tambah kolom
+                            </button>
+                            <button type="button" onClick={p.save} disabled={p.saving} className={'h-10 flex-1 rounded-full bg-indigo-600 text-sm font-medium text-white disabled:opacity-60 dark:bg-indigo-500 ' + PRESS}>{p.saving ? 'Menyimpan...' : 'Simpan form'}</button>
+                        </div>
                         {p.saved && <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="size-4" /> Tersimpan</span>}
                     </div>
                 </section>

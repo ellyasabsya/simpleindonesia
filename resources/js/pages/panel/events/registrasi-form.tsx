@@ -404,10 +404,6 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                             </div>
                         ))}
 
-                        <button type="button" onClick={add} className="inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 px-4 py-3 text-sm font-bold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-400/40 dark:text-indigo-300 dark:hover:bg-white/5">
-                            <Plus className="h-4 w-4" /> Tambah kolom
-                        </button>
-
 
                         {errors.length > 0 && (
                             <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
@@ -415,9 +411,14 @@ export default function RegistrasiForm({ eventId, fields, quota, used, fee, isTe
                             </div>
                         )}
 
-                        <div className="flex items-center gap-3">
-                            <button type="button" onClick={save} disabled={saving} className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-60">{saving ? 'Menyimpan...' : 'Simpan form'}</button>
-                            {saved && <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> Tersimpan</span>}
+                        <div data-aksi-form className="flex flex-wrap items-center gap-3">
+                            <button type="button" onClick={add} className="inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-indigo-300 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-400/40 dark:text-indigo-300 dark:hover:bg-white/5">
+                                <Plus className="h-4 w-4" /> Tambah kolom
+                            </button>
+                            <div className="ml-auto flex items-center gap-3">
+                                {saved && <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> Tersimpan</span>}
+                                <button type="button" onClick={save} disabled={saving} className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:opacity-90 disabled:opacity-60">{saving ? 'Menyimpan...' : 'Simpan form'}</button>
+                            </div>
                         </div>
                     </div>
                 )}
