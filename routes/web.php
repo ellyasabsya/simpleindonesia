@@ -52,6 +52,7 @@ Route::post('/undangan/{token}/tolak', [\App\Http\Controllers\TeamInvitationCont
 Route::post('/events/{event}/daftar-rangkaian', [\App\Http\Controllers\SeriesRegistrationController::class, 'store'])->whereNumber('event')->middleware(['auth', 'verified', 'throttle:10,1'])->name('daftar.rangkaian.store');
 Route::get('/events/{key}', \App\Http\Controllers\EventDetailController::class)->name('events.show');
 Route::middleware(['auth', 'throttle:10,1'])->post('/events/{event}/komentar', [\App\Http\Controllers\EventCommentController::class, 'store'])->name('events.komentar.store');
+Route::middleware(['auth', 'throttle:60,1'])->post('/events/{event}/suka', [\App\Http\Controllers\EventCommentController::class, 'like'])->whereNumber('event')->name('events.suka');
 Route::middleware('auth')->delete('/komentar/{comment}', [\App\Http\Controllers\EventCommentController::class, 'destroy'])->name('events.komentar.destroy');
 Route::middleware(['auth', 'throttle:10,1'])->post('/komentar/{comment}/lapor', [\App\Http\Controllers\EventCommentController::class, 'report'])->name('events.komentar.report');
 Route::get('/edit-event/{token}', [\App\Http\Controllers\EventEditLinkController::class, 'show'])->middleware('throttle:30,1')->name('edit-link.show');

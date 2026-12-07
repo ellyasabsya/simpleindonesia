@@ -15,15 +15,38 @@ class EventCommentController extends Controller
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:1000'],
+            'parent_id' => ['nullable', 'integer'],
         ], [
             'body.required' => 'Komentar tidak boleh kosong.',
             'body.max' => 'Komentar maksimal 1000 karakter.',
         ]);
 
+        $parentId = null;
+        if (! empty($data['parent_id'])) {
+            $parent = EventComment::where('event_id', $event->id)->find($data['parent_id']);
+            abort_if($parent === null, 422);
+            $parentId = $parent->parent_id ?: $parent->id;
+        }
+
         $event->comments()->create([
             'user_id' => $request->user()->id,
+            'parent_id' => $parentId,
             'body' => $data['body'],
         ]);
+
+        return back();
+    }
+
+    public function like(Request $request, Event $event): RedirectResponse
+    {
+        abort_unless($event->status === Event::PUBLISHED, 404);
+
+        $row = \Illuminate\Support\Facades\DB::table('event_likes')->where('event_id', $event->id)->where('user_id', $request->user()->id);
+        if ($row->exists()) {
+            $row->delete();
+        } else {
+            \Illuminate\Support\Facades\DB::table('event_likes')->insertOrIgnore(['event_id' => $event->id, 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
 
         return back();
     }
@@ -31,6 +54,7 @@ class EventCommentController extends Controller
     public function destroy(Request $request, EventComment $comment): RedirectResponse
     {
         abort_unless($comment->user_id === $request->user()->id, 403);
+        EventComment::where('parent_id', $comment->id)->delete();
         $comment->delete();
 
         return back();

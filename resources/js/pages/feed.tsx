@@ -15,7 +15,7 @@ type Cmt = { id: number; parent_id: number | null; body: string; at: string; who
 type EventCard = { id: number; title: string; poster?: string | null; organizer?: string | null; location?: string | null; starts_at?: string | null; ends_at?: string | null; category?: string | null; status: { key: string; label: string }; href: string };
 type PostItem = { type: 'post'; key: string; at: string; id: number; body?: string | null; images: string[]; who: Who; likes: number; liked: boolean; mine: boolean; can_delete: boolean; comments: Cmt[]; comments_total?: number; focus?: boolean };
 type Item =
-    | { type: 'event'; key: string; at: string; excerpt: string; event: EventCard }
+    | { type: 'event'; key: string; at: string; excerpt: string; event: EventCard; likes?: number; liked?: boolean; comments?: Cmt[]; comments_total?: number }
     | { type: 'teman'; key: string; at: string; who: Who; event: { title: string; href: string } }
     | { type: 'aksi'; key: string; at: string; who: Who; verb: string; event: { title: string; href: string } }
     | PostItem;
@@ -240,9 +240,9 @@ function Composer({ me }: { me: Me }) {
     );
 }
 
-function CommentRow({ c, canReply, onReply, nested }: { c: Cmt; canReply: boolean; onReply: (c: Cmt) => void; nested?: boolean }) {
-    const del = () => { if (confirm('Hapus komentar ini?')) router.delete(`/komentar-kiriman/${c.id}`, { preserveScroll: true, only: ['feed'] }); };
-    const report = () => { if (confirm('Laporkan komentar ini ke admin?')) router.post(`/komentar-kiriman/${c.id}/lapor`, {}, { preserveScroll: true, only: ['feed'] }); };
+function CommentRow({ c, canReply, onReply, nested, events }: { c: Cmt; canReply: boolean; onReply: (c: Cmt) => void; nested?: boolean; events?: boolean }) {
+    const del = () => { if (confirm('Hapus komentar ini?')) router.delete(events ? `/komentar/${c.id}` : `/komentar-kiriman/${c.id}`, { preserveScroll: true, only: ['feed'] }); };
+    const report = () => { if (confirm('Laporkan komentar ini ke admin?')) router.post(events ? `/komentar/${c.id}/lapor` : `/komentar-kiriman/${c.id}/lapor`, {}, { preserveScroll: true, only: ['feed'] }); };
     return (
         <div className="flex gap-3">
             <Avatar name={c.who.name} src={c.who.avatar} className={`${nested ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 rounded-full text-xs`} />
@@ -259,7 +259,7 @@ function CommentRow({ c, canReply, onReply, nested }: { c: Cmt; canReply: boolea
     );
 }
 
-function Comments({ postId, comments, verified }: { postId: number; comments: Cmt[]; verified: boolean }) {
+function Comments({ postId, comments, verified, events = false }: { postId: number; comments: Cmt[]; verified: boolean; events?: boolean }) {
     const [text, setText] = useState('');
     const [reply, setReply] = useState<Cmt | null>(null);
     const [err, setErr] = useState('');
@@ -270,7 +270,7 @@ function Comments({ postId, comments, verified }: { postId: number; comments: Cm
         if (!text.trim() || busy) return;
         setBusy(true);
         setErr('');
-        router.post(`/kiriman/${postId}/komentar`, { body: text, parent_id: reply?.id ?? null }, {
+        router.post(events ? `/events/${postId}/komentar` : `/kiriman/${postId}/komentar`, { body: text, parent_id: reply?.id ?? null }, {
             preserveScroll: true,
             only: ['feed'],
             onSuccess: () => { setText(''); setReply(null); },
@@ -283,10 +283,10 @@ function Comments({ postId, comments, verified }: { postId: number; comments: Cm
             {roots.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada komentar. Jadilah yang pertama.</p>}
             {roots.map((c) => (
                 <div key={c.id} className="space-y-3">
-                    <CommentRow c={c} canReply={verified} onReply={setReply} />
+                    <CommentRow c={c} canReply={verified} onReply={setReply} events={events} />
                     {kids(c.id).length > 0 && (
                         <div className="ml-6 space-y-3 border-l-2 border-slate-200 pl-4 dark:border-white/10">
-                            {kids(c.id).map((k) => <CommentRow key={k.id} c={k} nested canReply={verified} onReply={() => setReply(c)} />)}
+                            {kids(c.id).map((k) => <CommentRow key={k.id} c={k} nested canReply={verified} onReply={() => setReply(c)} events={events} />)}
                         </div>
                     )}
                 </div>
@@ -345,8 +345,11 @@ function PostCard({ it, verified }: { it: PostItem; verified: boolean }) {
     );
 }
 
-function EventPost({ it }: { it: Extract<Item, { type: 'event' }> }) {
+function EventPost({ it, verified }: { it: Extract<Item, { type: 'event' }>; verified: boolean }) {
+    const [open, setOpen] = useState(false);
     const e = it.event;
+    const comments = it.comments ?? [];
+    const total = it.comments_total ?? comments.length;
     const poster = assetUrl(e.poster);
     return (
         <article className={row}>
@@ -367,6 +370,15 @@ function EventPost({ it }: { it: Extract<Item, { type: 'event' }> }) {
                         {e.starts_at && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 dark:bg-white/10"><CalendarDays className="h-3.5 w-3.5" /> {shortDate(e.starts_at)}</span>}
                         {e.location && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 dark:bg-white/10"><MapPin className="h-3.5 w-3.5" /> {e.location}</span>}
                     </div>
+                    <div className="mt-3 flex items-center gap-6">
+                        <button onClick={() => router.post(`/events/${e.id}/suka`, {}, { preserveScroll: true, only: ['feed'] })} className={`inline-flex items-center gap-2 text-sm font-bold transition ${it.liked ? 'text-rose-600' : 'text-slate-500 hover:text-rose-500'}`}>
+                            <Heart className={`h-5 w-5 ${it.liked ? 'fill-rose-600' : ''}`} /> {(it.likes ?? 0) > 0 ? it.likes : ''}
+                        </button>
+                        <button onClick={() => setOpen((o) => !o)} className={`inline-flex items-center gap-2 text-sm font-bold transition ${open ? 'text-indigo-600' : 'text-slate-500 hover:text-indigo-600'}`}>
+                            <MessageCircle className="h-5 w-5" /> {total > 0 ? total : 'Komentar'}
+                        </button>
+                    </div>
+                    {open && <Comments postId={e.id} comments={comments} verified={verified} events />}
                 </div>
             </div>
         </article>
@@ -487,7 +499,7 @@ export default function Feed({ me, mode, paging = { page: 1, pages: 1, total: 0,
 
     const items = feed.map((it) =>
         it.type === 'post' ? <PostCard key={it.key} it={it} verified={me.verified} />
-        : it.type === 'event' ? <EventPost key={it.key} it={it} />
+        : it.type === 'event' ? <EventPost key={it.key} it={it} verified={me.verified} />
         : <ActivityPost key={it.key} who={it.who} at={it.at} event={it.event} verb={it.type === 'aksi' ? it.verb : 'mendaftar di'} />,
     );
     if (suggest.length > 0 && mode === 'untuk') items.splice(Math.min(3, items.length), 0, <Suggested key="saran" people={suggest} />);

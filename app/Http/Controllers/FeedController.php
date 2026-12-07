@@ -41,6 +41,24 @@ class FeedController extends Controller
 
         $events = Event::main()->where('status', Event::PUBLISHED)->whereDate('ends_at', '>=', $today)
             ->with(['institution', 'children'])->latest('id')->limit(40)->get();
+        $evIds = $events->pluck('id')->all();
+        $evLikes = $evIds ? DB::table('event_likes')->whereIn('event_id', $evIds)->selectRaw('event_id, count(*) as n')->groupBy('event_id')->pluck('n', 'event_id')->all() : [];
+        $evLiked = $evIds ? DB::table('event_likes')->where('user_id', $user->id)->whereIn('event_id', $evIds)->pluck('event_id')->map(fn ($v) => (int) $v)->all() : [];
+        $evComments = [];
+        if ($evIds) {
+            foreach (\App\Models\EventComment::with('user:id,name,username,avatar')->whereIn('event_id', $evIds)->orderBy('id')->get() as $c) {
+                $mine = (int) $c->user_id === (int) $user->id;
+                $evComments[$c->event_id][] = [
+                    'id' => $c->id,
+                    'parent_id' => $c->parent_id,
+                    'body' => $c->body,
+                    'at' => Carbon::parse($c->created_at)->toIso8601String(),
+                    'who' => $who($c->user?->name ?? 'Pengguna', $c->user?->username, $c->user?->avatar, $c->user_id),
+                    'mine' => $mine,
+                    'can_delete' => $mine,
+                ];
+            }
+        }
         foreach ($events as $e) {
             $card = $home->card($e);
             $feed[] = [
@@ -48,6 +66,10 @@ class FeedController extends Controller
                 'key' => 'e'.$e->id,
                 'at' => Carbon::parse($e->created_at)->toIso8601String(),
                 'excerpt' => Str::limit(trim(strip_tags((string) $e->description)), 160),
+                'likes' => (int) ($evLikes[$e->id] ?? 0),
+                'liked' => in_array($e->id, $evLiked, true),
+                'comments_total' => count($evComments[$e->id] ?? []),
+                'comments' => array_slice($evComments[$e->id] ?? [], -50),
                 'event' => $card + ['href' => '/events/'.($e->slug ?: $e->id)],
             ];
         }
