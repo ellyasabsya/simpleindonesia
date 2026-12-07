@@ -139,15 +139,27 @@ class RegistrationFormController extends Controller
             ->whereIn('event_id', $teamIds)->where('status', 'diterima')->whereNotNull('user_id')
             ->when(! $first, fn ($q) => $q->whereNull('completed_at'))
             ->pluck('user_id');
-        // Event tiket: jawaban disimpan per pemegang tiket, diisi oleh pembeli (akun pada pesanan).
-        $buyerIds = DB::table('ticket_holders as h')
+        // Event tiket: tiap pemegang tiket peserta mengisi sendiri lewat tautan bertanda tangan yang dikirim ke emailnya.
+        $partTypes = \App\Support\ParticipantTickets::typeIds($ids);
+        $holderLinks = [];
+        $pos = [];
+        foreach (DB::table('ticket_holders as h')
             ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
-            ->whereIn('h.event_id', $ids)
-            ->whereIn('h.ticket_type_id', \App\Support\ParticipantTickets::typeIds($ids))
-            ->where('o.status', 'lunas')->whereNotNull('o.user_id')
-            ->when(! $first, fn ($q) => $q->whereNull('h.completed_at'))
-            ->pluck('o.user_id');
-        $userIds = $soloUsers->merge($memberUsers)->merge($buyerIds)->unique()->values()->all();
+            ->whereIn('h.event_id', $ids)->where('o.status', 'lunas')
+            ->orderBy('h.id')
+            ->get(['h.id', 'h.ticket_order_id', 'h.ticket_type_id', 'h.holder_name', 'h.completed_at', 'o.buyer_email', 'o.holder_details']) as $h) {
+            $i = $pos[$h->ticket_order_id] = ($pos[$h->ticket_order_id] ?? -1) + 1;
+            if (! in_array($h->ticket_type_id, $partTypes, true) || (! $first && $h->completed_at !== null)) {
+                continue;
+            }
+            $det = json_decode((string) $h->holder_details, true) ?: [];
+            $email = trim((string) ($det[$i]['email'] ?? '')) ?: trim((string) $h->buyer_email);
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            $holderLinks[] = ['email' => $email, 'name' => $h->holder_name, 'url' => \Illuminate\Support\Facades\URL::signedRoute('tiket.lengkapi', ['holder' => $h->id])];
+        }
+        $userIds = $soloUsers->merge($memberUsers)->unique()->values()->all();
 
         DB::table('events')->where('id', $event->id)->update(['form_sent_at' => now()]);
 
@@ -158,6 +170,17 @@ class RegistrationFormController extends Controller
                     'Panitia "'.$event->title.'" meminta Anda mengisi form data tambahan.',
                     $this->statusUrl($event)
                 ));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        foreach ($holderLinks as $l) {
+            try {
+                \Illuminate\Support\Facades\Mail::raw(
+                    'Halo '.($l['name'] ?: 'peserta').",\n\nPanitia \"".$event->title."\" meminta Anda melengkapi data tambahan. Buka tautan berikut untuk mengisinya:\n".$l['url']."\n\nTerima kasih.",
+                    fn ($m) => $m->to($l['email'])->subject('Lengkapi data peserta: '.$event->title)
+                );
             } catch (\Throwable $e) {
                 report($e);
             }

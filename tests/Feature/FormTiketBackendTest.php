@@ -13,5 +13,5 @@ it('lets ticket events save and send the extra form, storing answers per ticket 
         expect(substr($c, $pos, 160))->toContain('$this->ownAny($request, $event);');
     }
     expect($c)->toContain("DB::table('ticket_holders')->whereIn('event_id'");
-    expect($c)->toContain('$buyerIds');
+    expect($c)->toContain('$holderLinks');
 });
