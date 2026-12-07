@@ -360,7 +360,7 @@ function EventPost({ it }: { it: Extract<Item, { type: 'event' }> }) {
                     <Link href={e.href} className="mt-1 block">
                         <h3 className="text-[17px] font-extrabold leading-snug">{e.title}</h3>
                         {it.excerpt && <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{it.excerpt}</p>}
-                        {poster && <img src={poster} alt={e.title} loading="lazy" className="mt-3 aspect-[4/5] w-full max-w-[280px] rounded-2xl border border-slate-200/70 bg-slate-100 object-contain dark:border-white/10 dark:bg-white/5" />}
+                        {poster && <img src={poster} alt={e.title} loading="lazy" className="mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200/70 object-contain dark:border-white/10" />}
                     </Link>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         {e.category && <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-white/10">{e.category}</span>}
