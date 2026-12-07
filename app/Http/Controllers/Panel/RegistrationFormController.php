@@ -24,6 +24,13 @@ class RegistrationFormController extends Controller
         abort_if($event->registration_method === 'ticket', 404);
     }
 
+    /** Hanya memeriksa kepemilikan lembaga; dipakai fitur yang memang berlaku untuk event tiket. */
+    private function ownAny(Request $request, Event $event): void
+    {
+        $inst = $request->attributes->get('institution');
+        abort_unless($inst && $event->institution_id === $inst->id, 404);
+    }
+
     public function update(Request $request, Event $event): RedirectResponse
     {
         $this->own($request, $event);
@@ -570,7 +577,7 @@ class RegistrationFormController extends Controller
     /** Ekspor semua pesanan tiket sebuah event (sama dengan baris di halaman Registrasi tiket). */
     public function exportTiket(Request $request, Event $event): StreamedResponse
     {
-        $this->own($request, $event);
+        $this->ownAny($request, $event);
         $name = 'pesanan-tiket-'.Str::slug($event->title ?: 'event').'.xlsx';
 
         return response()->streamDownload(function () use ($event) {

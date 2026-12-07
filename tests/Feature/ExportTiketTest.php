@@ -7,7 +7,7 @@ it('adds a ticket orders Excel export guarded by ownership, with download icons 
     $c = file_get_contents(base_path('app/Http/Controllers/Panel/RegistrationFormController.php'));
     $pos = strpos($c, 'public function exportTiket(Request $request, Event $event): StreamedResponse');
     expect($pos)->not->toBeFalse();
-    expect(substr($c, $pos, 300))->toContain('$this->own($request, $event);');
+    expect(substr($c, $pos, 300))->toContain('$this->ownAny($request, $event);');
 
     $d = file_get_contents(base_path('resources/js/pages/panel/events/registrasi.tsx'));
     expect($d)->toContain('registrasi/export-tiket');
