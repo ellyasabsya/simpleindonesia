@@ -34,6 +34,21 @@ class EventCommentController extends Controller
             'body' => $data['body'],
         ]);
 
+        try {
+            $me = (int) $request->user()->id;
+            $told = [];
+            if (! empty($data['parent_id']) && isset($parent) && (int) $parent->user_id !== $me) {
+                \App\Models\User::find($parent->user_id)?->notify(new \App\Notifications\EventInteraction($request->user(), $event, 'balas'));
+                $told[] = (int) $parent->user_id;
+            }
+            $ownerId = (int) ($event->institution?->user_id ?? 0);
+            if ($ownerId && $ownerId !== $me && ! in_array($ownerId, $told, true)) {
+                \App\Models\User::find($ownerId)?->notify(new \App\Notifications\EventInteraction($request->user(), $event, empty($data['parent_id']) ? 'komentar' : 'balas'));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return back();
     }
 
@@ -45,7 +60,19 @@ class EventCommentController extends Controller
         if ($row->exists()) {
             $row->delete();
         } else {
-            \Illuminate\Support\Facades\DB::table('event_likes')->insertOrIgnore(['event_id' => $event->id, 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+            $inserted = \Illuminate\Support\Facades\DB::table('event_likes')->insertOrIgnore(['event_id' => $event->id, 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+            try {
+                $ownerId = (int) ($event->institution?->user_id ?? 0);
+                if ($inserted && $ownerId && $ownerId !== (int) $request->user()->id) {
+                    $owner = \App\Models\User::find($ownerId);
+                    $sudah = $owner?->notifications()->where('type', \App\Notifications\EventInteraction::class)->where('data->event_id', (int) $event->id)->where('data->by_id', (int) $request->user()->id)->where('data->kind', 'suka')->exists();
+                    if ($owner && ! $sudah) {
+                        $owner->notify(new \App\Notifications\EventInteraction($request->user(), $event, 'suka'));
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return back();
