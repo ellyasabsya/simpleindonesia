@@ -96,13 +96,13 @@ export default function RegistrasiFormMobile(p: Props) {
                             <Search className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
                             <input type="search" value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder="Cari nama, email, sekolah, atau tim" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400" />
                         </label>
-                        <div className="grid grid-cols-2 gap-2">
-                            <select value={p.st} onChange={(e) => p.setSt(e.target.value)} className={sel}>
+                        <div className="flex items-center gap-2">
+                            <select value={p.st} onChange={(e) => p.setSt(e.target.value)} className={sel + ' min-w-0 flex-1'}>
                                 <option value="">Semua status</option>
                                 {Object.entries(p.statusMap).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
-                            <a href={'/panel/event/' + p.eventId + '/registrasi/export'} className={'flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-sm font-medium text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /> Ekspor Excel</a>
-                            <a href={'/panel/event/' + p.eventId + '/checkin'} className={'col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-medium ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /> Buka scanner</a>
+                            <a href={'/panel/event/' + p.eventId + '/registrasi/export'} aria-label="Ekspor Excel" className={'flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-indigo-500 ' + PRESS}><Download className="size-4" /></a>
+                            <a href={'/panel/event/' + p.eventId + '/checkin'} aria-label="Buka scanner" className={'flex size-10 shrink-0 items-center justify-center rounded-xl ' + FIELD + ' ' + PRESS}><ScanLine className="size-4" /></a>
                         </div>
                     </>
                 )}
