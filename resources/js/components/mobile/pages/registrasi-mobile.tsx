@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ScanLine, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CARD, FIELD, MUTED, PRESS } from '../kit/soft';
+import type { FormField, FormResponse } from '@/components/panel/form-tambahan';
+import FormTambahanMobile from './form-tambahan-mobile';
 
 type Row = { order: string; type: string; buyer: string; email: string; status: string; name: string; code: string | null; reg_id: string | null; contact?: string | null; support?: string | null };
 
@@ -12,6 +14,9 @@ type Props = {
     statuses: string[];
     rows: Row[];
     list: Row[];
+    fields: FormField[];
+    formSentAt: string | null;
+    responses: FormResponse[];
     q: string; setQ: (v: string) => void;
     type: string; setType: (v: string) => void;
     status: string; setStatus: (v: string) => void;
@@ -39,12 +44,15 @@ const sel = 'h-10 min-w-0 rounded-xl px-3 text-base ' + FIELD;
 const pgBtn = 'inline-flex size-8 items-center justify-center rounded-lg text-slate-600 disabled:opacity-30 dark:text-slate-300';
 const pgNum = (on: boolean) => 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-semibold ' + (on ? 'bg-indigo-600 text-white dark:bg-indigo-500' : 'text-slate-700 dark:text-slate-200');
 
+const tabCls = (on: boolean) => 'h-9 flex-1 rounded-full text-[13px] font-medium ' + (on ? 'bg-indigo-600 text-white dark:bg-indigo-500' : FIELD) + ' ' + PRESS;
+
 /** Registrasi HP: kartu ringkasan + cari + filter, daftar minimalis dengan rincian yang bisa dibuka. */
 export default function RegistrasiMobile(p: Props) {
     const stats: [string, number][] = [['Pesanan', p.summary.orders], ['Terjual', p.summary.sold], ['Menunggu', p.summary.pending]];
     const [page, setPage] = useState(1);
     const [open, setOpen] = useState<string | null>(null);
     const [fo, setFo] = useState(false);
+    const [tab, setTab] = useState<'data' | 'form'>('data');
     const nf = (p.type ? 1 : 0) + (p.status ? 1 : 0);
 
     useEffect(() => { setPage(1); setOpen(null); }, [p.q, p.type, p.status]);
@@ -57,6 +65,12 @@ export default function RegistrasiMobile(p: Props) {
 
     return (
         <div className="space-y-3 pb-28">
+            <div className="flex gap-1.5">
+                <button type="button" onClick={() => setTab('data')} className={tabCls(tab === 'data')}>Pendaftar ({p.rows.length})</button>
+                <button type="button" onClick={() => setTab('form')} className={tabCls(tab === 'form')}>Form tambahan</button>
+            </div>
+            {tab === 'form' && <FormTambahanMobile eventId={p.eventId} fields={p.fields} sentAt={p.formSentAt} responses={p.responses} />}
+            <div className={tab === 'data' ? 'space-y-3' : 'hidden'}>
             <section className={'space-y-2.5 rounded-2xl p-3 ' + CARD}>
                 <div className="flex items-center gap-3">
                     <div className="grid flex-1 grid-cols-3 divide-x divide-slate-900/[0.07] dark:divide-white/10">
@@ -155,6 +169,7 @@ export default function RegistrasiMobile(p: Props) {
                     </>
                 )}
             </section>
+            </div>
         </div>
     );
 }

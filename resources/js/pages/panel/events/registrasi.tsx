@@ -68,6 +68,7 @@ export default function Registrasi({ eventId, summary, types, rows, fields, form
                 <RegistrasiMobile
                     eventId={eventId} summary={summary} types={types} statuses={statuses} rows={rows} list={list}
                     q={q} setQ={setQ} type={type} setType={setType} status={status} setStatus={setStatus}
+                    fields={fields} formSentAt={formSentAt} responses={responses}
                 />
             )}
             <div className={phone ? 'hidden' : 'space-y-5'}>
