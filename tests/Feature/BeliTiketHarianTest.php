@@ -181,7 +181,7 @@ it('tiket hari yang sudah lewat tidak bisa dibeli', function () {
     $ids = beliCreateTypes($user, $e);
 
     beliAt('2026-12-11');
-    beliBuy($e, $ids['2026-12-10'], 1, 'telat')->assertSessionHasErrors('visit_date');
+    beliBuy($e, $ids['2026-12-10'], 1, 'telat')->assertForbidden();
 
     expect(DB::table('ticket_orders')->where('ticket_type_id', $ids['2026-12-10'])->count())->toBe(0);
 });
