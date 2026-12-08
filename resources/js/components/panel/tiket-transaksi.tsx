@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FIELD, MUTED } from '@/components/mobile/kit/soft';
 
 type St = 'all' | 'lunas' | 'menunggu' | 'menunggu_verifikasi' | 'batal';
 type Row = {
@@ -55,6 +55,9 @@ export default function TiketTransaksi({ compact = false, base, isParent = false
     const [to, setTo] = useState('');
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
+    const [fo, setFo] = useState(false);
+    const [pos, setPos] = useState<DOMRect | null>(null);
+    const [exporting, setExporting] = useState(false);
 
     useEffect(() => {
         const t = setTimeout(() => { setTerm(q.trim()); setPage(1); }, 350);
@@ -83,51 +86,150 @@ export default function TiketTransaksi({ compact = false, base, isParent = false
     const rows = data?.orders.data ?? [];
     const last = data?.orders.last_page ?? 1;
     const filtered = status !== 'all' || !!term || !!from || !!to;
+    useEffect(() => {
+        if (!fo) return;
+        const close = (e: Event) => {
+            if ((e.target as HTMLElement | null)?.closest?.('[data-filter-pop]')) return;
+            setFo(false);
+        };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setFo(false); };
+        window.addEventListener('resize', close);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('keydown', esc);
+        return () => {
+            window.removeEventListener('resize', close);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('keydown', esc);
+        };
+    }, [fo]);
+    const sheet = compact || (typeof window !== 'undefined' && window.innerWidth < 768);
+    const nf = (status !== 'all' ? 1 : 0) + (from || to ? 1 : 0);
+    const resetAll = () => { setStatus('all'); setQ(''); setTerm(''); setFrom(''); setTo(''); setPage(1); };
+
+    const exportCsv = async () => {
+        if (exporting) return;
+        setExporting(true);
+        try {
+            const all: Row[] = [];
+            let pg = 1;
+            let lastPg = 1;
+            do {
+                const params = new URLSearchParams({ status, page: String(pg), per_page: '50' });
+                if (term) params.set('q', term);
+                if (from) params.set('from', from);
+                if (to) params.set('to', to);
+                const r = await fetch(`${base}/transaksi?${params.toString()}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                if (!r.ok) throw new Error(String(r.status));
+                const j: Resp = await r.json();
+                all.push(...j.orders.data);
+                lastPg = j.orders.last_page;
+                pg += 1;
+            } while (pg <= lastPg && pg <= 200);
+
+            const { default: ExcelJS } = await import('exceljs');
+            const wb = new ExcelJS.Workbook();
+            const ws = wb.addWorksheet('Transaksi', { views: [{ state: 'frozen', ySplit: 1 }] });
+            ws.columns = [
+                { header: 'Kode', key: 'code', width: 24 },
+                { header: 'Tanggal', key: 'date', width: 20 },
+                { header: 'Pembeli', key: 'buyer', width: 26 },
+                { header: 'Email', key: 'email', width: 30 },
+                { header: 'Tiket', key: 'type', width: 22 },
+                { header: 'Jumlah', key: 'qty', width: 10 },
+                { header: 'Subtotal', key: 'subtotal', width: 14 },
+                { header: 'Layanan', key: 'fee', width: 12 },
+                { header: 'Total', key: 'total', width: 14 },
+                { header: 'Bayar', key: 'pay', width: 18 },
+                { header: 'Status', key: 'status', width: 14 },
+                { header: 'Dibayar pada', key: 'paid', width: 20 },
+            ];
+            all.forEach((r) => ws.addRow({
+                code: r.code, date: when(r.created_at), buyer: r.buyer_name, email: r.buyer_email, type: r.type_name,
+                qty: Number(r.quantity) || 0, subtotal: Number(r.subtotal) || 0, fee: Number(r.fee) || 0, total: Number(r.total) || 0,
+                pay: payLabel(r), status: STATUS[r.status]?.t ?? r.status, paid: r.status === 'lunas' ? when(r.paid_at) : '',
+            }));
+
+            const money = ['subtotal', 'fee', 'total'];
+            ws.eachRow((row, n) => {
+                row.eachCell((c) => {
+                    if (n === 1) {
+                        c.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2E2A7A' } };
+                        c.alignment = { vertical: 'middle' };
+                    } else {
+                        c.font = { name: 'Arial', size: 11 };
+                    }
+                });
+            });
+            ws.getRow(1).height = 22;
+            money.forEach((k) => { const col = ws.getColumn(k); col.numFmt = '#,##0'; col.eachCell((c, n) => { if (n > 1) c.alignment = { horizontal: 'right' }; }); });
+            ws.getColumn('qty').eachCell((c, n) => { if (n > 1) c.alignment = { horizontal: 'right' }; });
+            ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 12 } };
+
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `transaksi-tiket-${new Date().toISOString().slice(0, 10)}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } catch {
+            setError('Gagal mengunduh transaksi. Coba lagi.');
+        } finally {
+            setExporting(false);
+        }
+    };
 
     return (
         <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/5 ${compact ? 'mb-28' : ''}`}>
-            {compact ? (
-                <div className="space-y-2 border-b border-slate-900/[0.07] p-3 dark:border-white/10">
-                    <label className={'flex h-10 items-center gap-2 rounded-xl px-3 ' + FIELD}>
-                        <Search className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
-                        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kode, nama, email" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400" />
-                    </label>
-                    <select value={status} onChange={(e) => { setStatus(e.target.value as St); setPage(1); }} className={'h-10 w-full rounded-xl px-3 text-base ' + FIELD} aria-label="Filter status">
-                        {FILTERS.map(([v, t]) => <option key={v} value={v}>{t} ({data?.counts[v] ?? 0})</option>)}
-                    </select>
-                    <div className="grid grid-cols-2 gap-2">
-                        <label className="min-w-0">
-                            <span className={'mb-1 block px-1 text-[11px] ' + MUTED}>Dari</span>
-                            <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={'h-10 w-full min-w-0 rounded-xl px-3 text-base ' + FIELD} aria-label="Dari tanggal" />
-                        </label>
-                        <label className="min-w-0">
-                            <span className={'mb-1 block px-1 text-[11px] ' + MUTED}>Sampai</span>
-                            <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={'h-10 w-full min-w-0 rounded-xl px-3 text-base ' + FIELD} aria-label="Sampai tanggal" />
-                        </label>
-                    </div>
-                    {filtered && (
-                        <button type="button" onClick={() => { setStatus('all'); setQ(''); setTerm(''); setFrom(''); setTo(''); setPage(1); }} className="h-9 w-full rounded-xl text-[13px] font-medium text-indigo-700 active:bg-slate-900/[0.04] dark:text-indigo-300">Reset filter</button>
-                    )}
-                </div>
-            ) : (
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-white/10">
-                <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+            <div className="relative flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-white/10">
+                {!compact && <h3 className="mr-auto text-lg font-bold">Daftar transaksi <span className="text-sm font-semibold text-slate-500">({data?.orders.total ?? 0})</span></h3>}
+                <div className={`relative ${compact ? 'min-w-0 flex-1' : 'w-64'}`}>
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kode, nama, email" className={`${field} w-full pl-9`} />
+                    <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kode, nama, email" className={`${field} w-full pl-9`} />
                 </div>
-                <select value={status} onChange={(e) => { setStatus(e.target.value as St); setPage(1); }} className={field} aria-label="Filter status">
-                    {FILTERS.map(([v, t]) => <option key={v} value={v}>{t} ({data?.counts[v] ?? 0})</option>)}
-                </select>
-                <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                    <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={field} aria-label="Dari tanggal" />
-                    <span className="text-xs text-slate-500">s/d</span>
-                    <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={field} aria-label="Sampai tanggal" />
-                    {filtered && (
-                        <button type="button" onClick={() => { setStatus('all'); setQ(''); setTerm(''); setFrom(''); setTo(''); setPage(1); }} className="text-xs font-bold text-indigo-700 hover:underline dark:text-indigo-300">Reset</button>
-                    )}
-                </div>
+                <button type="button" onClick={(e) => { setPos(e.currentTarget.getBoundingClientRect()); setFo((v) => !v); }} aria-expanded={fo} aria-label="Filter" className={`inline-flex items-center gap-2 rounded-xl border font-bold ${compact ? 'h-10 w-10 justify-center' : 'h-[42px] px-4 text-sm'} ${nf > 0 ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/10 dark:text-indigo-200' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}>
+                    <SlidersHorizontal className="h-4 w-4" />{!compact && <> Filter{nf > 0 ? ` (${nf})` : ''}</>}
+                </button>
+                <button type="button" onClick={exportCsv} disabled={exporting || (data?.orders.total ?? 0) === 0} title="Unduh Excel" aria-label="Unduh Excel" className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-indigo-900 text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 max-md:h-10 max-md:w-10 dark:bg-indigo-500 dark:hover:bg-indigo-400">
+                    <Download className={`h-4 w-4 ${exporting ? 'animate-pulse' : ''}`} />
+                </button>
+                {fo && typeof document !== 'undefined' && createPortal(
+                    <>
+                        <button type="button" aria-label="Tutup filter" onClick={() => setFo(false)} className={`fixed inset-0 z-[59] cursor-default ${sheet ? 'bg-slate-900/40' : ''}`} />
+                        <div
+                            data-filter-pop
+                            style={!sheet && pos ? { top: pos.bottom + 8, right: Math.max(12, window.innerWidth - pos.right) } : undefined}
+                            className={`fixed z-[60] space-y-3 border border-slate-200 bg-white p-4 shadow-2xl dark:border-white/10 dark:bg-slate-900 ${sheet ? 'inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'w-72 rounded-2xl'}`}
+                        >
+                            {sheet && <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-slate-300 dark:bg-white/20" />}
+                            {sheet && <p className="text-base font-bold">Filter transaksi</p>}
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Status
+                                <select value={status} onChange={(e) => { setStatus(e.target.value as St); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`} aria-label="Filter status">
+                                    {FILTERS.map(([v, t]) => <option key={v} value={v}>{t} ({data?.counts[v] ?? 0})</option>)}
+                                </select>
+                            </label>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Dari tanggal
+                                <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`} aria-label="Dari tanggal" />
+                            </label>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Sampai tanggal
+                                <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={`${field} mt-1 w-full normal-case tracking-normal`} aria-label="Sampai tanggal" />
+                            </label>
+                            <div className="flex items-center justify-between pt-1">
+                                <button type="button" disabled={!filtered} onClick={resetAll} className="text-sm font-bold text-slate-500 hover:text-slate-800 disabled:opacity-40 dark:hover:text-slate-200">Reset</button>
+                                <button type="button" onClick={() => setFo(false)} className="rounded-xl bg-indigo-900 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-800">Selesai</button>
+                            </div>
+                        </div>
+                    </>,
+                    document.body,
+                )}
             </div>
-            )}
 
             {error && <p className="m-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
