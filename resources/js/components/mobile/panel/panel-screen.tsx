@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Toast } from '@/lib/toast';
+import NotificationBell from '@/components/user/notification-bell';
 import AppBar from '../app-bar';
 import MobileBottomNav from '../bottom-nav';
 import MenuPanel from '../menu/menu-panel';
@@ -26,7 +27,7 @@ export default function PanelScreen({ title, name, institution, dark, toggleThem
         <>
             <Head title={`${title} - Panel SIMPLE`} />
             <Toast />
-            <Screen bottomNav bar={<AppBar title={title} back={parent?.href} />}>
+            <Screen bottomNav bar={<AppBar title={title} back={parent?.href} actions={<NotificationBell />} />}>
                 {children}
             </Screen>
             <MobileBottomNav variant="panel" onMenu={menu.show} />

@@ -9,9 +9,16 @@ type N = { id: string; text: string; url?: string | null; read: boolean; at: str
 const when = (d: string) => new Date(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function NotificationBell() {
+    const user = (usePage().props as any).auth?.user;
+    return user ? <BellMenu /> : null;
+}
+
+function BellMenu() {
     const pg = usePage().props as any;
-    const items: N[] = pg.notifications ?? [];
-    const unread: number = pg.unread ?? items.filter((n) => !n.read).length;
+    const raw = pg.notifications;
+    // admin menerima { unread_count, items }, pengguna lain menerima array
+    const items: N[] = Array.isArray(raw) ? raw : (raw?.items ?? []).map((n: any) => ({ id: n.id, text: [n.title, n.message].filter(Boolean).join(' — '), url: n.url, read: n.read, at: n.created_at }));
+    const unread: number = raw?.unread_count ?? pg.unread ?? items.filter((n) => !n.read).length;
     const [open, setOpen] = useState(false);
     const box = useRef<HTMLDivElement>(null);
     const phone = usePhone();

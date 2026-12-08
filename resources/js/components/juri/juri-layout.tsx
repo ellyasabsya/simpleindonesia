@@ -3,6 +3,7 @@ import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PageBackground from '@/components/page-background';
 import Avatar from '@/components/user/avatar';
+import NotificationBell from '@/components/user/notification-bell';
 import { useTheme } from '@/hooks/use-theme';
 import JuriScreen from '@/components/mobile/juri/juri-screen';
 import { usePhone } from '@/components/mobile/use-phone';
@@ -43,6 +44,7 @@ export default function JuriLayout({ title, judgeName, children }: { title: stri
                                 <span className="hidden sm:inline">Panel juri</span>
                             </Link>
                         )}
+                        <NotificationBell />
                         <button onClick={toggle} aria-label="Ganti tema" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm transition hover:bg-white dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20">
                             {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
                         </button>

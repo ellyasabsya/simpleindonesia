@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/user/notification-bell';
 import { useAuth } from '@/lib/auth';
 import { Link, router, usePage } from '@inertiajs/react';
 import { goTo } from '@/lib/scroll';
@@ -89,6 +90,7 @@ export default function Navbar() {
                 </nav>
 
                 <div className="flex items-center gap-3">
+                    <NotificationBell />
                     <button
                         onClick={toggle}
                         aria-label="Ganti tema"

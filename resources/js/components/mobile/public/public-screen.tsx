@@ -5,6 +5,7 @@ import type { AppBarProps } from '../app-bar-types';
 import MobileBottomNav from '../bottom-nav';
 import Screen from '../screen';
 import UserLayout from '@/components/user/user-layout';
+import NotificationBell from '@/components/user/notification-bell';
 
 type Props = Pick<AppBarProps, 'title' | 'back' | 'actions' | 'large'> & {
     /** Ganti app bar bawaan dengan bar khusus (mis. pencarian di halaman Semua Event). */
@@ -23,7 +24,7 @@ export default function PublicScreen({ title, back, actions, large, bar, childre
 
     return (
         <>
-            <Screen bottomNav bar={bar ?? <AppBar title={title} back={back} actions={actions} large={large} />}>
+            <Screen bottomNav bar={bar ?? <AppBar title={title} back={back} actions={auth?.user ? <>{actions}<NotificationBell /></> : actions} large={large} />}>
                 {children}
             </Screen>
             <MobileBottomNav variant={auth?.user ? 'user' : 'public'} />

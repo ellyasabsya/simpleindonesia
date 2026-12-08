@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/user/notification-bell';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Building2, CalendarCheck, Clock, Mail, Moon, Phone, ShieldCheck, Sun } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -74,13 +75,13 @@ export default function DaftarLembaga({ institution }: { institution: Institutio
                         <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" />
                         Kembali ke Dashboard
                     </Link>
-                    <button
+                    <div className="flex items-center gap-3"><NotificationBell /><button
                         onClick={toggle}
                         aria-label="Ganti tema"
                         className="flex h-11 w-11 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm backdrop-blur transition hover:bg-white dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20"
                     >
                         {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                    </button>
+                    </button></div>
                 </div>
             </div>
 

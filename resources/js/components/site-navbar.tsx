@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/user/notification-bell';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -67,6 +68,7 @@ export default function SiteNavbar({ active, hideMenu = false }: { active?: stri
                 </nav>
 
                 <div className="flex items-center gap-3">
+                    <NotificationBell />
                     <button
                         onClick={toggle}
                         aria-label="Ganti tema"

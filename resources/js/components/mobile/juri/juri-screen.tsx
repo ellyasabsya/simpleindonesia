@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import AppBar from '../app-bar';
 import AppBarButton from '../app-bar-button';
 import Screen from '../screen';
+import NotificationBell from '@/components/user/notification-bell';
 
 type Props = {
     title: string;
@@ -26,6 +27,7 @@ export default function JuriScreen({ title, judgeName, loggedIn, dark, toggleThe
                         back={loggedIn ? '/juri-saya' : undefined}
                         actions={
                             <>
+                                <NotificationBell />
                                 <AppBarButton onClick={toggleTheme} label="Ganti tema">
                                     {dark ? <Sun /> : <Moon />}
                                 </AppBarButton>

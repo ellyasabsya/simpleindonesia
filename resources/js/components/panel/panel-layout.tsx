@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/user/notification-bell';
 import { Toast } from '@/lib/toast';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Layers, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
@@ -153,6 +154,7 @@ export default function PanelLayout({ title, children }: { title: string; childr
                         </div>
 
                         <div className="flex items-center gap-3">
+                            <NotificationBell />
                             <button onClick={toggle} aria-label="Ganti tema" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-slate-700 shadow-sm transition hover:bg-white dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20">
                                 {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
                             </button>
