@@ -1,5 +1,6 @@
 import PanelLayout from '@/components/panel/panel-layout';
 import { Link, router, usePage } from '@inertiajs/react';
+import { createPortal } from 'react-dom';
 import { Activity, BarChart3, Calendar, CheckCircle2, ChevronRight, Clock, Gavel, History, Layers, Printer, ScanLine, Ticket, Users, UserX, Wallet, type LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 
@@ -258,11 +259,182 @@ function SubsTable({ subs }: { subs: Sub[] }) {
     );
 }
 
+const printFmt = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)} jt` : n >= 1000 ? `${Math.round(n / 1000)} rb` : String(n));
+
+function PrintLine({ data, color }: { data: { date: string; v: number }[]; color: string }) {
+    if (data.length === 0) return <div style={{ fontSize: '8pt', color: '#64748b' }}>Belum ada data.</div>;
+    const W = 320, H = 96, L = 38, R = 8, T = 8, B = 18;
+    const max = Math.max(1, ...data.map((d) => d.v));
+    const x = (i: number) => L + (data.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (data.length - 1));
+    const y = (v: number) => T + (H - T - B) * (1 - v / max);
+
+    return (
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+            <line x1={L} y1={y(0)} x2={W - R} y2={y(0)} stroke="#cbd5e1" strokeWidth="1" />
+            <line x1={L} y1={y(max)} x2={W - R} y2={y(max)} stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
+            <text x={L - 4} y={y(max) + 3} textAnchor="end" fontSize="9" fill="#64748b">{printFmt(max)}</text>
+            <text x={L - 4} y={y(0) + 3} textAnchor="end" fontSize="9" fill="#64748b">0</text>
+            {data.length > 1 && <polyline points={data.map((d, i) => `${x(i)},${y(d.v)}`).join(' ')} fill="none" stroke={color} strokeWidth="2" />}
+            {data.map((d, i) => <circle key={i} cx={x(i)} cy={y(d.v)} r="2.5" fill={color} />)}
+            <text x={x(0)} y={H - 4} textAnchor={data.length === 1 ? 'middle' : 'start'} fontSize="9" fill="#64748b">{data[0].date}</text>
+            {data.length > 1 && <text x={x(data.length - 1)} y={H - 4} textAnchor="end" fontSize="9" fill="#64748b">{data[data.length - 1].date}</text>}
+        </svg>
+    );
+}
+
+function PrintSec({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="lp-sec">
+            <h3>{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+function PrintRow({ l, v, bold = false, note }: { l: string; v: string; bold?: boolean; note?: string }) {
+    return (
+        <div className={`lp-row${bold ? ' lp-bold' : ''}`}>
+            <span>{l}{note ? <small> {note}</small> : null}</span>
+            <span>{v}</span>
+        </div>
+    );
+}
+
+/** Lembar khusus cetak (satu halaman): dipasang di body, tersembunyi di layar, satu-satunya yang tampil saat cetak. */
+function PrintSheet({ p, stats, orient, title }: { p: Props; stats: { label: string; value: string }[]; orient: 'portrait' | 'landscape'; title: string }) {
+    const { isParent, summary: s, types, cats, period, attendance, finance = null } = p;
+    const series = p.series ?? [];
+    const pay = p.payment ?? { lunas: s.lunas, menunggu: s.menunggu, batal: s.batal };
+    const fx = finance as (typeof finance & { sales?: number; share?: number; share_percent?: number; direct?: number; income?: number; shared_sources?: string[] }) | null;
+    const sharePct = fx?.share_percent ?? 0;
+    const net = fx?.income ?? finance?.gross ?? s.revenue;
+    const cols = orient === 'landscape' ? 3 : 2;
+    const periode = [period?.label, period?.from && period?.to ? `${period.from} s/d ${period.to}` : null].filter(Boolean).join(' · ');
+    const printed = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+
+    return (
+        <div id="lap-print-root">
+            <style>{`
+                #lap-print-root { display: none; }
+                @page { size: A4 ${orient}; margin: 10mm; }
+                @media print {
+                    html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+                    body > *:not(#lap-print-root) { display: none !important; }
+                    #lap-print-root { display: block !important; color: #0f172a; font-size: 9pt; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    #lap-print-root h1 { margin: 0; font-size: 15pt; color: ${NAVY}; }
+                    #lap-print-root h3 { margin: 0 0 4px; font-size: 9.5pt; color: ${NAVY}; }
+                    #lap-print-root .lp-kop { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid ${NAVY}; padding-bottom: 6px; margin-bottom: 8px; }
+                    #lap-print-root .lp-kop small { display: block; color: #475569; font-size: 8.5pt; }
+                    #lap-print-root .lp-cards { display: grid; grid-template-columns: repeat(${orient === 'landscape' ? 7 : 4}, 1fr); gap: 6px; margin-bottom: 8px; }
+                    #lap-print-root .lp-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 7px; }
+                    #lap-print-root .lp-card b { display: block; font-size: 12pt; color: ${NAVY}; }
+                    #lap-print-root .lp-card span { font-size: 7.5pt; color: #475569; }
+                    #lap-print-root .lp-grid { display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 8px; margin-bottom: 8px; }
+                    #lap-print-root .lp-sec { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; break-inside: avoid; }
+                    #lap-print-root .lp-row { display: flex; justify-content: space-between; gap: 8px; padding: 1.5px 0; border-bottom: 1px dotted #e2e8f0; }
+                    #lap-print-root .lp-row small { color: #64748b; font-size: 7.5pt; }
+                    #lap-print-root .lp-bold { font-weight: 800; }
+                    #lap-print-root table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+                    #lap-print-root th { background: #f1f5f9; text-align: left; }
+                    #lap-print-root th, #lap-print-root td { border: 1px solid #cbd5e1; padding: 2px 5px; }
+                    #lap-print-root td.r, #lap-print-root th.r { text-align: right; }
+                    #lap-print-root .lp-foot { margin-top: 6px; font-size: 7.5pt; color: #64748b; }
+                }
+            `}</style>
+
+            <div className="lp-kop">
+                <div>
+                    <h1>{isParent ? 'Laporan gabungan' : 'Laporan event'}</h1>
+                    {title ? <small>{title}</small> : null}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                    <small>{periode}</small>
+                    <small>Dicetak {printed}</small>
+                </div>
+            </div>
+
+            <div className="lp-cards">
+                {stats.map((c) => (
+                    <div key={c.label} className="lp-card"><span>{c.label}</span><b>{c.value}</b></div>
+                ))}
+            </div>
+
+            <div className="lp-grid">
+                <PrintSec title="Rekap keuangan">
+                    {finance ? (
+                        <>
+                            <PrintRow l="Penjualan" v={rp(fx?.sales ?? finance.gross)} note="tiket + voting" />
+                            {sharePct > 0 && <PrintRow l={`Bagi hasil ${sharePct}%`} v={`− ${rp(fx?.share ?? 0)}`} />}
+                            {(fx?.direct ?? 0) > 0 && <PrintRow l="Pemasukan langsung" v={rp(fx?.direct ?? 0)} note="transfer" />}
+                            <PrintRow l="Pendapatan bersih" v={rp(net)} bold />
+                            <PrintRow l="Biaya layanan" v={rp(finance.service_fee)} note="dibayar pembeli" />
+                            <PrintRow l="Pengeluaran" v={rp(finance.expense)} />
+                            <PrintRow l="Saldo" v={rp(finance.balance)} bold />
+                            {([['transfer', 'Transfer pendaftaran'], ['tiket', 'Penjualan tiket'], ['voting', 'Voting']] as [string, string][]).map(([k, label]) => (
+                                <PrintRow key={k} l={`${label} (${finance.bySource[k]?.n ?? 0})`} v={rp(finance.bySource[k]?.gross ?? 0)} />
+                            ))}
+                        </>
+                    ) : (
+                        <PrintRow l="Pendapatan bersih" v={rp(s.revenue)} bold />
+                    )}
+                </PrintSec>
+
+                <PrintSec title="Tren pendaftaran"><PrintLine color={TEAL} data={series.map((x) => ({ date: x.date, v: x.n }))} /></PrintSec>
+                <PrintSec title="Tren pendapatan bersih"><PrintLine color={NAVY} data={series.map((x) => ({ date: x.date, v: x.revenue }))} /></PrintSec>
+
+                <PrintSec title="Peserta per kategori">
+                    {cats.length === 0 ? <div style={{ color: '#64748b' }}>Belum ada peserta berkategori.</div> : cats.map((c) => <PrintRow key={c.name} l={c.name} v={String(c.n)} />)}
+                </PrintSec>
+
+                <PrintSec title="Kehadiran dan pembayaran">
+                    <PrintRow l="Hadir" v={`${attendance?.hadir ?? 0} dari ${attendance?.total ?? 0}${attendance?.pct != null ? ` (${attendance.pct}%)` : ''}`} />
+                    <PrintRow l="Lunas / terverifikasi" v={String(pay.lunas)} />
+                    <PrintRow l="Menunggu" v={String(pay.menunggu)} />
+                    <PrintRow l="Batal / kedaluwarsa" v={String(pay.batal)} />
+                </PrintSec>
+            </div>
+
+            {types.length > 0 && (
+                <PrintSec title="Rincian per jenis tiket">
+                    <table>
+                        <thead>
+                            <tr>
+                                {isParent && <th>Sub-event</th>}
+                                <th>Jenis tiket</th><th className="r">Harga</th><th className="r">Kuota</th><th className="r">Terjual</th><th className="r">Hadir</th><th className="r">Pendapatan bersih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {types.map((t, i) => (
+                                <tr key={i}>
+                                    {isParent && <td>{t.sub}</td>}
+                                    <td>{t.name}</td><td className="r">{rp(t.price)}</td><td className="r">{t.quota > 0 ? t.quota : '-'}</td><td className="r">{t.sold}</td><td className="r">{t.hadir}</td><td className="r">{rp(t.revenue)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </PrintSec>
+            )}
+
+            <div className="lp-foot">Pendapatan di laporan ini adalah pendapatan bersih: penjualan dikurangi bagi hasil (bila ada) ditambah pemasukan langsung.</div>
+        </div>
+    );
+}
+
 export default function Laporan(p: Props) {
     const unitMode: string = (p as any).unitMode ?? 'orang';
     const { isParent, summary: s, subs, types, cats, payment, period, prev, attendance, prevAttendance, activity = [], tabs = ['ringkasan'], finance = null } = p;
+    const fx = finance as (typeof finance & { sales?: number; share?: number; share_percent?: number; direct?: number; income?: number; shared_sources?: string[] }) | null;
     const url = usePage().url.split('?')[0];
     const [tab, setTab] = useState(tabs[0] ?? 'ringkasan');
+    const [orient, setOrient] = useState<'portrait' | 'landscape'>('portrait');
+    const [printMenu, setPrintMenu] = useState(false);
+    const pageProps = usePage().props as unknown as { event?: { title?: string; name?: string } };
+    const eventTitle = pageProps.event?.title ?? pageProps.event?.name ?? '';
+    const doPrint = (o: 'portrait' | 'landscape') => {
+        setOrient(o);
+        setPrintMenu(false);
+        setTimeout(() => window.print(), 150);
+    };
     const series = p.series ?? [];
     const days = period?.days ?? 0;
     const pct = attendance?.pct ?? null;
@@ -275,7 +447,7 @@ export default function Laporan(p: Props) {
         { label: 'Menunggu', value: s.menunggu.toLocaleString('id-ID'), Icon: Clock, tone: 'bg-amber-50 text-amber-600', d: <Delta cur={s.menunggu} prev={prev?.menunggu} upGood={false} /> },
         { label: 'Batal / kedaluwarsa', value: s.batal.toLocaleString('id-ID'), Icon: UserX, tone: 'bg-rose-50 text-rose-600', d: <Delta cur={s.batal} prev={prev?.batal} upGood={false} /> },
         { label: 'Total pengunjung', value: ((s as { visitors?: number }).visitors ?? 0).toLocaleString('id-ID'), Icon: Users, tone: 'bg-violet-50 text-violet-600', d: <Delta cur={(s as { visitors?: number }).visitors ?? 0} prev={(prev as { visitors?: number } | null)?.visitors} /> },
-        { label: 'Total pendapatan', value: rp(s.revenue), Icon: Wallet, tone: 'bg-teal-50 text-teal-600', d: <Delta cur={s.revenue} prev={prev?.revenue} /> },
+        { label: 'Pendapatan bersih', value: rp(s.revenue), Icon: Wallet, tone: 'bg-teal-50 text-teal-600', d: <Delta cur={s.revenue} prev={prev?.revenue} /> },
         {
             label: 'Tingkat kehadiran', value: pct === null ? '-' : `${pct}%`, Icon: ScanLine, tone: 'bg-sky-50 text-sky-600',
             d: pct !== null && prevAttendance?.pct != null
@@ -288,6 +460,7 @@ export default function Laporan(p: Props) {
 
     return (
         <PanelLayout title="Laporan">
+            {typeof document !== 'undefined' && createPortal(<PrintSheet p={p} stats={stats} orient={orient} title={eventTitle} />, document.body)}
             <div className="space-y-4 pb-24 md:space-y-5 md:pb-0">
                 <header className={`${card} flex flex-wrap items-center gap-4 p-4 md:p-5`}>
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: NAVY }}><BarChart3 className="size-5" /></span>
@@ -302,7 +475,16 @@ export default function Laporan(p: Props) {
                                 {PERIODS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
                             </select>
                         </label>
-                        <button type="button" onClick={() => window.print()} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold sm:w-auto" style={{ borderColor: TEAL, color: TEAL }}><Printer className="size-4" /> Cetak</button>
+                        <div className="relative w-full sm:w-auto">
+                            <button type="button" onClick={() => setPrintMenu((v) => !v)} aria-haspopup="menu" aria-expanded={printMenu} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold sm:w-auto" style={{ borderColor: TEAL, color: TEAL }}><Printer className="size-4" /> Cetak</button>
+                            {printMenu && (
+                                <div role="menu" className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-slate-900">
+                                    {([['portrait', 'Potret (tegak)'], ['landscape', 'Lanskap (mendatar)']] as ['portrait' | 'landscape', string][]).map(([o, l]) => (
+                                        <button key={o} type="button" role="menuitem" onClick={() => doPrint(o)} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/10">{l}</button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 
@@ -378,7 +560,10 @@ export default function Laporan(p: Props) {
                             <Panel title="Rekap keuangan" Icon={Wallet}>
                                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                     {([
-                                        ['Pendapatan', rp(finance.gross), 'tiket + transfer + voting'],
+                                        ['Penjualan', rp(fx?.sales ?? finance.gross), 'tiket + voting, tanpa biaya layanan'],
+                                        ...((fx?.share_percent ?? 0) > 0 ? ([['Bagi hasil ' + fx?.share_percent + '%', '− ' + rp(fx?.share ?? 0), 'dipotong dari penjualan tiket dan voting']] as [string, string, string][]) : []),
+                                        ...((fx?.direct ?? 0) > 0 ? ([['Pemasukan langsung', rp(fx?.direct ?? 0), 'transfer pendaftaran, masuk penuh']] as [string, string, string][]) : []),
+                                        ['Pendapatan bersih', rp(fx?.income ?? finance.gross), 'penjualan − bagi hasil + pemasukan langsung'],
                                         ['Biaya layanan', rp(finance.service_fee), 'dibayar pembeli, tidak mengurangi saldo'],
                                         ['Pengeluaran', rp(finance.expense), 'dicatat panitia'],
                                         ['Saldo', rp(finance.balance), 'pendapatan bersih dikurangi pengeluaran'],
@@ -394,7 +579,7 @@ export default function Laporan(p: Props) {
                                     {([['transfer', 'Transfer pendaftaran'], ['tiket', 'Penjualan tiket'], ['voting', 'Voting']] as [string, string][]).map(([k, label]) => (
                                         <li key={k} className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-white/10">
                                             <span className="font-semibold">{label} <span className="text-xs font-normal text-slate-500">({finance.bySource[k]?.n ?? 0} transaksi)</span></span>
-                                            <span className="font-extrabold tabular-nums">{rp(finance.bySource[k]?.gross ?? 0)}</span>
+                                            <span className="text-right"><span className="font-extrabold tabular-nums">{rp(finance.bySource[k]?.gross ?? 0)}</span>{(fx?.share_percent ?? 0) > 0 && fx?.shared_sources?.includes(k) && <span className="block text-[11px] font-normal text-slate-500">bagi hasil {fx?.share_percent}% = {rp(Math.round((finance.bySource[k]?.gross ?? 0) * (fx?.share_percent ?? 0) / 100))}</span>}</span>
                                         </li>
                                     ))}
                                 </ul>

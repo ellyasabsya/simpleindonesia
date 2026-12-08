@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Schema;
  * - pendapatan (income) = penjualan - bagi hasil - (MDR bila ditanggung penyelenggara) + pemasukan langsung.
  * - MDR_BORNE_BY mengikuti Revenue::report() (platform). Ubah di sini dan di Revenue.php secara bersamaan.
  * - Sumber uang baru: tambahkan di EventLedger::sync() lalu, bila kena bagi hasil, di SHARED_SOURCES.
+ * - REKAP KEUANGAN (Laporan > Keuangan): Penjualan (tiket + voting) - Bagi hasil (baris tampil hanya bila persen > 0)
+ *   + Pemasukan langsung (transfer, penuh ke penyelenggara) = Pendapatan bersih. Saldo = Pendapatan bersih - Pengeluaran.
+ *   Biaya layanan hanya keterangan (dibayar pembeli). MDR tidak ditampilkan. Angka rekap dibaca dari
+ *   EventLedger::summary(), yang memanggil forEvents(); halaman tidak boleh menghitung sendiri.
  */
 class EventFinance
 {

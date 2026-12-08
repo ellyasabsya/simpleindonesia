@@ -146,6 +146,11 @@ class EventLedger
         $out['share'] = $fin['share'];
         $out['entitlement'] = $fin['entitlement'];
         $out['balance'] = $fin['income'] - $out['expense'];
+        $out['sales'] = $fin['sales'];
+        $out['direct'] = $fin['direct'];
+        $out['income'] = $fin['income'];
+        $out['share_percent'] = (float) (collect($fin['perEvent'])->max('share_percent') ?? 0);
+        $out['shared_sources'] = EventFinance::SHARED_SOURCES;
 
         return $out;
     }

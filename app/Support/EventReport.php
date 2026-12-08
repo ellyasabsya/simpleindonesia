@@ -145,6 +145,10 @@ class EventReport
         $days = [];
         $catCount = [];
 
+        // Kategori peserta tiket: diambil dari jenis tiketnya.
+        $ticketCat = DB::table('ticket_types')->whereIn('event_id', $ids)->pluck('participant_category_id', 'id');
+        $catNames = DB::table('event_participant_categories')->whereIn('event_id', $ids)->pluck('name', 'id');
+
         // Pesanan tiket per sub-event, jenis tiket, dan kelompok status.
         $rows = $between(DB::table('ticket_orders')->whereIn('event_id', $ids), $oDate)
             ->selectRaw("event_id, ticket_type_id, $grp as g, $aud as aud, sum($qty) as q, sum(subtotal) as rev")
@@ -156,6 +160,11 @@ class EventReport
                 }
             } else {
                 $perSub[$r->event_id][$r->g] += (int) $r->q;
+                if ($r->g !== 'batal') {
+                    $cid = $ticketCat[$r->ticket_type_id] ?? null;
+                    $name = ($cid === null ? 'Tanpa kategori' : ($catNames[$cid] ?? 'Tanpa kategori')).($mixed ? ' · orang' : '');
+                    $catCount[$name] = ($catCount[$name] ?? 0) + (int) $r->q;
+                }
             }
             if ($r->g === 'lunas') {
                 $typeRev[$r->ticket_type_id] = ($typeRev[$r->ticket_type_id] ?? 0) + (int) $r->rev;
@@ -267,10 +276,13 @@ class EventReport
         // Uang: semua angka pendapatan dibaca dari buku kas (tiket, transfer, voting).
         EventLedger::sync($ids);
         $fin = EventLedger::summary($ids, $from, $to);
+        // Pendapatan di Laporan = pendapatan bersih (aturan baku EventFinance), sama dengan Dashboard dan Registrasi.
+        $net = EventFinance::forEvents($ids, $from, $to);
         foreach ($ids as $id) {
-            $perSub[$id]['revenue'] = (int) ($fin['perEvent'][$id] ?? 0);
+            $perSub[$id]['revenue'] = (int) ($net['perEvent'][$id]['income'] ?? 0);
         }
-        foreach (EventLedger::daily($ids, $from, $to, $this->day('occurred_at')) as $k => $v) {
+        $offsetMin = (int) $this->offset;
+        foreach (EventFinance::daily($ids, fn ($t) => Carbon::parse($t)->addMinutes($offsetMin)->format('Y-m-d'), $from, $to) as $k => $v) {
             $days[$k]['rev'] = (int) $v;
         }
 
@@ -304,7 +316,8 @@ class EventReport
                 'quota' => (int) $t->quota,
                 'sold' => (int) ($sold[$t->id] ?? 0),
                 'hadir' => (int) ($hadirType[$t->id] ?? 0),
-                'revenue' => (int) ($typeRev[$t->id] ?? 0),
+                'revenue' => (int) ($typeRev[$t->id] ?? 0)
+                    - (int) round(($typeRev[$t->id] ?? 0) * (float) ($net['perEvent'][$t->event_id]['share_percent'] ?? 0) / 100),
             ])->values()->all();
 
         return [
