@@ -11,7 +11,12 @@ use Illuminate\Support\Facades\DB;
  * Daftar calon penerima sertifikat satu event (induk + sub-event) dengan kunci stabil.
  *
  * Aturan penerima:
- * - Peserta = satu baris per orang. Lomba tim: anggota tim (team_invitations diterima), bukan akun pendaftar. Pengunjung (tiket) tidak dapat.
+ * - Peserta = satu baris per orang. Lomba tim: anggota tim (team_invitations diterima), bukan akun pendaftar.
+ * - Peserta lewat tiket: pemegang tiket (ticket_holders) dari pesanan berstatus lunas, hanya untuk jenis tiket
+ *   peserta (ParticipantTickets::typeIds). Tiket pengunjung/umum tidak dapat. Tanpa syarat check-in.
+ * - Satu orang satu sertifikat: pendaftaran form dan tiket dengan akun yang sama digabung. Pembeli tiket
+ *   hanya digabung ke akunnya bila pemegang tiketnya adalah pembeli itu sendiri (pesanan 1 tiket atau nama sama);
+ *   pemegang lain dalam pesanan gabungan tampil tanpa akun, dikunci dari participant_code.
  * - Juri dan panitia tidak otomatis: ditambahkan manual lewat "Tambah penerima".
  * - Juara 1-3 otomatis setelah penilaian dikunci.
  *
@@ -20,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 class CertificateRecipients
 {
     private const APPROVED = ['terdaftar'];
+
+    private const TICKET_PAID = 'lunas';
 
     public static function all(Event $event): Collection
     {
@@ -55,6 +62,7 @@ class CertificateRecipients
     /**
      * Peserta per orang. Lomba individu: pendaftar. Lomba tim: anggota tim yang sudah menerima undangan
      * (akun pendaftar/ketua pendaftaran tidak ikut kecuali dia sendiri tercatat sebagai anggota).
+     * Tiket peserta: pemegang tiket dari pesanan lunas.
      */
     private static function participants(array $ids): Collection
     {
@@ -80,12 +88,41 @@ class CertificateRecipients
                 ->get(['ti.user_id', 'ti.participant_code as ti_code', 'rt.participant_code as rt_code', 'rt.reg_code as rt_reg'])
             : collect();
 
+        // Pemegang tiket peserta dari pesanan lunas (satu baris per orang).
+        $ticketTypeIds = ParticipantTickets::typeIds($ids);
+        $holders = $ticketTypeIds
+            ? DB::table('ticket_holders as h')
+                ->join('ticket_orders as o', 'o.id', '=', 'h.ticket_order_id')
+                ->whereIn('h.event_id', $ids)
+                ->whereIn('h.ticket_type_id', $ticketTypeIds)
+                ->where('o.status', self::TICKET_PAID)
+                ->orderBy('h.id')
+                ->get(['h.id', 'h.code', 'h.reg_code', 'h.participant_code', 'h.holder_name', 'o.user_id', 'o.buyer_name', 'o.buyer_email', 'o.quantity'])
+            : collect();
+
         $entries = collect();
         foreach ($solo->filter(fn ($r) => $r->user_id) as $r) {
             $entries->push(['uid' => (int) $r->user_id, 'code' => (string) ($r->participant_code ?: $r->reg_code), 'name' => $r->contact_name, 'email' => $r->contact_email]);
         }
         foreach ($members as $m) {
             $entries->push(['uid' => (int) $m->user_id, 'code' => (string) ($m->ti_code ?: $m->rt_code ?: $m->rt_reg), 'name' => null, 'email' => null]);
+        }
+
+        $ticketGuests = collect();
+        foreach ($holders as $h) {
+            $code = (string) ($h->participant_code ?: $h->reg_code ?: $h->code);
+            $holderName = trim((string) $h->holder_name);
+            $isBuyer = (int) $h->quantity <= 1
+                || $holderName === ''
+                || mb_strtolower($holderName) === mb_strtolower(trim((string) $h->buyer_name));
+            $name = $holderName !== '' ? $holderName : $h->buyer_name;
+            $email = $isBuyer ? $h->buyer_email : null;
+
+            if ($h->user_id && $isBuyer) {
+                $entries->push(['uid' => (int) $h->user_id, 'code' => $code, 'name' => $name, 'email' => $email]);
+            } else {
+                $ticketGuests->push(['code' => $code, 'name' => $name, 'email' => $email]);
+            }
         }
 
         $users = DB::table('users')
@@ -110,7 +147,14 @@ class CertificateRecipients
             $r->contact_email, null, null, 'Tanpa akun'
         ));
 
-        return $perUser->concat($tanpaAkun)->values();
+        // Pemegang tiket tanpa akun (atau bukan pembeli): satu orang satu baris menurut participant_code.
+        $tiketTanpaAkun = $ticketGuests->groupBy('code')->map(function ($g, $code) {
+            $first = $g->first();
+
+            return self::row('peserta', 'tix:'.$code, $first['name'], (string) $code, 'Tiket', $first['email'], null, null, 'Tanpa akun');
+        })->values();
+
+        return $perUser->concat($tanpaAkun)->concat($tiketTanpaAkun)->values();
     }
 
     /** Juara 1-3 dari sistem penilaian yang ada, hanya setelah dikunci/final. */
