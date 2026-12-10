@@ -1,3 +1,4 @@
+import { Player, Players } from '@/components/panel/players';
 import { Pack, PackOrder, sortPacks } from '@/components/panel/pack-order';
 import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
@@ -9,7 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 
 type Active = { id: number; question: string; showResults: boolean; remaining: number | null; total: number; options: { id: number; label: string; votes: number | null }[] };
-type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
+type Props = { players: Player[]; eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
 const CSS = `
@@ -34,8 +35,8 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
     );
 }
 
-export default function LivePolling({ eventId, eventTitle, active, ids: raw, packOf, packs }: Props) {
-    usePoll(2000, { only: ['active', 'ids', 'packOf', 'packs'] });
+export default function LivePolling({ players, eventId, eventTitle, active, ids: raw, packOf, packs }: Props) {
+    usePoll(2000, { only: ['players', 'active', 'ids', 'packOf', 'packs'] });
     const left = useCountdown(active?.remaining ?? null);
     const base = `/panel/event/${eventId}/games/live-polling`;
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/polling/${eventId}`;
@@ -99,6 +100,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, pac
                     </div>
                     <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300"><QRCodeSVG value={link} size={240} /></div>
                     <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
+                    <Players players={players} href={`${base}/players`} />
                     <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-20 animate-pulse items-center gap-3 rounded-full bg-amber-400 px-16 text-3xl font-black text-slate-900 shadow-[0_8px_0_rgba(0,0,0,0.3)] active:translate-y-2 active:shadow-none disabled:opacity-40">
                         <Play className="h-8 w-8 fill-slate-900" /> Mulai
                     </button>

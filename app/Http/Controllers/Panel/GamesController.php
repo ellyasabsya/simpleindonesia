@@ -38,6 +38,7 @@ class GamesController extends EventScopedController
         }
 
         return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active,
+            'players' => $this->players($event)->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'joined' => $u->joined_at, 'answered' => (int) $u->answered]),
             'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id'),
             'packOf' => $this->questions($event)->get(['q.id as qid', 'p.id as pack'])->pluck('pack', 'qid'),
             'packs' => $this->packs($event)]);
@@ -214,6 +215,33 @@ class GamesController extends EventScopedController
     {
         return $this->questions($event)->selectRaw('p.id as id, p.title as title, count(*) as n')
             ->groupBy('p.id', 'p.title')->orderBy('p.id')->get();
+    }
+
+    private function players(Event $event)
+    {
+        return DB::table('live_poll_players as l')->join('users as u', 'u.id', '=', 'l.user_id')
+            ->where('l.event_id', $event->id)->orderBy('l.joined_at')
+            ->select('u.id', 'u.name', 'u.email', 'l.joined_at')
+            ->selectSub($this->questions($event)->join('live_poll_responses as r', 'r.live_poll_question_id', '=', 'q.id')
+                ->whereColumn('r.user_id', 'u.id')->selectRaw('count(*)'), 'answered')
+            ->get();
+    }
+
+    public function exportPlayers(Request $request, Event $event)
+    {
+        $this->guard($request);
+        $rows = $this->players($event);
+        $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($rows, $safe) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Nama', 'Email', 'Bergabung', 'Soal dijawab']);
+            foreach ($rows as $r) {
+                fputcsv($out, [$safe($r->name), $safe($r->email), $r->joined_at, $r->answered]);
+            }
+            fclose($out);
+        }, "pemain-game-{$event->id}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private function questions(Event $event)

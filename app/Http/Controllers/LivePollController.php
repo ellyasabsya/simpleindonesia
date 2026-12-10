@@ -13,6 +13,7 @@ class LivePollController extends Controller
     public function show(Request $request, Event $event)
     {
         $this->guard($request, $event);
+        DB::table('live_poll_players')->insertOrIgnore(['event_id' => $event->id, 'user_id' => $request->user()->id, 'joined_at' => now()]);
         $q = $this->questions($event)->where('q.is_active', true)->first(['q.id', 'q.question', 'q.type', 'q.closes_at']);
 
         return Inertia::render('polling-join', [
