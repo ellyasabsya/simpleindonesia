@@ -321,6 +321,9 @@ Route::middleware([
         Route::post('event/{event}/games/live-polling/questions/{question}/show', [\App\Http\Controllers\Panel\GamesController::class, 'toggle'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
         Route::put('event/{event}/games/live-polling/questions/{question}', [\App\Http\Controllers\Panel\GamesController::class, 'update'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
         Route::delete('event/{event}/games/live-polling/questions/{question}', [\App\Http\Controllers\Panel\GamesController::class, 'destroy'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/live-polling/questions/{question}/results', [\App\Http\Controllers\Panel\GamesController::class, 'results'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
+        Route::get('event/{event}/games/live-polling/export', [\App\Http\Controllers\Panel\GamesController::class, 'export'])->whereNumber('event')->middleware('throttle:10,1');
+        Route::post('event/{event}/games/live-polling/questions/{question}/timer', [\App\Http\Controllers\Panel\GamesController::class, 'timer'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
         Route::get('event/{event}/games/live-polling', [\App\Http\Controllers\Panel\GamesController::class, 'polling'])->whereNumber('event')->name('event.games.polling');
         Route::get('event/{event}/games', [\App\Http\Controllers\Panel\GamesController::class, 'index'])->whereNumber('event')->name('event.games');
         Route::get('event/{event}/{menu}', [\App\Http\Controllers\Panel\EventDashboardController::class, 'menu'])->name('event.menu');
@@ -503,3 +506,9 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])
         Route::patch('komentar-kiriman/{comment}/abaikan', [\App\Http\Controllers\Admin\PostModerationController::class, 'dismissComment'])->whereNumber('comment')->name('komentar-kiriman.abaikan');
         Route::delete('komentar-kiriman/{comment}', [\App\Http\Controllers\Admin\PostModerationController::class, 'destroyComment'])->whereNumber('comment')->name('komentar-kiriman.hapus');
     });
+
+// Live Polling: halaman peserta
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/polling/{event}', [\App\Http\Controllers\LivePollController::class, 'show'])->whereNumber('event');
+    Route::post('/polling/{event}', [\App\Http\Controllers\LivePollController::class, 'store'])->whereNumber('event')->middleware('throttle:30,1');
+});

@@ -18,16 +18,35 @@ class GamesController extends EventScopedController
     public function polling(Request $request, Event $event)
     {
         $this->guard($request);
-        $q = $this->questions($event)->where('q.is_active', true)->first(['q.id', 'q.question']);
-
-        return $this->render('panel/events/games-polling', $event, [
-            'eventId' => $event->id,
-            'eventTitle' => $event->title,
-            'active' => $q ? [
+        $q = $this->questions($event)->where('q.is_active', true)->first(['q.id', 'q.question', 'q.show_results', 'q.closes_at']);
+        $active = null;
+        if ($q) {
+            $show = (bool) $q->show_results;
+            $votes = DB::table('live_poll_answers as a')->join('live_poll_responses as r', 'r.id', '=', 'a.live_poll_response_id')
+                ->where('r.live_poll_question_id', $q->id)->selectRaw('a.live_poll_option_id as o, count(*) as n')
+                ->groupBy('a.live_poll_option_id')->pluck('n', 'o');
+            $active = [
+                'id' => $q->id,
                 'question' => $q->question,
-                'options' => DB::table('live_poll_options')->where('live_poll_question_id', $q->id)->orderBy('id')->pluck('label'),
-            ] : null,
-        ]);
+                'showResults' => $show,
+                'remaining' => \App\Http\Controllers\LivePollController::left($q->closes_at),
+                'total' => DB::table('live_poll_responses')->where('live_poll_question_id', $q->id)->count(),
+                'options' => DB::table('live_poll_options')->where('live_poll_question_id', $q->id)->orderBy('id')->get()
+                    ->map(fn ($o) => ['id' => $o->id, 'label' => $o->label, 'votes' => $show ? (int) ($votes[$o->id] ?? 0) : null]),
+            ];
+        }
+
+        return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active]);
+    }
+
+    public function results(Request $request, Event $event, int $question)
+    {
+        $this->guard($request);
+        abort_unless($this->questions($event)->where('q.id', $question)->where('q.is_active', true)->exists(), 404);
+        $now = (bool) DB::table('live_poll_questions')->where('id', $question)->value('show_results');
+        DB::table('live_poll_questions')->where('id', $question)->update(['show_results' => ! $now]);
+
+        return back();
     }
 
     public function manage(Request $request, Event $event)
@@ -84,6 +103,9 @@ class GamesController extends EventScopedController
         $this->guard($request);
         abort_unless($this->questions($event)->where('q.id', $question)->exists(), 404);
         [$data, $options] = $this->input($request);
+        if (DB::table('live_poll_responses')->where('live_poll_question_id', $question)->exists()) {
+            throw ValidationException::withMessages(['options' => 'Pertanyaan yang sudah dijawab tidak bisa diubah.']);
+        }
 
         DB::transaction(function () use ($question, $data, $options) {
             DB::table('live_poll_questions')->where('id', $question)
@@ -111,6 +133,44 @@ class GamesController extends EventScopedController
         return [$data, $options];
     }
 
+    public function timer(Request $request, Event $event, int $question)
+    {
+        $this->guard($request);
+        abort_unless($this->questions($event)->where('q.id', $question)->where('q.is_active', true)->exists(), 404);
+        $data = $request->validate(['seconds' => ['nullable', 'integer', Rule::in([0, 30, 60, 120])]]);
+        $seconds = $data['seconds'] ?? null;
+        DB::table('live_poll_questions')->where('id', $question)
+            ->update(['closes_at' => $seconds === null ? null : now()->addSeconds((int) $seconds)]);
+
+        return back();
+    }
+
+    public function export(Request $request, Event $event)
+    {
+        $this->guard($request);
+        $rows = DB::table('live_poll_options as o')
+            ->join('live_poll_questions as q', 'q.id', '=', 'o.live_poll_question_id')
+            ->join('live_polls as p', 'p.id', '=', 'q.live_poll_id')
+            ->where('p.event_id', $event->id)
+            ->orderBy('p.id')->orderBy('q.id')->orderBy('o.id')
+            ->selectRaw('p.title, q.question, o.label, q.created_at,
+                (select count(*) from live_poll_answers a where a.live_poll_option_id = o.id) as votes,
+                (select count(*) from live_poll_responses r where r.live_poll_question_id = q.id) as total')
+            ->get();
+        $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($rows, $safe) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Polling', 'Pertanyaan', 'Pilihan', 'Suara', 'Persen', 'Total penjawab', 'Dibuat']);
+            foreach ($rows as $r) {
+                fputcsv($out, [$safe($r->title), $safe($r->question), $safe($r->label), $r->votes,
+                    $r->total ? round($r->votes / $r->total * 100, 1) : 0, $r->total, $r->created_at]);
+            }
+            fclose($out);
+        }, "hasil-polling-{$event->id}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function toggle(Request $request, Event $event, int $question)
     {
         $this->guard($request);
@@ -120,7 +180,7 @@ class GamesController extends EventScopedController
             $was = (bool) DB::table('live_poll_questions')->where('id', $question)->value('is_active');
             DB::table('live_poll_questions')
                 ->whereIn('live_poll_id', DB::table('live_polls')->where('event_id', $event->id)->select('id'))
-                ->update(['is_active' => false]);
+                ->update(['is_active' => false, 'show_results' => false, 'closes_at' => null]);
             if (! $was) {
                 DB::table('live_poll_questions')->where('id', $question)->update(['is_active' => true]);
             }
