@@ -317,6 +317,7 @@ Route::middleware([
         });
         Route::get('event/{event}/games/live-polling/kelola', [\App\Http\Controllers\Panel\GamesController::class, 'manage'])->whereNumber('event');
         Route::post('event/{event}/games/live-polling/polls', [\App\Http\Controllers\Panel\GamesController::class, 'storePoll'])->whereNumber('event')->middleware('throttle:60,1');
+        Route::delete('event/{event}/games/live-polling/polls/{poll}', [\App\Http\Controllers\Panel\GamesController::class, 'destroyPoll'])->whereNumber(['event', 'poll'])->middleware('throttle:60,1');
         Route::post('event/{event}/games/live-polling/polls/{poll}/questions', [\App\Http\Controllers\Panel\GamesController::class, 'storeQuestion'])->whereNumber(['event', 'poll'])->middleware('throttle:60,1');
         Route::post('event/{event}/games/live-polling/questions/{question}/show', [\App\Http\Controllers\Panel\GamesController::class, 'toggle'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
         Route::put('event/{event}/games/live-polling/questions/{question}', [\App\Http\Controllers\Panel\GamesController::class, 'update'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');

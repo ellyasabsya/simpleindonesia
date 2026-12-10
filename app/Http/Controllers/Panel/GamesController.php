@@ -100,6 +100,14 @@ class GamesController extends EventScopedController
         return back();
     }
 
+    public function destroyPoll(Request $request, Event $event, int $poll)
+    {
+        $this->guard($request);
+        abort_unless(DB::table('live_polls')->where('id', $poll)->where('event_id', $event->id)->delete(), 404);
+
+        return back();
+    }
+
     public function update(Request $request, Event $event, int $question)
     {
         $this->guard($request);
