@@ -112,7 +112,7 @@ export default function LivePolling({ isPublic, players, eventId, eventTitle, ac
                     </div>
                     <div className="flex flex-col items-center gap-3 text-center">
                         <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300">
-                            <QRCodeSVG value={link} size={420} className="h-[min(40vh,420px)] w-[min(40vh,420px)] max-w-full" />
+                            <QRCodeSVG value={link} size={420} className="h-[min(36vh,420px)] w-[min(36vh,420px)] max-w-full" />
                         </div>
                         <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
                         <Share link={link} title={eventTitle} base={base} isPublic={isPublic} />
