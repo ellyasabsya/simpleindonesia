@@ -1,4 +1,4 @@
-import { TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
+import { NAMES, TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
 import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
 import { DURATIONS, useAutopilot } from '@/lib/use-autopilot';
@@ -40,7 +40,13 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
     const base = `/panel/event/${eventId}/games/live-polling`;
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/polling/${eventId}`;
     const [order, setOrder] = useSaved(`${base}:order`, TYPE_ORDER);
-    const ids = [...raw].sort((a, b) => order.indexOf(types[a]) - order.indexOf(types[b]));
+    const counts: Record<string, number> = {};
+    Object.values(types).forEach((t) => (counts[t] = (counts[t] ?? 0) + 1));
+    const games = order.filter((t) => counts[t]);
+    const [pick, setPick] = useSaved(`${base}:game`, '');
+    const current = active ? types[active.id] : games.includes(pick) ? pick : games[0];
+    const ids = raw.filter((id) => types[id] === current);
+    const nextGame = games[games.indexOf(current) + 1] ?? games[0];
     const game = useAutopilot(base, active, ids, left);
     const [menu, setMenu] = useState(false);
     const [qr, setQr] = useSaved(`${base}:qr`, true);
@@ -86,6 +92,13 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                 <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 text-center">
                     <h1 className="text-6xl font-black drop-shadow-[0_8px_0_rgba(0,0,0,0.3)] md:text-8xl" style={{ animation: 'bob 3s ease-in-out infinite' }}>Live Polling</h1>
                     <p className="-mt-4 text-3xl font-bold text-amber-300">{eventTitle}</p>
+                    <div className="flex flex-wrap justify-center gap-3">
+                        {games.map((t, i) => (
+                            <button key={t} type="button" aria-pressed={t === current} onClick={() => setPick(t)} className={`rounded-2xl px-5 py-3 font-black ${t === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
+                                Game {i + 1}: {NAMES[t]} ({counts[t]})
+                            </button>
+                        ))}
+                    </div>
                     <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300"><QRCodeSVG value={link} size={240} /></div>
                     <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
                     <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-20 animate-pulse items-center gap-3 rounded-full bg-amber-400 px-16 text-3xl font-black text-slate-900 shadow-[0_8px_0_rgba(0,0,0,0.3)] active:translate-y-2 active:shadow-none disabled:opacity-40">
@@ -128,7 +141,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                             {game.running ? <Pause /> : <Play />}
                         </button>
                         {!game.running && (
-                            <button type="button" className={`${round} !h-16 !w-16`} aria-label={index < ids.length - 1 ? 'Berikutnya' : 'Selesai'} title={index < ids.length - 1 ? 'Berikutnya' : 'Selesai'} onClick={() => post(`${ids[index + 1] ?? active.id}/show`)}>
+                            <button type="button" className={`${round} !h-16 !w-16`} aria-label={index < ids.length - 1 ? 'Berikutnya' : 'Selesai'} title={index < ids.length - 1 ? 'Berikutnya' : 'Selesai'} onClick={() => { if (index === ids.length - 1) setPick(nextGame); post(`${ids[index + 1] ?? active.id}/show`); }}>
                                 <ArrowRight />
                             </button>
                         )}
@@ -149,7 +162,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                     style={{ left: `${(i * 37) % 100}%`, transform: 'translateY(-10vh)', animation: `fall ${2 + (i % 5) * 0.4}s ${(i % 10) * 0.15}s linear forwards` }} />
             ))}
             {game.done && (
-                <button type="button" onClick={() => game.setDone(false)} className="fixed inset-0 z-40 grid place-items-center bg-indigo-950/85">
+                <button type="button" onClick={() => { game.setDone(false); setPick(nextGame); if (active) post(`${active.id}/show`); }} className="fixed inset-0 z-40 grid place-items-center bg-indigo-950/85">
                     <span className="text-6xl font-black md:text-8xl" style={{ animation: 'rise .8s both' }}>🏆 Game selesai!<small className="mt-4 block text-xl">Klik untuk menutup</small></span>
                 </button>
             )}
@@ -175,7 +188,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                             {!active && <Switch label="Soal jalan otomatis" on={game.auto} onChange={game.setAuto} />}
                             <Switch label="QR di layar soal" on={qr} onChange={setQr} />
                         </div>
-                        {!active && <TypeOrder order={order} onChange={setOrder} />}
+                        {!active && <TypeOrder order={order} onChange={setOrder} counts={counts} onPlay={(t) => { setPick(t); setMenu(false); }} />}
                         <div className="mt-5 grid grid-cols-2 gap-3">
                             {active && (
                                 <>

@@ -1,7 +1,7 @@
 import { TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
 import PanelLayout from '@/components/panel/panel-layout';
 import { useSaved } from '@/lib/use-saved';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { BarChart3, CircleHelp, Dices, Grid3x3, Image as ImageIcon, Pencil, Play, Settings, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -26,7 +26,8 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
     );
 }
 
-function PollingSettings({ base, onClose }: { base: string; onClose: () => void }) {
+function PollingSettings({ base, counts, onClose }: { base: string; counts: Record<string, number>; onClose: () => void }) {
+    const [, setPick] = useSaved(`${base}:game`, '');
     const [secs, setSecs] = useSaved(`${base}:secs`, 30);
     const [auto, setAuto] = useSaved(`${base}:auto`, true);
     const [qr, setQr] = useSaved(`${base}:qr`, true);
@@ -53,7 +54,7 @@ function PollingSettings({ base, onClose }: { base: string; onClose: () => void 
                     <Switch label="Soal jalan otomatis" on={auto} onChange={setAuto} />
                     <Switch label="QR di layar soal" on={qr} onChange={setQr} />
                 </div>
-                <TypeOrder order={order} onChange={setOrder} />
+                <TypeOrder order={order} onChange={setOrder} counts={counts} onPlay={(t) => { setPick(t); router.visit(base); }} />
                 <div className="mt-5 grid grid-cols-2 gap-3">
                     <Link href={`${base}/kelola`} className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-4 font-bold hover:bg-white/20"><Pencil className="h-5 w-5" /> Kelola soal</Link>
                     <Link href={base} className="flex items-center justify-center gap-2 rounded-2xl bg-amber-400 py-4 font-black text-slate-900"><Play className="h-5 w-5" /> Mainkan</Link>
@@ -66,6 +67,7 @@ function PollingSettings({ base, onClose }: { base: string; onClose: () => void 
 export default function Games() {
     const base = usePage().url.split('?')[0].replace(/\/+$/, '');
     const [settings, setSettings] = useState(false);
+    const counts = (usePage().props.counts ?? {}) as Record<string, number>;
 
     return (
         <PanelLayout title="Games">
@@ -97,7 +99,7 @@ export default function Games() {
                     );
                 })}
             </div>
-            {settings && <PollingSettings base={`${base}/live-polling`} onClose={() => setSettings(false)} />}
+            {settings && <PollingSettings base={`${base}/live-polling`} counts={counts} onClose={() => setSettings(false)} />}
         </PanelLayout>
     );
 }

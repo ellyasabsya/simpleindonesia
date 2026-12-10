@@ -12,7 +12,8 @@ class GamesController extends EventScopedController
 {
     public function index(Event $event)
     {
-        return $this->render('panel/events/games', $event, ['eventId' => $event->id]);
+        return $this->render('panel/events/games', $event, ['eventId' => $event->id,
+            'counts' => $this->questions($event)->selectRaw('q.type as type, count(*) as n')->groupBy('q.type')->pluck('n', 'type')]);
     }
 
     public function polling(Request $request, Event $event)
