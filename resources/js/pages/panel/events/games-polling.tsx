@@ -1,4 +1,4 @@
-import { Player, Players } from '@/components/panel/players';
+import { Bubbles, Player, Players } from '@/components/panel/players';
 import { Pack, PackOrder, sortPacks } from '@/components/panel/pack-order';
 import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
@@ -86,6 +86,8 @@ export default function LivePolling({ players, eventId, eventTitle, active, ids:
                     <button type="button" className={round} aria-label="Pengaturan" title="Pengaturan" onClick={() => setMenu(true)}><Settings /></button>
                 </div>
             </header>
+
+            {!active && <Bubbles players={players} />}
 
             {!active ? (
                 <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 md:grid-cols-[1fr_auto]">
