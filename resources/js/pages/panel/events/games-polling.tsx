@@ -88,23 +88,31 @@ export default function LivePolling({ players, eventId, eventTitle, active, ids:
             </header>
 
             {!active ? (
-                <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 text-center">
-                    <h1 className="text-6xl font-black drop-shadow-[0_8px_0_rgba(0,0,0,0.3)] md:text-8xl" style={{ animation: 'bob 3s ease-in-out infinite' }}>Live Polling</h1>
-                    <p className="-mt-4 text-3xl font-bold text-amber-300">{eventTitle}</p>
-                    <div className="flex flex-wrap justify-center gap-3">
-                        {games.map((g, i) => (
-                            <button key={g.id} type="button" aria-pressed={g.id === current} onClick={() => setPick(g.id)} className={`rounded-2xl px-5 py-3 font-black ${g.id === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
-                                Game {i + 1}: {g.title} ({g.n})
-                            </button>
-                        ))}
+                <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 md:grid-cols-[1fr_auto]">
+                    <div className="flex min-w-0 flex-col items-center gap-5 text-center md:items-start md:text-left">
+                        <div>
+                            <h1 className="text-5xl font-black drop-shadow-[0_6px_0_rgba(0,0,0,0.3)] lg:text-7xl">Live Polling</h1>
+                            <p className="mt-2 text-2xl font-bold text-amber-300">{eventTitle}</p>
+                        </div>
+                        <div className="flex max-h-[20vh] flex-wrap justify-center gap-3 overflow-y-auto md:justify-start">
+                            {games.map((g, i) => (
+                                <button key={g.id} type="button" aria-pressed={g.id === current} onClick={() => setPick(g.id)} className={`rounded-2xl px-5 py-3 font-black ${g.id === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
+                                    Game {i + 1}: {g.title} ({g.n})
+                                </button>
+                            ))}
+                        </div>
+                        <Players players={players} href={`${base}/players`} />
+                        <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-16 items-center gap-3 rounded-full bg-amber-400 px-14 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] active:translate-y-1 active:shadow-none disabled:opacity-40">
+                            <Play className="h-7 w-7 fill-slate-900" /> Mulai
+                        </button>
+                        {!ids.length && <p>Belum ada soal. Buat lewat tombol pengaturan.</p>}
                     </div>
-                    <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300"><QRCodeSVG value={link} size={240} /></div>
-                    <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
-                    <Players players={players} href={`${base}/players`} />
-                    <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-20 animate-pulse items-center gap-3 rounded-full bg-amber-400 px-16 text-3xl font-black text-slate-900 shadow-[0_8px_0_rgba(0,0,0,0.3)] active:translate-y-2 active:shadow-none disabled:opacity-40">
-                        <Play className="h-8 w-8 fill-slate-900" /> Mulai
-                    </button>
-                    {!ids.length && <p>Belum ada soal. Buat lewat tombol pengaturan.</p>}
+                    <div className="flex flex-col items-center gap-3 text-center">
+                        <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300">
+                            <QRCodeSVG value={link} size={420} className="h-[min(52vh,420px)] w-[min(52vh,420px)] max-w-full" />
+                        </div>
+                        <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
+                    </div>
                 </main>
             ) : (
                 <main key={active.id} className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-6 py-4">

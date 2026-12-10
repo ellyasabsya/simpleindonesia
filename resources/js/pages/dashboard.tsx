@@ -81,7 +81,7 @@ function Scanner({ onResult }: { onResult: (t: string) => void }) {
             if (!alive) return;
             scanner = new Html5Qrcode('qr-reader');
             scanner
-                .start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, (t: string) => onResult(t), () => {})
+                .start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, (t: string) => { const g = t.match(/\/polling\/(\d+)\/?$/); if (g) window.location.assign(`/polling/${g[1]}`); else onResult(t); }, () => {})
                 .catch(() => setErr('Kamera tidak bisa diakses. Izinkan akses kamera di browser, lalu coba lagi.'));
         });
         return () => {
@@ -92,7 +92,7 @@ function Scanner({ onResult }: { onResult: (t: string) => void }) {
     return (
         <div>
             <div id="qr-reader" className="overflow-hidden rounded-2xl bg-slate-900" />
-            {err ? <p className="mt-3 text-sm text-rose-500">{err}</p> : <p className="mt-3 text-center text-sm text-slate-500">Arahkan kamera ke QR pengguna yang ingin diikuti.</p>}
+            {err ? <p className="mt-3 text-sm text-rose-500">{err}</p> : <p className="mt-3 text-center text-sm text-slate-500">Arahkan kamera ke QR pengguna atau QR game.</p>}
         </div>
     );
 }
