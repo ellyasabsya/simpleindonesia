@@ -36,7 +36,8 @@ class GamesController extends EventScopedController
             ];
         }
 
-        return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active]);
+        return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active,
+            'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id')]);
     }
 
     public function results(Request $request, Event $event, int $question)
