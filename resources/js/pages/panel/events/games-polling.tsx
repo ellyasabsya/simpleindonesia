@@ -1,3 +1,4 @@
+import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
 import { DURATIONS, useAutopilot } from '@/lib/use-autopilot';
 import { useCountdown } from '@/lib/use-countdown';
@@ -10,7 +11,6 @@ type Active = { id: number; question: string; showResults: boolean; remaining: n
 type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[] };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
-const row = 'flex w-full items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 font-bold hover:bg-slate-200 disabled:opacity-40';
 const CSS = `
 @keyframes rise{from{opacity:0;transform:translateY(60px) scale(.8)}60%{transform:translateY(-8px) scale(1.03)}to{opacity:1;transform:none}}
 @keyframes beat{from{transform:scale(1.5)}to{transform:scale(1)}}
@@ -20,6 +20,19 @@ const CSS = `
 @keyframes fall{from{transform:translateY(-10vh)}to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}`;
 
+const tile = 'flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-4 text-sm font-bold transition hover:bg-white/20 disabled:opacity-30';
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+    return (
+        <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center justify-between py-4 text-left font-bold">
+            {label}
+            <span className={`h-8 w-14 rounded-full p-1 transition ${on ? 'bg-emerald-400' : 'bg-white/25'}`}>
+                <span className={`block h-6 w-6 rounded-full bg-white shadow transition ${on ? 'translate-x-6' : ''}`} />
+            </span>
+        </button>
+    );
+}
+
 export default function LivePolling({ eventId, eventTitle, active, ids }: Props) {
     usePoll(2000, { only: ['active', 'ids'] });
     const left = useCountdown(active?.remaining ?? null);
@@ -27,7 +40,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids }: Props)
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/polling/${eventId}`;
     const game = useAutopilot(base, active, ids, left);
     const [menu, setMenu] = useState(false);
-    const [qr, setQr] = useState(true);
+    const [qr, setQr] = useSaved(`${base}:qr`, true);
     const [full, setFull] = useState(false);
 
     useEffect(() => {
@@ -68,7 +81,8 @@ export default function LivePolling({ eventId, eventTitle, active, ids }: Props)
 
             {!active ? (
                 <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 text-center">
-                    <h1 className="text-6xl font-black drop-shadow-[0_8px_0_rgba(0,0,0,0.3)] md:text-8xl" style={{ animation: 'bob 3s ease-in-out infinite' }}>{eventTitle}</h1>
+                    <h1 className="text-6xl font-black drop-shadow-[0_8px_0_rgba(0,0,0,0.3)] md:text-8xl" style={{ animation: 'bob 3s ease-in-out infinite' }}>Live Polling</h1>
+                    <p className="-mt-4 text-3xl font-bold text-amber-300">{eventTitle}</p>
                     <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300"><QRCodeSVG value={link} size={240} /></div>
                     <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
                     <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-20 animate-pulse items-center gap-3 rounded-full bg-amber-400 px-16 text-3xl font-black text-slate-900 shadow-[0_8px_0_rgba(0,0,0,0.3)] active:translate-y-2 active:shadow-none disabled:opacity-40">
@@ -138,30 +152,38 @@ export default function LivePolling({ eventId, eventTitle, active, ids }: Props)
             )}
 
             {menu && (
-                <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => setMenu(false)}>
-                    <aside className="h-full w-80 space-y-3 overflow-y-auto bg-white p-5 text-slate-900" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-xl font-black">Pengaturan</h2>
-                            <button type="button" aria-label="Tutup" onClick={() => setMenu(false)}><X /></button>
+                <div className="fixed inset-0 z-50 grid place-items-center bg-indigo-950/70 p-4 backdrop-blur-md" onClick={() => setMenu(false)}>
+                    <div role="dialog" aria-label="Pengaturan game" className="max-h-full w-full max-w-md overflow-y-auto rounded-[2rem] border border-white/20 bg-gradient-to-b from-indigo-900 to-violet-950 p-6 shadow-2xl" style={{ animation: 'rise .35s both' }} onClick={(e) => e.stopPropagation()}>
+                        <div className="mb-5 flex items-center justify-between">
+                            <h2 className="text-2xl font-black">Pengaturan game</h2>
+                            <button type="button" aria-label="Tutup" className={round} onClick={() => setMenu(false)}><X /></button>
                         </div>
-                        <p className="font-bold">Waktu per soal (detik)</p>
-                        <div className="grid grid-cols-4 gap-2">
+                        <p className="mb-2 font-bold text-white/70">{game.running ? 'Jeda dulu untuk mengubah waktu' : 'Waktu per soal'}</p>
+                        <div className="grid grid-cols-4 gap-3">
                             {DURATIONS.map((d) => (
-                                <button key={d} type="button" aria-pressed={game.secs === d} disabled={game.running} onClick={() => game.setSecs(d)} className={`rounded-xl py-2 font-black ${game.secs === d ? 'bg-indigo-600 text-white' : 'bg-slate-100'}`}>{d}</button>
+                                <button key={d} type="button" aria-pressed={game.secs === d} disabled={game.running} onClick={() => game.setSecs(d)}
+                                    className={`rounded-2xl py-3 transition disabled:opacity-50 ${game.secs === d ? 'scale-105 bg-amber-400 text-slate-900 shadow-[0_5px_0_rgba(0,0,0,0.3)]' : 'bg-white/10 hover:bg-white/20'}`}>
+                                    <span className="block text-3xl font-black">{d}</span>
+                                    <span className="text-xs font-bold">detik</span>
+                                </button>
                             ))}
                         </div>
-                        {!active && <label className={row}><input type="checkbox" checked={game.auto} onChange={(e) => game.setAuto(e.target.checked)} /> Soal jalan otomatis</label>}
-                        <label className={row}><input type="checkbox" checked={qr} onChange={(e) => setQr(e.target.checked)} /> QR di layar soal</label>
-                        {active && (
-                            <>
-                                <button type="button" className={row} onClick={() => go(`${active.id}/results`)}><BarChart3 /> {active.showResults ? 'Tutup hasil' : 'Lihat hasil'}</button>
-                                <button type="button" className={row} onClick={() => go(`${active.id}/timer`, { seconds: 0 })}><Square /> Hentikan waktu</button>
-                                <button type="button" className={row} disabled={index <= 0} onClick={() => go(`${ids[index - 1]}/show`)}><ArrowLeft /> Soal sebelumnya</button>
-                            </>
-                        )}
-                        <Link href={`${base}/kelola`} className={row}><Pencil /> Kelola soal</Link>
-                        <a href={`${base}/export`} className={row}><Download /> Unduh hasil</a>
-                    </aside>
+                        <div className="mt-5 divide-y divide-white/10 rounded-2xl bg-white/10 px-4">
+                            {!active && <Switch label="Soal jalan otomatis" on={game.auto} onChange={game.setAuto} />}
+                            <Switch label="QR di layar soal" on={qr} onChange={setQr} />
+                        </div>
+                        <div className="mt-5 grid grid-cols-2 gap-3">
+                            {active && (
+                                <>
+                                    <button type="button" className={tile} onClick={() => go(`${active.id}/results`)}><BarChart3 /> {active.showResults ? 'Tutup hasil' : 'Lihat hasil'}</button>
+                                    <button type="button" className={tile} onClick={() => go(`${active.id}/timer`, { seconds: 0 })}><Square /> Stop waktu</button>
+                                    <button type="button" className={tile} disabled={index <= 0} onClick={() => go(`${ids[index - 1]}/show`)}><ArrowLeft /> Soal sebelumnya</button>
+                                </>
+                            )}
+                            <Link href={`${base}/kelola`} className={tile}><Pencil /> Kelola soal</Link>
+                            <a href={`${base}/export`} className={tile}><Download /> Unduh hasil</a>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

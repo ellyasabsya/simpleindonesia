@@ -1,3 +1,4 @@
+import { useSaved } from '@/lib/use-saved';
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -22,8 +23,8 @@ function play(notes: number[], gap = 0.12) {
 }
 
 export function useAutopilot(base: string, active: Active, ids: number[], left: number | null) {
-    const [secs, setSecs] = useState(30);
-    const [auto, setAuto] = useState(true);
+    const [secs, setSecs] = useSaved(`${base}:secs`, 30);
+    const [auto, setAuto] = useSaved(`${base}:auto`, true);
     const [running, setRunning] = useState(false);
     const [ready, setReady] = useState<number | null>(null);
     const [timeUp, setTimeUp] = useState<number | null>(null);
