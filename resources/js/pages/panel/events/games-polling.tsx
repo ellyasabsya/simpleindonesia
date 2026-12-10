@@ -1,3 +1,4 @@
+import { TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
 import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
 import { DURATIONS, useAutopilot } from '@/lib/use-autopilot';
@@ -8,7 +9,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 
 type Active = { id: number; question: string; showResults: boolean; remaining: number | null; total: number; options: { id: number; label: string; votes: number | null }[] };
-type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[] };
+type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[]; types: Record<number, string> };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
 const CSS = `
@@ -33,11 +34,13 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
     );
 }
 
-export default function LivePolling({ eventId, eventTitle, active, ids }: Props) {
-    usePoll(2000, { only: ['active', 'ids'] });
+export default function LivePolling({ eventId, eventTitle, active, ids: raw, types }: Props) {
+    usePoll(2000, { only: ['active', 'ids', 'types'] });
     const left = useCountdown(active?.remaining ?? null);
     const base = `/panel/event/${eventId}/games/live-polling`;
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/polling/${eventId}`;
+    const [order, setOrder] = useSaved(`${base}:order`, TYPE_ORDER);
+    const ids = [...raw].sort((a, b) => order.indexOf(types[a]) - order.indexOf(types[b]));
     const game = useAutopilot(base, active, ids, left);
     const [menu, setMenu] = useState(false);
     const [qr, setQr] = useSaved(`${base}:qr`, true);
@@ -172,6 +175,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids }: Props)
                             {!active && <Switch label="Soal jalan otomatis" on={game.auto} onChange={game.setAuto} />}
                             <Switch label="QR di layar soal" on={qr} onChange={setQr} />
                         </div>
+                        {!active && <TypeOrder order={order} onChange={setOrder} />}
                         <div className="mt-5 grid grid-cols-2 gap-3">
                             {active && (
                                 <>

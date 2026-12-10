@@ -37,7 +37,8 @@ class GamesController extends EventScopedController
         }
 
         return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active,
-            'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id')]);
+            'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id'),
+            'types' => $this->questions($event)->pluck('q.type', 'q.id')]);
     }
 
     public function results(Request $request, Event $event, int $question)
@@ -138,7 +139,7 @@ class GamesController extends EventScopedController
     {
         $this->guard($request);
         abort_unless($this->questions($event)->where('q.id', $question)->where('q.is_active', true)->exists(), 404);
-        $data = $request->validate(['seconds' => ['nullable', 'integer', Rule::in([0, 30, 60, 120])]]);
+        $data = $request->validate(['seconds' => ['nullable', 'integer', Rule::in([0, 10, 20, 30, 60, 120])]]);
         $seconds = $data['seconds'] ?? null;
         DB::table('live_poll_questions')->where('id', $question)
             ->update(['closes_at' => $seconds === null ? null : now()->addSeconds((int) $seconds)]);

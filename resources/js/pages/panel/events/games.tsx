@@ -1,3 +1,4 @@
+import { TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
 import PanelLayout from '@/components/panel/panel-layout';
 import { useSaved } from '@/lib/use-saved';
 import { Link, usePage } from '@inertiajs/react';
@@ -29,6 +30,7 @@ function PollingSettings({ base, onClose }: { base: string; onClose: () => void 
     const [secs, setSecs] = useSaved(`${base}:secs`, 30);
     const [auto, setAuto] = useSaved(`${base}:auto`, true);
     const [qr, setQr] = useSaved(`${base}:qr`, true);
+    const [order, setOrder] = useSaved(`${base}:order`, TYPE_ORDER);
 
     return (
         <div className="fixed inset-0 z-[10000] grid place-items-center bg-indigo-950/70 p-4 backdrop-blur-md" onClick={onClose}>
@@ -51,6 +53,7 @@ function PollingSettings({ base, onClose }: { base: string; onClose: () => void 
                     <Switch label="Soal jalan otomatis" on={auto} onChange={setAuto} />
                     <Switch label="QR di layar soal" on={qr} onChange={setQr} />
                 </div>
+                <TypeOrder order={order} onChange={setOrder} />
                 <div className="mt-5 grid grid-cols-2 gap-3">
                     <Link href={`${base}/kelola`} className="flex items-center justify-center gap-2 rounded-2xl bg-white/10 py-4 font-bold hover:bg-white/20"><Pencil className="h-5 w-5" /> Kelola soal</Link>
                     <Link href={base} className="flex items-center justify-center gap-2 rounded-2xl bg-amber-400 py-4 font-black text-slate-900"><Play className="h-5 w-5" /> Mainkan</Link>
