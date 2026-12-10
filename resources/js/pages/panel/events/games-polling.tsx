@@ -1,3 +1,4 @@
+import { Share } from '@/components/panel/share';
 import { Bubbles, Player, Players } from '@/components/panel/players';
 import { Pack, PackOrder, sortPacks } from '@/components/panel/pack-order';
 import { useSaved } from '@/lib/use-saved';
@@ -111,9 +112,10 @@ export default function LivePolling({ players, eventId, eventTitle, active, ids:
                     </div>
                     <div className="flex flex-col items-center gap-3 text-center">
                         <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300">
-                            <QRCodeSVG value={link} size={420} className="h-[min(52vh,420px)] w-[min(52vh,420px)] max-w-full" />
+                            <QRCodeSVG value={link} size={420} className="h-[min(46vh,420px)] w-[min(46vh,420px)] max-w-full" />
                         </div>
                         <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
+                        <Share link={link} title={eventTitle} />
                     </div>
                 </main>
             ) : (

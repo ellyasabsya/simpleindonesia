@@ -14,16 +14,21 @@ class LivePollController extends Controller
     {
         $this->guard($request, $event);
         DB::table('live_poll_players')->insertOrIgnore(['event_id' => $event->id, 'user_id' => $request->user()->id, 'joined_at' => now()]);
-        $q = $this->questions($event)->where('q.is_active', true)->first(['q.id', 'q.question', 'q.type', 'q.closes_at']);
+        $q = $this->questions($event)->where('q.is_active', true)->first(['q.id', 'q.question', 'q.type', 'q.closes_at', 'q.show_results']);
 
         return Inertia::render('polling-join', [
             'eventId' => $event->id,
             'eventTitle' => $event->title,
+            'players' => DB::table('live_poll_players')->where('event_id', $event->id)->count(),
             'active' => $q ? [
                 'id' => $q->id,
                 'question' => $q->question,
                 'type' => $q->type,
                 'remaining' => self::left($q->closes_at),
+                'showResults' => (bool) $q->show_results,
+                'total' => DB::table('live_poll_responses')->where('live_poll_question_id', $q->id)->count(),
+                'votes' => $q->show_results ? DB::table('live_poll_answers as a')->join('live_poll_options as o', 'o.id', '=', 'a.live_poll_option_id')
+                    ->where('o.live_poll_question_id', $q->id)->selectRaw('o.id as id, count(*) as n')->groupBy('o.id')->pluck('n', 'id') : null,
                 'options' => DB::table('live_poll_options')->where('live_poll_question_id', $q->id)->orderBy('id')->get(['id', 'label']),
                 'answered' => DB::table('live_poll_responses')->where('live_poll_question_id', $q->id)->where('user_id', $request->user()->id)->exists(),
             ] : null,

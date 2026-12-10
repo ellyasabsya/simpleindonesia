@@ -3,7 +3,30 @@ import { TILES } from '@/lib/poll-style';
 import { Head, useForm, usePoll } from '@inertiajs/react';
 import { Check, Hourglass, PartyPopper } from 'lucide-react';
 
-type Active = { id: number; question: string; type: string; options: { id: number; label: string }[]; answered: boolean; remaining: number | null };
+type Active = { id: number; question: string; type: string; options: { id: number; label: string }[]; answered: boolean; remaining: number | null; showResults: boolean; total: number; votes: Record<number, number> | null };
+
+function Results({ active }: { active: Active }) {
+    return (
+        <div className="space-y-4">
+            <h1 className="rounded-3xl bg-white p-5 text-center text-xl font-black text-slate-900">{active.question}</h1>
+            {active.options.map((o, i) => {
+                const { bg, Shape } = TILES[i % TILES.length];
+                const pct = active.total ? Math.round(((active.votes?.[o.id] ?? 0) / active.total) * 100) : 0;
+                return (
+                    <div key={o.id} className={`relative overflow-hidden rounded-2xl ${bg} px-5 py-4`}>
+                        <div className="absolute inset-y-0 left-0 bg-black/25 transition-all duration-1000" style={{ width: `${pct}%` }} />
+                        <div className="relative flex items-center gap-3 text-lg font-extrabold">
+                            <Shape className="h-6 w-6 shrink-0 fill-white" />
+                            <span className="flex-1">{o.label}</span>
+                            <span>{pct}%</span>
+                        </div>
+                    </div>
+                );
+            })}
+            <p className="text-center font-bold">{active.total} jawaban masuk</p>
+        </div>
+    );
+}
 
 function Answer({ eventId, active }: { eventId: number; active: Active }) {
     const f = useForm<{ question_id: number; options: number[] }>({ question_id: active.id, options: [] });
@@ -38,8 +61,8 @@ function Answer({ eventId, active }: { eventId: number; active: Active }) {
     );
 }
 
-export default function PollingJoin({ eventId, eventTitle, active }: { eventId: number; eventTitle: string; active: Active | null }) {
-    usePoll(3000, { only: ['active'] });
+export default function PollingJoin({ eventId, eventTitle, active, players }: { eventId: number; eventTitle: string; active: Active | null; players: number }) {
+    usePoll(3000, { only: ['active', 'players'] });
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-violet-700 to-fuchsia-700 p-5 text-white">
@@ -47,9 +70,11 @@ export default function PollingJoin({ eventId, eventTitle, active }: { eventId: 
             <div className="mx-auto max-w-md pb-8">
                 <p className="mb-5 text-center text-xs font-bold uppercase tracking-[0.2em] text-amber-300">{eventTitle}</p>
                 {!active ? (
-                    <div className="mt-24 text-center"><Hourglass className="mx-auto h-20 w-20 animate-bounce" /><p className="mt-6 text-2xl font-black">Siap-siap!</p><p className="mt-2 text-white/80">Menunggu soal dari panitia.</p></div>
+                    <div className="mt-24 text-center"><Hourglass className="mx-auto h-20 w-20 animate-bounce" /><p className="mt-6 text-2xl font-black">Siap-siap!</p><p className="mt-2 text-white/80">Menunggu soal dari panitia.</p><p className="mt-4 text-lg font-black">{players} pemain bergabung</p></div>
+                ) : active.showResults ? (
+                    <Results active={active} />
                 ) : active.answered ? (
-                    <div className="mt-24 text-center"><PartyPopper className="mx-auto h-20 w-20 animate-bounce text-amber-300" /><p className="mt-6 text-2xl font-black">Jawaban masuk!</p><p className="mt-2 text-white/80">Lihat layar depan.</p></div>
+                    <div className="mt-24 text-center"><PartyPopper className="mx-auto h-20 w-20 animate-bounce text-amber-300" /><p className="mt-6 text-2xl font-black">Jawaban masuk!</p><p className="mt-2 text-white/80">Hasil muncul di sini setelah waktu habis.</p></div>
                 ) : (
                     <Answer key={active.id} eventId={eventId} active={active} />
                 )}
