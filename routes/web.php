@@ -258,6 +258,8 @@ Route::middleware([
         Route::post('event/{event}/registrasi/form/kirim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'send'])->name('event.form.send');
         Route::get('event/{event}/registrasi/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'export'])->name('event.form.export');
         Route::get('event/{event}/games/live-polling/players', [\App\Http\Controllers\Panel\GamesController::class, 'exportPlayers'])->whereNumber('event')->middleware('throttle:10,1');
+        Route::post('event/{event}/games/live-polling/invite', [\App\Http\Controllers\Panel\GamesController::class, 'invite'])->whereNumber('event')->middleware('throttle:10,1');
+        Route::post('event/{event}/games/live-polling/audience', [\App\Http\Controllers\Panel\GamesController::class, 'audience'])->whereNumber('event')->middleware('throttle:30,1');
         Route::get('event/{event}/registrasi/export-tiket', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportTiket'])->name('event.form.export-tiket');
         Route::get('event/{event}/registrasi/jawaban/export', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportJawaban'])->name('event.form.answers-export');
         Route::get('event/{event}/registrasi/export-tim', [\App\Http\Controllers\Panel\RegistrationFormController::class, 'exportTim'])->name('event.form.export-tim');

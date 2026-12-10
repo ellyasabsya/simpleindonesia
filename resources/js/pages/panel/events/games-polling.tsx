@@ -11,7 +11,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 
 type Active = { id: number; question: string; showResults: boolean; remaining: number | null; total: number; options: { id: number; label: string; votes: number | null }[] };
-type Props = { players: Player[]; eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
+type Props = { isPublic: boolean; players: Player[]; eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
 const CSS = `
@@ -36,7 +36,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
     );
 }
 
-export default function LivePolling({ players, eventId, eventTitle, active, ids: raw, packOf, packs }: Props) {
+export default function LivePolling({ isPublic, players, eventId, eventTitle, active, ids: raw, packOf, packs }: Props) {
     usePoll(2000, { only: ['players', 'active', 'ids', 'packOf', 'packs'] });
     const left = useCountdown(active?.remaining ?? null);
     const base = `/panel/event/${eventId}/games/live-polling`;
@@ -112,10 +112,10 @@ export default function LivePolling({ players, eventId, eventTitle, active, ids:
                     </div>
                     <div className="flex flex-col items-center gap-3 text-center">
                         <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300">
-                            <QRCodeSVG value={link} size={420} className="h-[min(46vh,420px)] w-[min(46vh,420px)] max-w-full" />
+                            <QRCodeSVG value={link} size={420} className="h-[min(40vh,420px)] w-[min(40vh,420px)] max-w-full" />
                         </div>
                         <p className="text-2xl font-black">Pindai dan ikut main<span className="mt-1 block text-sm font-normal text-white/70">{link}</span></p>
-                        <Share link={link} title={eventTitle} />
+                        <Share link={link} title={eventTitle} base={base} isPublic={isPublic} />
                     </div>
                 </main>
             ) : (

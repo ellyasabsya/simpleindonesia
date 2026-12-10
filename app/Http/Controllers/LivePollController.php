@@ -80,6 +80,9 @@ class LivePollController extends Controller
         if (app()->environment('local')) {
             return;
         }
+        if (DB::table('live_poll_settings')->where('event_id', $event->id)->value('is_public')) {
+            return;
+        }
         $user = $request->user();
         $ids = DB::table('events')->where('parent_id', $event->id)->pluck('id')->push($event->id);
         $registered = DB::table('event_registrations')->whereIn('event_id', $ids)->where('user_id', $user->id)->whereIn('status', ['terdaftar', 'lunas'])->exists()

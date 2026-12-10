@@ -39,6 +39,7 @@ class GamesController extends EventScopedController
 
         return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active,
             'players' => $this->players($event)->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar' => $u->avatar, 'joined' => $u->joined_at, 'answered' => (int) $u->answered]),
+            'isPublic' => (bool) DB::table('live_poll_settings')->where('event_id', $event->id)->value('is_public'),
             'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id'),
             'packOf' => $this->questions($event)->get(['q.id as qid', 'p.id as pack'])->pluck('pack', 'qid'),
             'packs' => $this->packs($event)]);
@@ -248,6 +249,38 @@ class GamesController extends EventScopedController
             }
             fclose($out);
         }, "pemain-game-{$event->id}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function audience(Request $request, Event $event)
+    {
+        $this->guard($request);
+        $data = $request->validate(['public' => ['required', 'boolean']]);
+        DB::table('live_poll_settings')->updateOrInsert(['event_id' => $event->id], ['is_public' => $data['public']]);
+
+        return back();
+    }
+
+    public function invite(Request $request, Event $event)
+    {
+        $this->guard($request);
+        if ($event->status !== Event::PUBLISHED) {
+            throw ValidationException::withMessages(['invite' => 'Event belum tayang, undangan belum bisa dikirim.']);
+        }
+        $ids = DB::table('events')->where('parent_id', $event->id)->pluck('id')->push($event->id);
+        $regs = DB::table('event_registrations')->whereIn('event_id', $ids)->whereIn('status', ['terdaftar', 'lunas'])->whereNotNull('user_id')->pluck('user_id');
+        $orders = DB::table('ticket_orders')->whereIn('event_id', $ids)->where('status', 'lunas')->get(['user_id', 'buyer_email']);
+        $users = \App\Models\User::whereIn('id', $regs->merge($orders->pluck('user_id'))->filter()->unique())
+            ->orWhereIn('email', $orders->pluck('buyer_email')->filter()->map(fn ($e) => mb_strtolower(trim($e)))->unique())
+            ->get();
+        if ($users->isEmpty()) {
+            throw ValidationException::withMessages(['invite' => 'Belum ada peserta terdaftar yang punya akun.']);
+        }
+        if (! \Illuminate\Support\Facades\Cache::add("live_poll_invite:{$event->id}", 1, 300)) {
+            throw ValidationException::withMessages(['invite' => 'Undangan baru saja dikirim. Coba lagi 5 menit lagi.']);
+        }
+        \Illuminate\Support\Facades\Notification::send($users, new \App\Notifications\AdminAlert('Ayo ikut game', "Game {$event->title} sudah dibuka. Ketuk untuk bergabung.", "/polling/{$event->id}"));
+
+        return back()->with('success', "Undangan terkirim ke {$users->count()} peserta.");
     }
 
     private function questions(Event $event)
