@@ -13,7 +13,7 @@ class GamesController extends EventScopedController
     public function index(Event $event)
     {
         return $this->render('panel/events/games', $event, ['eventId' => $event->id,
-            'counts' => $this->questions($event)->selectRaw('q.type as type, count(*) as n')->groupBy('q.type')->pluck('n', 'type')]);
+            'packs' => $this->packs($event)]);
     }
 
     public function polling(Request $request, Event $event)
@@ -39,7 +39,8 @@ class GamesController extends EventScopedController
 
         return $this->render('panel/events/games-polling', $event, ['eventId' => $event->id, 'eventTitle' => $event->title, 'active' => $active,
             'ids' => $this->questions($event)->orderBy('p.id')->orderBy('q.id')->pluck('q.id'),
-            'types' => $this->questions($event)->pluck('q.type', 'q.id')]);
+            'packOf' => $this->questions($event)->get(['q.id as qid', 'p.id as pack'])->pluck('pack', 'qid'),
+            'packs' => $this->packs($event)]);
     }
 
     public function results(Request $request, Event $event, int $question)
@@ -207,6 +208,12 @@ class GamesController extends EventScopedController
         DB::table('live_poll_questions')->where('id', $question)->delete();
 
         return back();
+    }
+
+    private function packs(Event $event)
+    {
+        return $this->questions($event)->selectRaw('p.id as id, p.title as title, count(*) as n')
+            ->groupBy('p.id', 'p.title')->orderBy('p.id')->get();
     }
 
     private function questions(Event $event)

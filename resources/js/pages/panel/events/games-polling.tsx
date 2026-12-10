@@ -1,4 +1,4 @@
-import { NAMES, TYPE_ORDER, TypeOrder } from '@/components/panel/type-order';
+import { Pack, PackOrder, sortPacks } from '@/components/panel/pack-order';
 import { useSaved } from '@/lib/use-saved';
 import { TILES } from '@/lib/poll-style';
 import { DURATIONS, useAutopilot } from '@/lib/use-autopilot';
@@ -9,7 +9,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 
 type Active = { id: number; question: string; showResults: boolean; remaining: number | null; total: number; options: { id: number; label: string; votes: number | null }[] };
-type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[]; types: Record<number, string> };
+type Props = { eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
 const CSS = `
@@ -34,19 +34,17 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
     );
 }
 
-export default function LivePolling({ eventId, eventTitle, active, ids: raw, types }: Props) {
-    usePoll(2000, { only: ['active', 'ids', 'types'] });
+export default function LivePolling({ eventId, eventTitle, active, ids: raw, packOf, packs }: Props) {
+    usePoll(2000, { only: ['active', 'ids', 'packOf', 'packs'] });
     const left = useCountdown(active?.remaining ?? null);
     const base = `/panel/event/${eventId}/games/live-polling`;
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/polling/${eventId}`;
-    const [order, setOrder] = useSaved(`${base}:order`, TYPE_ORDER);
-    const counts: Record<string, number> = {};
-    Object.values(types).forEach((t) => (counts[t] = (counts[t] ?? 0) + 1));
-    const games = order.filter((t) => counts[t]);
-    const [pick, setPick] = useSaved(`${base}:game`, '');
-    const current = active ? types[active.id] : games.includes(pick) ? pick : games[0];
-    const ids = raw.filter((id) => types[id] === current);
-    const nextGame = games[games.indexOf(current) + 1] ?? games[0];
+    const [order, setOrder] = useSaved<number[]>(`${base}:packs`, []);
+    const games = sortPacks(packs, order);
+    const [pick, setPick] = useSaved(`${base}:pack`, 0);
+    const current = active ? packOf[active.id] : games.some((g) => g.id === pick) ? pick : games[0]?.id;
+    const ids = raw.filter((id) => packOf[id] === current);
+    const nextGame = games[games.findIndex((g) => g.id === current) + 1]?.id ?? games[0]?.id ?? 0;
     const game = useAutopilot(base, active, ids, left);
     const [menu, setMenu] = useState(false);
     const [qr, setQr] = useSaved(`${base}:qr`, true);
@@ -93,9 +91,9 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                     <h1 className="text-6xl font-black drop-shadow-[0_8px_0_rgba(0,0,0,0.3)] md:text-8xl" style={{ animation: 'bob 3s ease-in-out infinite' }}>Live Polling</h1>
                     <p className="-mt-4 text-3xl font-bold text-amber-300">{eventTitle}</p>
                     <div className="flex flex-wrap justify-center gap-3">
-                        {games.map((t, i) => (
-                            <button key={t} type="button" aria-pressed={t === current} onClick={() => setPick(t)} className={`rounded-2xl px-5 py-3 font-black ${t === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
-                                Game {i + 1}: {NAMES[t]} ({counts[t]})
+                        {games.map((g, i) => (
+                            <button key={g.id} type="button" aria-pressed={g.id === current} onClick={() => setPick(g.id)} className={`rounded-2xl px-5 py-3 font-black ${g.id === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
+                                Game {i + 1}: {g.title} ({g.n})
                             </button>
                         ))}
                     </div>
@@ -188,7 +186,7 @@ export default function LivePolling({ eventId, eventTitle, active, ids: raw, typ
                             {!active && <Switch label="Soal jalan otomatis" on={game.auto} onChange={game.setAuto} />}
                             <Switch label="QR di layar soal" on={qr} onChange={setQr} />
                         </div>
-                        {!active && <TypeOrder order={order} onChange={setOrder} counts={counts} onPlay={(t) => { setPick(t); setMenu(false); }} />}
+                        {!active && <PackOrder packs={games} onChange={setOrder} onPlay={(id) => { setPick(id); setMenu(false); }} />}
                         <div className="mt-5 grid grid-cols-2 gap-3">
                             {active && (
                                 <>
