@@ -1,12 +1,13 @@
 import {
     Award, BarChart3, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileText, Gavel,
     LayoutDashboard, Megaphone, Receipt, ScanLine, Settings, Ticket, TrendingUp, Trophy, Users, Vote,
-    type LucideIcon,
+    Gamepad2, type LucideIcon,
 } from 'lucide-react';
 
 // Kunci = nama menu di config/features.php ('menus'). Menu tanpa ikon di sini memakai ikon dashboard.
 export const eventMenuIcons: Record<string, LucideIcon> = {
     dashboard: LayoutDashboard,
+    games: Gamepad2,
     registrasi: ClipboardList,
     kalender: CalendarDays,
     checkin: ScanLine,

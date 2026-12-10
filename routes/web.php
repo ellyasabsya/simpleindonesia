@@ -315,6 +315,14 @@ Route::middleware([
         Route::get('event/{event}/penilaian/rekap/lembar', [\App\Http\Controllers\Panel\JudgingController::class, 'rekapLembar'])->whereNumber('event')->name('event.judging.rekapLembar');
         Route::get('event/{event}/penilaian/rekap/lembar-kosong', [\App\Http\Controllers\Panel\JudgingController::class, 'rekapLembarKosong'])->whereNumber('event')->name('event.judging.rekapLembarKosong');
         });
+        Route::get('event/{event}/games/live-polling/kelola', [\App\Http\Controllers\Panel\GamesController::class, 'manage'])->whereNumber('event');
+        Route::post('event/{event}/games/live-polling/polls', [\App\Http\Controllers\Panel\GamesController::class, 'storePoll'])->whereNumber('event')->middleware('throttle:60,1');
+        Route::post('event/{event}/games/live-polling/polls/{poll}/questions', [\App\Http\Controllers\Panel\GamesController::class, 'storeQuestion'])->whereNumber(['event', 'poll'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/live-polling/questions/{question}/show', [\App\Http\Controllers\Panel\GamesController::class, 'toggle'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
+        Route::put('event/{event}/games/live-polling/questions/{question}', [\App\Http\Controllers\Panel\GamesController::class, 'update'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
+        Route::delete('event/{event}/games/live-polling/questions/{question}', [\App\Http\Controllers\Panel\GamesController::class, 'destroy'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
+        Route::get('event/{event}/games/live-polling', [\App\Http\Controllers\Panel\GamesController::class, 'polling'])->whereNumber('event')->name('event.games.polling');
+        Route::get('event/{event}/games', [\App\Http\Controllers\Panel\GamesController::class, 'index'])->whereNumber('event')->name('event.games');
         Route::get('event/{event}/{menu}', [\App\Http\Controllers\Panel\EventDashboardController::class, 'menu'])->name('event.menu');
         Route::middleware(\App\Http\Middleware\EnsureEventMenuAccess::class.':tiket')->group(function () {
         Route::post('event/{event}/tiket/jual', [\App\Http\Controllers\Panel\TicketSettingsController::class, 'toggle'])->whereNumber('event')->name('event.tiket.jual');

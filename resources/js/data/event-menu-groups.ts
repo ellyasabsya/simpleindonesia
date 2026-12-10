@@ -6,6 +6,7 @@ const GROUPS: { title: string | null; keys: string[] }[] = [
     { title: 'Tiket & Check-in', keys: ['tiket', 'checkin', 'pengaturan-tiket', 'checkin-laporan'] },
     { title: 'Voting', keys: ['voting', 'pengaturan-voting', 'laporan-voting'] },
     { title: 'Lomba', keys: ['penilaian', 'juri-penilaian', 'hasil-lomba', 'publikasi', 'sertifikat'] },
+    { title: 'Games', keys: ['games'] },
     { title: 'Keuangan & Laporan', keys: ['transaksi', 'laporan', 'statistik'] },
 ];
 

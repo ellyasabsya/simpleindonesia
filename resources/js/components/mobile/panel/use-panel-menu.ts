@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { ArrowLeft, Layers } from 'lucide-react';
 import { eventMenuIcons } from '@/data/event-menu-icons';
 import { groupEventItems } from '@/data/event-menu-groups';
+import { withGames } from '@/data/event-games';
 import { panelMenu } from '@/data/panel-menu';
 import type { MenuGroup, MenuIcon } from '../menu/menu-types';
 
@@ -42,7 +43,7 @@ export function usePanelMenu(): { groups: MenuGroup[]; parent?: { title: string;
 
     const raw: RawGroup[] = eventNav
         ? [
-              ...groupEventItems(eventNav.title, eventNav.items
+              ...groupEventItems(eventNav.title, withGames(eventNav.items)
                       .filter((i) => !(eventNav.parent && (i.href.endsWith('/kalender') || i.href.endsWith('/registrasi'))))
                       .map((i) => ({ label: i.label, href: i.href, icon: eventMenuIcons[i.key] ?? eventMenuIcons.dashboard }))),
               ...(eventNav.subs?.length

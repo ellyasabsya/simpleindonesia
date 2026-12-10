@@ -7,6 +7,7 @@ import PageBackground from '@/components/page-background';
 import MobileBottomNav from '@/components/mobile/bottom-nav';
 import { eventMenuIcons } from '@/data/event-menu-icons';
 import { groupEventItems } from '@/data/event-menu-groups';
+import { withGames } from '@/data/event-games';
 import { panelMenu, type PanelMenuGroup } from '@/data/panel-menu';
 import { useTheme } from '@/hooks/use-theme';
 import PanelScreen from '@/components/mobile/panel/panel-screen';
@@ -41,7 +42,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     };
     const groups: PanelMenuGroup[] = eventNav
         ? [
-              ...groupEventItems(eventNav.title, eventNav.items.filter((i) => !(eventNav.parent && (i.href.endsWith('/kalender') || i.href.endsWith('/registrasi')))).map((i) => ({ label: i.label, href: i.href, icon: eventMenuIcons[i.key] ?? eventMenuIcons.dashboard }))),
+              ...groupEventItems(eventNav.title, withGames(eventNav.items).filter((i) => !(eventNav.parent && (i.href.endsWith('/kalender') || i.href.endsWith('/registrasi')))).map((i) => ({ label: i.label, href: i.href, icon: eventMenuIcons[i.key] ?? eventMenuIcons.dashboard }))),
               ...(eventNav.subs?.length
                   ? [{ title: 'Sub-event', items: eventNav.subs.map((s) => ({ label: s.label, href: s.href, icon: Layers })) }]
                   : []),
