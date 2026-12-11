@@ -217,9 +217,11 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                                         <button type="button" aria-pressed={qrOn} className={`rounded-2xl p-4 font-black ${qrOn ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => { setQrOn(!qrOn); setLobby(!qrOn); setPanel(qrOn); }}>
                                             Pakai QR: {qrOn ? 'aktif' : 'mati'}<small className="block font-normal text-white/70">Peserta bergabung sendiri</small>
                                         </button>
-                                        <button type="button" className="rounded-2xl bg-white/10 p-4 font-black hover:bg-white/20" onClick={() => router.post(`${base}/import`, {}, {
+                                        <button type="button" className={`rounded-2xl p-4 font-black ${!qrOn && entries.some((e) => !e.source_key.startsWith('manual:')) ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => router.post(`${base}/import`, {}, {
                                             ...keep,
                                             onSuccess: (page) => {
+                                                setQrOn(false);
+                                                setLobby(false);
                                                 const n = (page.props.entries as Entry[]).filter((e) => !e.source_key.startsWith('manual:')).length;
                                                 setInfo(n ? `${n} peserta event ada di daftar.` : 'Belum ada peserta terdaftar atau tiket lunas di event ini.');
                                             },
