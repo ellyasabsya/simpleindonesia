@@ -14,7 +14,7 @@ type Active = { id: number; question: string; showResults: boolean; remaining: n
 type Props = { isPublic: boolean; players: Player[]; eventId: number; eventTitle: string; active: Active | null; ids: number[]; packOf: Record<number, number>; packs: Pack[] };
 
 const round = 'grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:scale-110 hover:bg-white/30 disabled:opacity-30';
-const CSS = `
+const CSS = `.afab{display:none!important}
 @keyframes rise{from{opacity:0;transform:translateY(60px) scale(.8)}60%{transform:translateY(-8px) scale(1.03)}to{opacity:1;transform:none}}
 @keyframes beat{from{transform:scale(1.5)}to{transform:scale(1)}}
 @keyframes float{50%{transform:translateY(-40px) rotate(180deg)}}
@@ -97,17 +97,23 @@ export default function LivePolling({ isPublic, players, eventId, eventTitle, ac
                         <p className="mt-2 text-2xl font-bold text-amber-300">{eventTitle}</p>
                     </div>
 
-                    <div className="grid w-full items-center justify-items-center gap-8 md:grid-cols-2 md:gap-12">
-                        <div className="rounded-[2rem] bg-white p-5 shadow-2xl ring-8 ring-amber-300 md:justify-self-end">
-                            <QRCodeSVG value={link} size={420} className="h-[min(42vh,420px)] w-[min(42vh,420px)] max-w-full" />
+                    <div className="w-full max-w-4xl overflow-hidden rounded-[2.5rem] border border-white/20 bg-white/10 shadow-2xl">
+                    <div className="flex flex-col items-center justify-center gap-8 p-8 md:flex-row md:gap-12">
+                        <div className="shrink-0 rounded-3xl bg-white p-5 shadow-xl">
+                            <QRCodeSVG value={link} size={420} className="h-[min(38vh,420px)] w-[min(38vh,420px)] max-w-full" />
                         </div>
-                        <div className="flex w-full max-w-sm flex-col gap-4 text-center md:justify-self-start md:text-left">
+                        <div className="flex w-full max-w-sm flex-col gap-4 text-center md:text-left">
                             <p className="text-3xl font-black">Pindai dan ikut main<span className="mt-1 block break-all text-sm font-normal text-white/70">{link}</span></p>
+                            <ol className="list-inside list-decimal space-y-1 text-lg font-bold">
+                                <li>Buka kamera HP</li>
+                                <li>Arahkan ke kode QR</li>
+                                <li>{isPublic ? "Masuk dengan akun SIMPLE" : "Masuk dengan akun peserta terdaftar"}</li>
+                            </ol>
                             <Share link={link} title={eventTitle} base={base} isPublic={isPublic} />
                         </div>
                     </div>
 
-                    <div className="flex w-full flex-wrap items-center justify-center gap-4 rounded-[2rem] bg-black/20 p-3 md:flex-nowrap">
+                    <div className="flex w-full flex-wrap items-center justify-center gap-4 bg-black/25 px-8 py-4 md:flex-nowrap">
                         <div className="flex max-h-[14vh] min-w-0 flex-1 flex-wrap gap-2 overflow-y-auto">
                             {games.map((g, i) => (
                                 <button key={g.id} type="button" aria-pressed={g.id === current} onClick={() => setPick(g.id)} className={`rounded-2xl px-4 py-3 font-black ${g.id === current ? 'bg-amber-400 text-slate-900' : 'bg-white/15'}`}>
@@ -120,6 +126,7 @@ export default function LivePolling({ isPublic, players, eventId, eventTitle, ac
                         <button type="button" disabled={!ids.length} onClick={game.start} className="inline-flex h-14 shrink-0 items-center gap-3 rounded-full bg-amber-400 px-12 text-2xl font-black text-slate-900 shadow-[0_5px_0_rgba(0,0,0,0.3)] active:translate-y-1 active:shadow-none disabled:opacity-40">
                             <Play className="h-6 w-6 fill-slate-900" /> Mulai
                         </button>
+                    </div>
                     </div>
                 </main>
             ) : (
