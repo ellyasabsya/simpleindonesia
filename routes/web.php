@@ -334,6 +334,7 @@ Route::middleware([
         Route::post('event/{event}/games/spin-wheel/entries/{entry}/toggle', [\App\Http\Controllers\Panel\SpinWheelController::class, 'toggle'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
         Route::delete('event/{event}/games/spin-wheel/entries/{entry}', [\App\Http\Controllers\Panel\SpinWheelController::class, 'destroy'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
         Route::post('event/{event}/games/spin-wheel/draw', [\App\Http\Controllers\Panel\SpinWheelController::class, 'draw'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/spin-wheel/reset', [\App\Http\Controllers\Panel\SpinWheelController::class, 'reset'])->whereNumber('event')->middleware('throttle:60,1');
         Route::get('event/{event}/games/spin-wheel/export', [\App\Http\Controllers\Panel\SpinWheelController::class, 'export'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
         Route::get('event/{event}/games/spin-wheel', [\App\Http\Controllers\Panel\SpinWheelController::class, 'index'])->whereNumber('event');
         Route::get('event/{event}/games', [\App\Http\Controllers\Panel\GamesController::class, 'index'])->whereNumber('event')->name('event.games');

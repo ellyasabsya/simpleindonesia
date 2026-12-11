@@ -13,7 +13,7 @@ class SpinWheelController extends EventScopedController
     public function index(Request $request, Event $event)
     {
         $this->guard($request);
-        $won = DB::table('spin_draws')->where('event_id', $event->id)->pluck('source_key')->flip();
+        $won = DB::table('spin_draws')->where('event_id', $event->id)->whereNull('reset_at')->pluck('source_key')->flip();
 
         return $this->render('panel/events/games-spin', $event, [
             'eventId' => $event->id,
@@ -97,6 +97,14 @@ class SpinWheelController extends EventScopedController
             'prize' => ['nullable', 'string', 'max:150'],
         ]);
         $wheel->draw($event->id, $request->user()->id, (int) $data['count'], (bool) $data['no_repeat'], $data['prize'] ?? null, (bool) ($data['qr'] ?? false));
+
+        return back();
+    }
+
+    public function reset(Request $request, Event $event)
+    {
+        $this->guard($request);
+        DB::table('spin_draws')->where('event_id', $event->id)->whereNull('reset_at')->update(['reset_at' => now()]);
 
         return back();
     }

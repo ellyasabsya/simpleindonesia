@@ -13,7 +13,7 @@ class SpinWheelService
         // Kunci per event supaya klik ganda tidak menghasilkan pemenang yang sama.
         return Cache::lock("spin:{$eventId}", 10)->block(5, fn () => DB::transaction(function () use ($eventId, $userId, $count, $noRepeat, $prize, $onlyJoined) {
             $pool = DB::table('spin_entries')->where('event_id', $eventId)->where('is_active', true)
-                ->when($noRepeat, fn ($q) => $q->whereNotIn('source_key', DB::table('spin_draws')->where('event_id', $eventId)->select('source_key')))
+                ->when($noRepeat, fn ($q) => $q->whereNotIn('source_key', DB::table('spin_draws')->where('event_id', $eventId)->whereNull('reset_at')->select('source_key')))
                 ->when($onlyJoined, fn ($q) => $q->whereNotNull('joined_at'))
                 ->orderBy('id')->get()->all();
 

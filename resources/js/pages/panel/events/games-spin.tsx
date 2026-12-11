@@ -5,7 +5,7 @@ import { ArrowLeft, Download, Maximize, Trash2, Home, Settings, X } from 'lucide
 import { useEffect, useRef, useState } from 'react';
 
 type Entry = { id: number; source_key: string; name: string; number: string | null; category: string | null; is_active: boolean; won: boolean; joined_at: string | null };
-type Draw = { id: number; source_key: string; name: string; number: string | null; prize: string | null; drawn_at: string };
+type Draw = { id: number; source_key: string; name: string; number: string | null; prize: string | null; drawn_at: string; reset_at: string | null };
 
 const COLORS = ['#d97706', '#1d4ed8', '#be123c', '#047857', '#6d28d9', '#0e7490'];
 const point = (deg: number, r: number) => `${r * Math.sin((deg * Math.PI) / 180)} ${-r * Math.cos((deg * Math.PI) / 180)}`;
@@ -21,6 +21,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [count, setCount] = useState(1);
     const [prize, setPrize] = useState('');
     const [names, setNames] = useState('');
+    const [cari, setCari] = useState('');
     const [panel, setPanel] = useState(false);
     const [tab, setTab] = useState(0);
     const [info, setInfo] = useState('');
@@ -164,7 +165,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                     <image href="/logo-s.png" x="-14" y="-14" width="28" height="28" />
                 </svg>
             </div>
-            <p className="font-bold">{eligible.length} peserta siap diundi</p>
+            <p className="font-bold">{eligible.length} peserta siap diundi{eligible.length > 24 && <span className="block text-center text-sm font-normal text-white/60">Roda menampilkan 24 nama, semua tetap ikut diundi</span>}</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
             <button type="button" disabled={!spinning && shown.length > 0 && eligible.length < count} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="fx fx-shine rounded-full bg-[linear-gradient(110deg,#fbbf24_40%,#fff7d6_50%,#fbbf24_60%)] bg-[length:200%_100%] px-20 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
                 {spinning ? 'BERHENTI' : 'MULAI'}
@@ -247,11 +248,13 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                                         </button>
                                     </div>
                                     {info && <p role="status" className="rounded-2xl bg-amber-400 px-4 py-2 font-bold text-slate-900">{info}</p>}
+                                    {shown.length > 10 && <input type="search" aria-label="Cari peserta" placeholder="Cari nama atau nomor" className="w-full rounded-2xl bg-white/10 px-4 py-3 placeholder:text-white/40" value={cari} onChange={(e) => setCari(e.target.value)} />}
                                     <textarea rows={2} aria-label="Nama peserta" placeholder="Tambah nama, satu per baris" className="w-full rounded-2xl bg-white/10 px-4 py-3 placeholder:text-white/40" value={names} onChange={(e) => setNames(e.target.value)} />
                                     {names.trim() && <button type="button" className="w-full rounded-full bg-amber-400 py-3 font-black text-slate-900" onClick={() => router.post(`${base}/entries`, { names }, { ...keep, onSuccess: () => setNames('') })}>Tambah</button>}
                                     <ul className="space-y-2">
+                                        {shown.length > 100 && <li className="text-center text-sm text-white/60">Paling banyak 100 nama ditampilkan. Pakai kolom cari.</li>}
                                         {qrOn && !shown.length && <li className="py-4 text-center text-white/60">Belum ada yang memindai.</li>}
-{shown.map((e) => (
+{shown.filter((e) => `${e.name} ${e.number ?? ''}`.toLowerCase().includes(cari.toLowerCase())).slice(0, 100).map((e) => (
                                             <li key={e.id} className={`flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2 ${e.is_active ? '' : 'opacity-50'}`}>
                                                 <input type="checkbox" className="h-5 w-5 accent-emerald-400" aria-label={`Aktifkan ${e.name}`} checked={!!e.is_active} onChange={() => router.post(`${base}/entries/${e.id}/toggle`, {}, keep)} />
                                                 <span className="min-w-0 flex-1 truncate font-bold">{e.name}<small className="block font-normal text-white/60">{e.category}</small></span>
@@ -265,10 +268,11 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                                 <>
                                     <ul className="space-y-2">
                                         {draws.filter((d) => d.id <= upto).map((d) => (
-                                            <li key={d.id} className="rounded-2xl bg-white/10 px-4 py-2 font-bold">{d.name}<small className="block font-normal text-amber-300">{d.prize}</small></li>
+                                            <li key={d.id} className="rounded-2xl bg-white/10 px-4 py-2 font-bold">{d.name}<small className="block font-normal text-amber-300">{[d.prize, d.reset_at && 'sebelum reset'].filter(Boolean).join(', ')}</small></li>
                                         ))}
                                     </ul>
                                     {!draws.length && <p className="py-6 text-center text-white/60">Belum ada pemenang.</p>}
+                                    {entries.some((e) => e.won) && <button type="button" className={`${btn} w-full`} onClick={() => window.confirm('Reset undian? Semua pemenang bisa diundi lagi. Riwayat tetap tersimpan.') && router.post(`${base}/reset`, {}, keep)}>Reset undian</button>}
                                     <a href={`${base}/export`} className={`${btn} w-full`}><Download className="h-4 w-4" /> Ekspor hasil</a>
                                 </>
                             )}
