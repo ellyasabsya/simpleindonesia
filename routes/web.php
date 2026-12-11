@@ -329,6 +329,12 @@ Route::middleware([
         Route::get('event/{event}/games/live-polling/export', [\App\Http\Controllers\Panel\GamesController::class, 'export'])->whereNumber('event')->middleware('throttle:10,1');
         Route::post('event/{event}/games/live-polling/questions/{question}/timer', [\App\Http\Controllers\Panel\GamesController::class, 'timer'])->whereNumber(['event', 'question'])->middleware('throttle:60,1');
         Route::get('event/{event}/games/live-polling', [\App\Http\Controllers\Panel\GamesController::class, 'polling'])->whereNumber('event')->name('event.games.polling');
+        Route::post('event/{event}/games/spin-wheel/import', [\App\Http\Controllers\Panel\SpinWheelController::class, 'import'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/spin-wheel/entries', [\App\Http\Controllers\Panel\SpinWheelController::class, 'store'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/spin-wheel/entries/{entry}/toggle', [\App\Http\Controllers\Panel\SpinWheelController::class, 'toggle'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::delete('event/{event}/games/spin-wheel/entries/{entry}', [\App\Http\Controllers\Panel\SpinWheelController::class, 'destroy'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::post('event/{event}/games/spin-wheel/draw', [\App\Http\Controllers\Panel\SpinWheelController::class, 'draw'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
+        Route::get('event/{event}/games/spin-wheel/export', [\App\Http\Controllers\Panel\SpinWheelController::class, 'export'])->whereNumber(['event', 'entry'])->middleware('throttle:60,1');
         Route::get('event/{event}/games', [\App\Http\Controllers\Panel\GamesController::class, 'index'])->whereNumber('event')->name('event.games');
         Route::get('event/{event}/{menu}', [\App\Http\Controllers\Panel\EventDashboardController::class, 'menu'])->name('event.menu');
         Route::middleware(\App\Http\Middleware\EnsureEventMenuAccess::class.':tiket')->group(function () {
