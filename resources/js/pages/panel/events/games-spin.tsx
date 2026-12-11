@@ -21,7 +21,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [count, setCount] = useState(1);
     const [prizes, setPrizes] = useSaved<{ name: string; qty: number }[]>(`${base}:prizes`, []);
     const [nama, setNama] = useState('');
-    const [jml, setJml] = useState('1');
+    
     const [names, setNames] = useState('');
     const [cari, setCari] = useState('');
     const [panel, setPanel] = useState(() => typeof window !== 'undefined' && window.location.search.includes('pengaturan'));
@@ -46,17 +46,28 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const sisa = (p: { name: string; qty: number }) => Math.max(0, p.qty - draws.filter((d) => d.id <= upto && !d.reset_at && d.prize === p.name).length);
     const next = prizes.find((p) => sisa(p) > 0);
     const perSpin = next ? Math.min(count, sisa(next)) : count;
-    const tambahHadiah = (e: { preventDefault: () => void }) => {
-        e.preventDefault();
-        const name = nama.trim();
-        if (!name) return;
-        const qty = Math.min(500, Math.max(1, parseInt(jml) || 1));
-        setPrizes(prizes.some((p) => p.name === name) ? prizes.map((p) => (p.name === name ? { name, qty: p.qty + qty } : p)) : [...prizes, { name, qty }]);
+    const tambahHadiah = () => {
+        const list = prizes.map((p) => ({ ...p }));
+        for (const baris of nama.split('\n')) {
+            const m = baris.trim().match(/^(.*?)\s*,\s*(\d+)$/);
+            const name = (m ? m[1] : baris).trim().slice(0, 150);
+            if (!name) continue;
+            const qty = Math.min(500, Math.max(1, m ? Number(m[2]) : 1));
+            const ada = list.find((p) => p.name === name);
+            if (ada) ada.qty = Math.min(500, ada.qty + qty);
+            else list.push({ name, qty });
+        }
+        setPrizes(list);
         setNama('');
-        setJml('1');
     };
+    const geser = (i: number, arah: number) => {
+        const list = [...prizes];
+        [list[i], list[i + arah]] = [list[i + arah], list[i]];
+        setPrizes(list);
+    };
+    const ubah = (i: number, d: number) => setPrizes(prizes.map((p, j) => (j === i ? { ...p, qty: Math.min(500, Math.max(1, p.qty + d)) } : p)));
 
-    const beep = (freq: number, length: number) => {
+const beep = (freq: number, length: number) => {
         const ctx = audio.current;
         if (!ctx) return;
         const osc = ctx.createOscillator();
@@ -211,27 +222,15 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             <h2 className="text-2xl font-black">Pengaturan undian</h2>
                             <button type="button" aria-label="Tutup" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" onClick={() => setPanel(false)}><X className="h-5 w-5" /></button>
                         </div>
-                        <div className="grid grid-cols-3 gap-1 rounded-full bg-black/30 p-1 text-sm font-bold">
-                            {['Undian', `Peserta (${shown.length})`, 'Pemenang'].map((label, i) => (
+                        <div className="grid shrink-0 grid-cols-4 gap-1 rounded-full bg-black/30 p-1 text-sm font-bold">
+                            {([[0, 'Undian'], [3, `Hadiah (${prizes.length})`], [1, `Peserta (${shown.length})`], [2, 'Pemenang']] as [number, string][]).map(([i, label]) => (
                                 <button key={i} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`rounded-full py-2 ${tab === i ? 'bg-amber-400 text-slate-900' : 'text-white/70'}`}>{label}</button>
                             ))}
                         </div>
                         <div className="min-h-0 space-y-4 overflow-y-auto">
                             {tab === 0 && (
                                 <>
-                                    <form onSubmit={tambahHadiah} className="flex gap-2">
-                                        <input aria-label="Nama hadiah" placeholder="Nama hadiah" maxLength={150} className="min-w-0 flex-1 rounded-2xl bg-white/10 px-4 py-3 font-bold placeholder:text-white/40" value={nama} onChange={(e) => setNama(e.target.value)} />
-                                        <input type="number" aria-label="Jumlah hadiah" min={1} max={500} className="w-20 rounded-2xl bg-white/10 px-3 py-3 text-center font-bold" value={jml} onChange={(e) => setJml(e.target.value)} />
-                                        <button type="submit" className="rounded-2xl bg-amber-400 px-4 font-black text-slate-900">Tambah</button>
-                                    </form>
-                                    <ul className="space-y-2">
-                                        {prizes.map((p, i) => (
-                                            <li key={p.name} className={`flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2 font-bold ${sisa(p) ? '' : 'opacity-50'}`}>
-                                                <span className="min-w-0 flex-1 truncate">{i + 1}. {p.name}<small className="block font-normal text-white/60">{sisa(p) ? `sisa ${sisa(p)} dari ${p.qty}` : 'sudah habis'}</small></span>
-                                                <button type="button" aria-label={`Hapus ${p.name}`} className="p-2 text-rose-300" onClick={() => setPrizes(prizes.filter((x) => x.name !== p.name))}><Trash2 className="h-4 w-4" /></button>
-                                            </li>
-                                        ))}
-                                    </ul>
+                                    
                                     <div className="flex items-center justify-between rounded-2xl bg-white/10 p-3 font-bold">
                                         Pemenang sekali putar
                                         <div className="flex items-center gap-3">
@@ -254,6 +253,31 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                                             <span className={`block h-5 w-5 rounded-full bg-white transition ${noRepeat ? 'translate-x-5' : ''}`} />
                                         </span>
                                     </button>
+                                </>
+                            )}
+                            {tab === 3 && (
+                                <>
+                                    <textarea rows={3} aria-label="Daftar hadiah" placeholder={'Satu hadiah per baris, jumlah setelah koma\nPayung, 5\nSepeda, 1'} className="w-full rounded-2xl bg-white/10 px-4 py-3 font-bold placeholder:text-white/40" value={nama} onChange={(e) => setNama(e.target.value)} />
+                                    {nama.trim() && <button type="button" className="w-full rounded-full bg-amber-400 py-3 font-black text-slate-900" onClick={tambahHadiah}>Tambah</button>}
+                                    {prizes.length > 0 && (
+                                        <div className="flex justify-between text-sm text-white/70">
+                                            <span>{prizes.length} jenis, sisa {prizes.reduce((n, p) => n + sisa(p), 0)} dari {prizes.reduce((n, p) => n + p.qty, 0)} hadiah</span>
+                                            <button type="button" className="font-bold text-rose-300" onClick={() => window.confirm('Hapus semua hadiah?') && setPrizes([])}>Hapus semua</button>
+                                        </div>
+                                    )}
+                                    <ul className="max-h-[40vh] space-y-1 overflow-y-auto">
+                                        {prizes.map((p, i) => (
+                                            <li key={p.name} className={`flex items-center gap-1 rounded-xl bg-white/10 py-1 pr-1 pl-3 text-sm font-bold ${sisa(p) ? '' : 'opacity-50'}`}>
+                                                <span className="min-w-0 flex-1 truncate" title={p.name}>{i + 1}. {p.name}</span>
+                                                <button type="button" aria-label={`Kurangi ${p.name}`} className="h-8 w-8 rounded-full bg-white/10" onClick={() => ubah(i, -1)}>−</button>
+                                                <span className="w-12 text-center">{sisa(p)}/{p.qty}</span>
+                                                <button type="button" aria-label={`Tambah ${p.name}`} className="h-8 w-8 rounded-full bg-white/10" onClick={() => ubah(i, 1)}>+</button>
+                                                <button type="button" aria-label={`Naikkan ${p.name}`} disabled={i === 0} className="h-8 w-7 disabled:opacity-20" onClick={() => geser(i, -1)}>↑</button>
+                                                <button type="button" aria-label={`Turunkan ${p.name}`} disabled={i === prizes.length - 1} className="h-8 w-7 disabled:opacity-20" onClick={() => geser(i, 1)}>↓</button>
+                                                <button type="button" aria-label={`Hapus ${p.name}`} className="p-2 text-rose-300" onClick={() => setPrizes(prizes.filter((x) => x.name !== p.name))}><Trash2 className="h-4 w-4" /></button>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </>
                             )}
                             {tab === 1 && (
