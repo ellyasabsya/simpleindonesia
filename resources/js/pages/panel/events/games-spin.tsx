@@ -23,6 +23,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [names, setNames] = useState('');
     const [panel, setPanel] = useState(false);
     const [tab, setTab] = useState(0);
+    const [info, setInfo] = useState('');
     const [lobby, setLobby] = useState(true);
     const [wheel, setWheel] = useState<{ name: string }[] | null>(null);
     const [angle, setAngle] = useState(0);
@@ -211,7 +212,21 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             )}
                             {tab === 1 && (
                                 <>
-                                    <button type="button" className={`${btn} w-full`} onClick={() => router.post(`${base}/import`, {}, keep)}>Impor dari registrasi</button>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <button type="button" className="rounded-2xl bg-white/10 p-4 font-black hover:bg-white/20" onClick={() => { setPanel(false); setLobby(true); }}>
+                                            Pindai QR<small className="block font-normal text-white/60">Peserta bergabung sendiri</small>
+                                        </button>
+                                        <button type="button" className="rounded-2xl bg-white/10 p-4 font-black hover:bg-white/20" onClick={() => router.post(`${base}/import`, {}, {
+                                            ...keep,
+                                            onSuccess: (page) => {
+                                                const n = (page.props.entries as Entry[]).filter((e) => !e.source_key.startsWith('manual:')).length;
+                                                setInfo(n ? `${n} peserta event ada di daftar.` : 'Belum ada peserta terdaftar atau tiket lunas di event ini.');
+                                            },
+                                        })}>
+                                            Impor peserta event<small className="block font-normal text-white/60">Semua yang terdaftar</small>
+                                        </button>
+                                    </div>
+                                    {info && <p role="status" className="rounded-2xl bg-amber-400 px-4 py-2 font-bold text-slate-900">{info}</p>}
                                     <textarea rows={2} aria-label="Nama peserta" placeholder="Tambah nama, satu per baris" className="w-full rounded-2xl bg-white/10 px-4 py-3 placeholder:text-white/40" value={names} onChange={(e) => setNames(e.target.value)} />
                                     {names.trim() && <button type="button" className="w-full rounded-full bg-amber-400 py-3 font-black text-slate-900" onClick={() => router.post(`${base}/entries`, { names }, { ...keep, onSuccess: () => setNames('') })}>Tambah</button>}
                                     <ul className="space-y-2">
