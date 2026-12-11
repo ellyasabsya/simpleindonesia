@@ -144,7 +144,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                     <circle r="100" fill="url(#shade)" />
                     <circle r="23" fill="#fbbf24" />
                     <circle r="19" fill="#fff" />
-                    <text y="2.5" textAnchor="middle" fontSize="8" fontWeight="900" fill="#4c1d95">SIMPLE</text>
+                    <image href="/logo-s.png" x="-14" y="-14" width="28" height="28" />
                 </svg>
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi</p>
