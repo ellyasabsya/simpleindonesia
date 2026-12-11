@@ -20,7 +20,7 @@ class SpinWheelController extends EventScopedController
             'eventTitle' => $event->title,
             'entries' => DB::table('spin_entries')->where('event_id', $event->id)->orderBy('name')->get()
                 ->map(fn ($e) => (array) $e + ['won' => $won->has($e->source_key)]),
-            'draws' => DB::table('spin_draws')->where('event_id', $event->id)->orderByDesc('id')->limit(200)->get(),
+            'draws' => DB::table('spin_draws')->where('event_id', $event->id)->orderByDesc('id')->limit(2000)->get(),
         ]);
     }
 

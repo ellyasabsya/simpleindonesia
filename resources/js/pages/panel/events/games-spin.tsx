@@ -19,7 +19,9 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [noRepeat, setNoRepeat] = useSaved(`${base}:norepeat`, true);
     const [secs, setSecs] = useSaved(`${base}:secs`, 8);
     const [count, setCount] = useState(1);
-    const [prize, setPrize] = useState('');
+    const [prizes, setPrizes] = useSaved<{ name: string; qty: number }[]>(`${base}:prizes`, []);
+    const [nama, setNama] = useState('');
+    const [jml, setJml] = useState('1');
     const [names, setNames] = useState('');
     const [cari, setCari] = useState('');
     const [panel, setPanel] = useState(() => typeof window !== 'undefined' && window.location.search.includes('pengaturan'));
@@ -41,6 +43,18 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const eligible = shown.filter((e) => e.is_active && !(noRepeat && e.won));
     const items = wheel ?? (eligible.length ? eligible.slice(0, 24) : Array.from({ length: 12 }, () => ({ name: '★' })));
     const step = 360 / Math.max(items.length, 1);
+    const sisa = (p: { name: string; qty: number }) => Math.max(0, p.qty - draws.filter((d) => d.id <= upto && !d.reset_at && d.prize === p.name).length);
+    const next = prizes.find((p) => sisa(p) > 0);
+    const perSpin = next ? Math.min(count, sisa(next)) : count;
+    const tambahHadiah = (e: { preventDefault: () => void }) => {
+        e.preventDefault();
+        const name = nama.trim();
+        if (!name) return;
+        const qty = Math.min(500, Math.max(1, parseInt(jml) || 1));
+        setPrizes(prizes.some((p) => p.name === name) ? prizes.map((p) => (p.name === name ? { name, qty: p.qty + qty } : p)) : [...prizes, { name, qty }]);
+        setNama('');
+        setJml('1');
+    };
 
     const beep = (freq: number, length: number) => {
         const ctx = audio.current;
@@ -89,7 +103,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
         const pool = [...eligible];
         setError('');
         setSpinning(true);
-        router.post(`${base}/draw`, { count, no_repeat: noRepeat, prize, qr: qrOn }, {
+        router.post(`${base}/draw`, { count: perSpin, no_repeat: noRepeat, prize: next?.name ?? '', qr: qrOn }, {
             ...keep,
             onSuccess: (page) => {
                 const won = (page.props.draws as Draw[]).filter((d) => d.id > last).reverse();
@@ -138,6 +152,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             <div className="text-center">
                 <h1 className="bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text pb-1 text-3xl font-black text-transparent md:text-5xl">Roda Keberuntungan</h1>
                 <p className="mt-1 text-xl font-bold text-amber-300">{eventTitle}</p>
+                {prizes.length > 0 && <p className="mt-2 inline-block rounded-full bg-white/15 px-5 py-2 text-lg font-black">{next ? `Hadiah: ${next.name} (sisa ${sisa(next)})` : 'Semua hadiah sudah diundi'}</p>}
             </div>
             <div className="relative shrink-0">
                 <div className={`absolute -top-2 left-1/2 z-10 origin-top -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg `} style={{ transform: `rotate(${spinning ? -18 * Math.max(0, 1 - (((angle % step) + step) % step) / step / 0.3) : 0}deg)` }} />
@@ -167,7 +182,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi{eligible.length > 24 && <span className="block text-center text-sm font-normal text-white/60">Roda menampilkan 24 nama, semua tetap ikut diundi</span>}</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
-            <button type="button" disabled={!spinning && shown.length > 0 && eligible.length < count} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="fx fx-shine rounded-full bg-[linear-gradient(110deg,#fbbf24_40%,#fff7d6_50%,#fbbf24_60%)] bg-[length:200%_100%] px-20 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
+            <button type="button" disabled={!spinning && ((prizes.length > 0 && !next) || (shown.length > 0 && eligible.length < perSpin))} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="fx fx-shine rounded-full bg-[linear-gradient(110deg,#fbbf24_40%,#fff7d6_50%,#fbbf24_60%)] bg-[length:200%_100%] px-20 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
                 {spinning ? 'BERHENTI' : 'MULAI'}
             </button>
 
@@ -204,9 +219,21 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                         <div className="min-h-0 space-y-4 overflow-y-auto">
                             {tab === 0 && (
                                 <>
-                                    <input aria-label="Hadiah" placeholder="Nama hadiah, misalnya Sepeda" maxLength={150} className="w-full rounded-2xl bg-white/10 px-4 py-3 text-lg font-bold placeholder:text-white/40" value={prize} onChange={(e) => setPrize(e.target.value)} />
+                                    <form onSubmit={tambahHadiah} className="flex gap-2">
+                                        <input aria-label="Nama hadiah" placeholder="Nama hadiah" maxLength={150} className="min-w-0 flex-1 rounded-2xl bg-white/10 px-4 py-3 font-bold placeholder:text-white/40" value={nama} onChange={(e) => setNama(e.target.value)} />
+                                        <input type="number" aria-label="Jumlah hadiah" min={1} max={500} className="w-20 rounded-2xl bg-white/10 px-3 py-3 text-center font-bold" value={jml} onChange={(e) => setJml(e.target.value)} />
+                                        <button type="submit" className="rounded-2xl bg-amber-400 px-4 font-black text-slate-900">Tambah</button>
+                                    </form>
+                                    <ul className="space-y-2">
+                                        {prizes.map((p, i) => (
+                                            <li key={p.name} className={`flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2 font-bold ${sisa(p) ? '' : 'opacity-50'}`}>
+                                                <span className="min-w-0 flex-1 truncate">{i + 1}. {p.name}<small className="block font-normal text-white/60">{sisa(p) ? `sisa ${sisa(p)} dari ${p.qty}` : 'sudah habis'}</small></span>
+                                                <button type="button" aria-label={`Hapus ${p.name}`} className="p-2 text-rose-300" onClick={() => setPrizes(prizes.filter((x) => x.name !== p.name))}><Trash2 className="h-4 w-4" /></button>
+                                            </li>
+                                        ))}
+                                    </ul>
                                     <div className="flex items-center justify-between rounded-2xl bg-white/10 p-3 font-bold">
-                                        Jumlah pemenang
+                                        Pemenang sekali putar
                                         <div className="flex items-center gap-3">
                                             <button type="button" aria-label="Kurangi" className="h-10 w-10 rounded-full bg-white/15 text-2xl" onClick={() => setCount(Math.max(1, count - 1))}>−</button>
                                             <span className="w-8 text-center text-2xl font-black">{count}</span>
