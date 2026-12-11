@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 type Entry = { id: number; source_key: string; name: string; number: string | null; category: string | null; is_active: boolean; won: boolean; joined_at: string | null };
 type Draw = { id: number; source_key: string; name: string; number: string | null; prize: string | null; drawn_at: string };
 
-const COLORS = ['#f59e0b', '#0ea5e9', '#e11d48', '#10b981', '#8b5cf6', '#f97316'];
+const COLORS = ['#d97706', '#1d4ed8', '#be123c', '#047857', '#6d28d9', '#0e7490'];
 const point = (deg: number, r: number) => `${r * Math.sin((deg * Math.PI) / 180)} ${-r * Math.cos((deg * Math.PI) / 180)}`;
 const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 font-bold hover:bg-white/25';
 
@@ -108,9 +108,15 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     };
 
     return (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center gap-4 overflow-y-auto bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 p-5 text-white">
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center gap-4 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_55%,#35207a,#140a3d_55%,#05030f)] p-5 text-white">
             <Head title="Roda Keberuntungan" />
-            <style>{'.afab{display:none!important}@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){circle{animation:none!important}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
+            <style>{'.afab{display:none!important}@keyframes blink{50%{opacity:.25}}@keyframes turn{to{transform:rotate(360deg)}}@keyframes flick{50%{transform:rotate(-14deg)}}@keyframes glow{50%{filter:drop-shadow(0 0 28px #fbbf24)}}@keyframes shine{to{background-position:-200% 0}}@keyframes pop{from{opacity:0;transform:scale(.3)}70%{transform:scale(1.08)}}.fx-beam{animation:turn 40s linear infinite}.fx-idle{animation:turn 30s linear infinite;transform-origin:0 0}.fx-flick{animation:flick .14s linear infinite}.fx-glow{animation:glow 2.4s ease-in-out infinite}.fx-shine{animation:shine 2.5s linear infinite}.fx-pop{animation:pop .7s both}@media(prefers-reduced-motion:reduce){.fx{animation:none!important}}@media(prefers-reduced-motion:reduce){circle{animation:none!important}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
+            <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+                <div className="fx fx-beam absolute top-[55%] left-1/2 h-[220vmax] w-[220vmax] -translate-x-1/2 -translate-y-1/2 bg-[repeating-conic-gradient(rgba(255,255,255,0.07)_0deg_7deg,transparent_7deg_24deg)] [mask-image:radial-gradient(closest-side,black,transparent_65%)]" />
+                {Array.from({ length: 36 }, (_, i) => (
+                    <span key={i} className="fx absolute h-1 w-1 rounded-full bg-amber-100" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 61) % 100}%`, animation: `blink ${1.5 + (i % 5) * 0.5}s ${(i % 7) * 0.3}s infinite` }} />
+                ))}
+            </div>
             {lobby && <SpinLobby eventId={eventId} eventTitle={eventTitle} link={link} names={[...shown].filter((e) => e.is_active).sort((a, b) => b.id - a.id).map((e) => e.name)} onStart={() => setLobby(false)} onPanel={() => setPanel(true)} />}
             <header className="flex w-full justify-between gap-2">
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
@@ -121,18 +127,19 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                 </div>
             </header>
             <div className="text-center">
-                <h1 className="text-3xl font-black drop-shadow-[0_5px_0_rgba(0,0,0,0.35)] md:text-5xl">Roda Keberuntungan</h1>
+                <h1 className="bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text pb-1 text-3xl font-black text-transparent md:text-5xl">Roda Keberuntungan</h1>
                 <p className="mt-1 text-xl font-bold text-amber-300">{eventTitle}</p>
             </div>
             <div className="relative shrink-0">
-                <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg" />
-                <svg viewBox="-115 -115 230 230" className="h-[min(90vw,58vh)] w-[min(90vw,58vh)] rounded-full shadow-[0_0_90px_rgba(251,191,36,0.45)]">
+                <div className={`absolute -top-2 left-1/2 z-10 origin-top -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg ${spinning ? 'fx fx-flick' : ''}`} />
+                <svg viewBox="-115 -115 230 230" className="h-[min(90vw,58vh)] w-[min(90vw,58vh)] fx fx-glow rounded-full shadow-[0_0_90px_rgba(251,191,36,0.45)]">
                     <radialGradient id="shade"><stop offset="55%" stopColor="#000" stopOpacity="0" /><stop offset="100%" stopColor="#000" stopOpacity="0.35" /></radialGradient>
                     <circle r="114" fill="#fbbf24" />
                     <circle r="110" fill="#78350f" />
                     {Array.from({ length: 24 }, (_, i) => (
                         <circle key={i} cx={105 * Math.cos((i * Math.PI) / 12)} cy={105 * Math.sin((i * Math.PI) / 12)} r="3" fill="#fef9c3" style={{ animation: `blink ${spinning ? 0.3 : 1.4}s ${i % 2 ? (spinning ? 0.15 : 0.7) : 0}s infinite` }} />
                     ))}
+                    <g className={!wheel && !spinning ? 'fx fx-idle' : ''}>
                     <g transform={`rotate(${angle})`}>
                         <circle r="100" fill={COLORS[0]} />
                         {items.map((e, i) => (
@@ -142,6 +149,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             </g>
                         ))}
                     </g>
+                    </g>
                     <circle r="100" fill="url(#shade)" />
                     <circle r="23" fill="#fbbf24" />
                     <circle r="19" fill="#fff" />
@@ -150,7 +158,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
-            <button type="button" disabled={!spinning && shown.length > 0 && eligible.length < count} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
+            <button type="button" disabled={!spinning && shown.length > 0 && eligible.length < count} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="fx fx-shine rounded-full bg-[linear-gradient(110deg,#fbbf24_40%,#fff7d6_50%,#fbbf24_60%)] bg-[length:200%_100%] px-20 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
                 {spinning ? 'BERHENTI' : 'MULAI'}
             </button>
 
@@ -159,7 +167,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                     {Array.from({ length: 60 }, (_, i) => (
                         <span key={i} className="pointer-events-none fixed -top-4 h-4 w-2" style={{ left: `${(i * 37) % 100}%`, background: COLORS[i % 6], animation: `fall ${2 + (i % 5) * 0.4}s ${(i % 10) * 0.15}s linear forwards` }} />
                     ))}
-                    <div className="space-y-5">
+                    <div className="fx fx-pop space-y-5">
                         <p className="text-2xl font-bold text-amber-300">{winners[0].prize || 'Selamat kepada'}</p>
                         {winners.map((w) => (
                             <div key={w.id}>
