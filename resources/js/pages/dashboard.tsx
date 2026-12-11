@@ -81,7 +81,7 @@ function Scanner({ onResult }: { onResult: (t: string) => void }) {
             if (!alive) return;
             scanner = new Html5Qrcode('qr-reader');
             scanner
-                .start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, (t: string) => { const g = t.match(/\/polling\/(\d+)\/?$/); if (g) window.location.assign(`/polling/${g[1]}`); else onResult(t); }, () => {})
+                .start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, (t: string) => { const g = t.match(/\/(polling|roda)\/(\d+)\/?$/); if (g) window.location.assign(`/${g[1]}/${g[2]}`); else onResult(t); }, () => {})
                 .catch(() => setErr('Kamera tidak bisa diakses. Izinkan akses kamera di browser, lalu coba lagi.'));
         });
         return () => {

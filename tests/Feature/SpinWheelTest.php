@@ -56,3 +56,16 @@ it('opens the wheel page', function () {
 
     actingAs($user)->get($url)->assertOk();
 });
+
+it('lets only registered users join by QR', function () {
+    [, $id] = spinSetup();
+    $this->withoutVite();
+    $member = User::factory()->create();
+    DB::table('event_registrations')->insert(['user_id' => $member->id, 'event_id' => $id, 'status' => 'terdaftar']);
+
+    actingAs($member)->get("/roda/{$id}")->assertOk();
+    actingAs($member)->get("/roda/{$id}")->assertOk();
+    actingAs(User::factory()->create())->get("/roda/{$id}")->assertOk();
+
+    expect(DB::table('spin_entries')->where('event_id', $id)->count())->toBe(1);
+});

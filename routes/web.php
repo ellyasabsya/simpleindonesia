@@ -523,3 +523,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/polling/{event}', [\App\Http\Controllers\LivePollController::class, 'show'])->whereNumber('event');
     Route::post('/polling/{event}', [\App\Http\Controllers\LivePollController::class, 'store'])->whereNumber('event')->middleware('throttle:30,1');
 });
+
+Route::get('/roda/{event}', [\App\Http\Controllers\SpinJoinController::class, 'show'])->whereNumber('event')->middleware(['auth', 'verified', 'throttle:30,1']);
