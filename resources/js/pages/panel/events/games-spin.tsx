@@ -10,7 +10,6 @@ type Draw = { id: number; source_key: string; name: string; number: string | nul
 const COLORS = ['#f59e0b', '#0ea5e9', '#e11d48', '#10b981', '#8b5cf6', '#f97316'];
 const point = (deg: number, r: number) => `${r * Math.sin((deg * Math.PI) / 180)} ${-r * Math.cos((deg * Math.PI) / 180)}`;
 const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 font-bold hover:bg-white/25';
-const field = 'w-full rounded-xl bg-white px-3 py-2 text-slate-900';
 
 export default function Spin({ eventId, eventTitle, entries, draws }: { eventId: number; eventTitle: string; entries: Entry[]; draws: Draw[] }) {
     const base = `/panel/event/${eventId}/games/spin-wheel`;
@@ -23,6 +22,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [prize, setPrize] = useState('');
     const [names, setNames] = useState('');
     const [panel, setPanel] = useState(false);
+    const [tab, setTab] = useState(0);
     const [lobby, setLobby] = useState(true);
     const [wheel, setWheel] = useState<{ name: string }[] | null>(null);
     const [angle, setAngle] = useState(0);
@@ -170,28 +170,75 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             )}
 
             {panel && (
-                <aside className="fixed inset-y-0 right-0 z-30 w-full max-w-md space-y-3 overflow-y-auto bg-indigo-950 p-5 shadow-2xl">
-                    <div className="flex items-center justify-between"><h2 className="text-xl font-black">Pengaturan undian</h2><button type="button" aria-label="Tutup" onClick={() => setPanel(false)}><X /></button></div>
-                    <label className="block">Hadiah<input className={field} maxLength={150} value={prize} onChange={(e) => setPrize(e.target.value)} /></label>
-                    <label className="block">Jumlah pemenang<input type="number" min={1} max={50} className={field} value={count} onChange={(e) => setCount(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} /></label>
-                    <label className="block">Lama putaran<select className={field} value={secs} onChange={(e) => setSecs(Number(e.target.value))}>{[5, 8, 12].map((s) => <option key={s} value={s}>{s} detik</option>)}</select></label>
-                    <label className="flex gap-2"><input type="checkbox" checked={noRepeat} onChange={(e) => setNoRepeat(e.target.checked)} /> Pemenang tidak diundi lagi</label>
-                    <button type="button" className={`${btn} w-full`} onClick={() => router.post(`${base}/import`, {}, keep)}>Impor dari registrasi</button>
-                    <textarea className={field} rows={3} placeholder="Tambah nama, satu per baris" value={names} onChange={(e) => setNames(e.target.value)} />
-                    <button type="button" className={`${btn} w-full`} disabled={!names.trim()} onClick={() => router.post(`${base}/entries`, { names }, { ...keep, onSuccess: () => setNames('') })}>Tambah</button>
-                    <h3 className="font-black">Peserta ({entries.length})</h3>
-                    <ul className="max-h-64 overflow-y-auto">
-                        {entries.map((e) => (
-                            <li key={e.id} className="flex items-center gap-2 py-1">
-                                <input type="checkbox" aria-label={`Aktifkan ${e.name}`} checked={!!e.is_active} onChange={() => router.post(`${base}/entries/${e.id}/toggle`, {}, keep)} />
-                                <span className="flex-1 truncate">{e.name} <small className="text-white/60">{e.category}</small></span>
-                                <button type="button" aria-label={`Hapus ${e.name}`} onClick={() => window.confirm(`Hapus ${e.name}?`) && router.delete(`${base}/entries/${e.id}`, keep)}><Trash2 className="h-4 w-4" /></button>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="flex items-center justify-between"><h3 className="font-black">Riwayat pemenang</h3><a href={`${base}/export`} className={btn}><Download className="h-4 w-4" /> Ekspor</a></div>
-                    <ul>{draws.filter((d) => d.id <= upto).map((d) => <li key={d.id} className="py-1">{d.name} <small className="text-white/60">{d.prize}</small></li>)}</ul>
-                </aside>
+                <div className="fixed inset-0 z-30 grid place-items-center bg-indigo-950/70 p-4 backdrop-blur-md" onClick={() => setPanel(false)}>
+                    <div role="dialog" aria-label="Pengaturan undian" className="flex max-h-full w-full max-w-lg flex-col gap-4 rounded-[2rem] border border-white/20 bg-gradient-to-b from-indigo-900 to-violet-950 p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-2xl font-black">Pengaturan undian</h2>
+                            <button type="button" aria-label="Tutup" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" onClick={() => setPanel(false)}><X className="h-5 w-5" /></button>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 rounded-full bg-black/30 p-1 text-sm font-bold">
+                            {['Undian', `Peserta (${entries.length})`, 'Pemenang'].map((label, i) => (
+                                <button key={i} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`rounded-full py-2 ${tab === i ? 'bg-amber-400 text-slate-900' : 'text-white/70'}`}>{label}</button>
+                            ))}
+                        </div>
+                        <div className="min-h-0 space-y-4 overflow-y-auto">
+                            {tab === 0 && (
+                                <>
+                                    <input aria-label="Hadiah" placeholder="Nama hadiah, misalnya Sepeda" maxLength={150} className="w-full rounded-2xl bg-white/10 px-4 py-3 text-lg font-bold placeholder:text-white/40" value={prize} onChange={(e) => setPrize(e.target.value)} />
+                                    <div className="flex items-center justify-between rounded-2xl bg-white/10 p-3 font-bold">
+                                        Jumlah pemenang
+                                        <div className="flex items-center gap-3">
+                                            <button type="button" aria-label="Kurangi" className="h-10 w-10 rounded-full bg-white/15 text-2xl" onClick={() => setCount(Math.max(1, count - 1))}>−</button>
+                                            <span className="w-8 text-center text-2xl font-black">{count}</span>
+                                            <button type="button" aria-label="Tambah" className="h-10 w-10 rounded-full bg-white/15 text-2xl" onClick={() => setCount(Math.min(50, count + 1))}>+</button>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {[5, 8, 12].map((s) => (
+                                            <button key={s} type="button" aria-pressed={secs === s} onClick={() => setSecs(s)} className={`rounded-2xl py-3 ${secs === s ? 'bg-amber-400 text-slate-900' : 'bg-white/10'}`}>
+                                                <span className="block text-3xl font-black">{s}</span>
+                                                <span className="text-xs font-bold">detik putaran</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <button type="button" role="switch" aria-checked={noRepeat} onClick={() => setNoRepeat(!noRepeat)} className="flex w-full items-center justify-between rounded-2xl bg-white/10 p-4 text-left font-bold">
+                                        Pemenang tidak diundi lagi
+                                        <span className={`h-7 w-12 rounded-full p-1 ${noRepeat ? 'bg-emerald-400' : 'bg-white/25'}`}>
+                                            <span className={`block h-5 w-5 rounded-full bg-white transition ${noRepeat ? 'translate-x-5' : ''}`} />
+                                        </span>
+                                    </button>
+                                </>
+                            )}
+                            {tab === 1 && (
+                                <>
+                                    <button type="button" className={`${btn} w-full`} onClick={() => router.post(`${base}/import`, {}, keep)}>Impor dari registrasi</button>
+                                    <textarea rows={2} aria-label="Nama peserta" placeholder="Tambah nama, satu per baris" className="w-full rounded-2xl bg-white/10 px-4 py-3 placeholder:text-white/40" value={names} onChange={(e) => setNames(e.target.value)} />
+                                    {names.trim() && <button type="button" className="w-full rounded-full bg-amber-400 py-3 font-black text-slate-900" onClick={() => router.post(`${base}/entries`, { names }, { ...keep, onSuccess: () => setNames('') })}>Tambah</button>}
+                                    <ul className="space-y-2">
+                                        {entries.map((e) => (
+                                            <li key={e.id} className={`flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2 ${e.is_active ? '' : 'opacity-50'}`}>
+                                                <input type="checkbox" className="h-5 w-5 accent-emerald-400" aria-label={`Aktifkan ${e.name}`} checked={!!e.is_active} onChange={() => router.post(`${base}/entries/${e.id}/toggle`, {}, keep)} />
+                                                <span className="min-w-0 flex-1 truncate font-bold">{e.name}<small className="block font-normal text-white/60">{e.category}</small></span>
+                                                <button type="button" aria-label={`Hapus ${e.name}`} className="p-2 text-rose-300" onClick={() => window.confirm(`Hapus ${e.name}?`) && router.delete(`${base}/entries/${e.id}`, keep)}><Trash2 className="h-4 w-4" /></button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </>
+                            )}
+                            {tab === 2 && (
+                                <>
+                                    <ul className="space-y-2">
+                                        {draws.filter((d) => d.id <= upto).map((d) => (
+                                            <li key={d.id} className="rounded-2xl bg-white/10 px-4 py-2 font-bold">{d.name}<small className="block font-normal text-amber-300">{d.prize}</small></li>
+                                        ))}
+                                    </ul>
+                                    {!draws.length && <p className="py-6 text-center text-white/60">Belum ada pemenang.</p>}
+                                    <a href={`${base}/export`} className={`${btn} w-full`}><Download className="h-4 w-4" /> Ekspor hasil</a>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );
