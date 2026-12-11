@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowLeft, Maximize, Play, Users } from 'lucide-react';
+import { ArrowLeft, Maximize, Play, Settings } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
 type Props = { eventId: number; eventTitle: string; link: string; names: string[]; onStart: () => void; onPanel: () => void };
@@ -13,7 +13,7 @@ export function SpinLobby({ eventId, eventTitle, link, names, onStart, onPanel }
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
                     <button type="button" className={btn} aria-label="Layar penuh" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Maximize className="h-5 w-5" /></button>
-                    <button type="button" className={btn} onClick={onPanel}><Users className="h-5 w-5" /> Peserta dan hasil</button>
+                    <button type="button" className={btn} aria-label="Pengaturan" title="Pengaturan" onClick={onPanel}><Settings className="h-5 w-5" /></button>
                 </div>
             </header>
             <div className="my-auto flex w-full max-w-4xl flex-col items-center gap-5">

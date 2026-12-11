@@ -1,7 +1,7 @@
 import { useSaved } from '@/lib/use-saved';
 import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { SpinLobby } from '@/components/panel/spin-lobby';
-import { ArrowLeft, Download, Maximize, Trash2, Users, X } from 'lucide-react';
+import { ArrowLeft, Download, Maximize, Trash2, Home, Settings, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type Entry = { id: number; source_key: string; name: string; number: string | null; category: string | null; is_active: boolean; won: boolean };
@@ -115,8 +115,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
                     <button type="button" className={btn} aria-label="Layar penuh" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Maximize className="h-5 w-5" /></button>
-                    {qrOn && <button type="button" className={btn} disabled={spinning} onClick={() => setLobby(true)}>Layar QR</button>}
-                    <button type="button" className={btn} disabled={spinning} onClick={() => setPanel(true)}><Users className="h-5 w-5" /> Peserta dan hasil</button>
+                    {qrOn && <button type="button" className={btn} disabled={spinning} aria-label="Layar QR" title="Layar QR" onClick={() => setLobby(true)}><Home className="h-5 w-5" /></button>}
+                    <button type="button" className={btn} disabled={spinning} onClick={() => setPanel(true)} aria-label="Pengaturan" title="Pengaturan"><Settings className="h-5 w-5" /></button>
                 </div>
             </header>
             <div className="text-center">
@@ -149,8 +149,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
-            <button type="button" disabled={!spinning && entries.length > 0 && eligible.length < count} onClick={spinning ? stop : entries.length ? spin : () => setPanel(true)} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
-                {spinning ? 'BERHENTI' : entries.length ? 'MULAI PUTAR' : 'TAMBAH PESERTA'}
+            <button type="button" disabled={!spinning && entries.length > 0 && eligible.length < count} onClick={spinning ? stop : entries.length ? spin : () => { setTab(1); setPanel(true); }} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
+                {spinning ? 'BERHENTI' : 'MULAI'}
             </button>
 
             {winners.length > 0 && (
