@@ -32,7 +32,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [winners, setWinners] = useState<Draw[]>([]);
     const [error, setError] = useState('');
     const [upto, setUpto] = useState(() => draws[0]?.id ?? 0);
-    const run = useRef({ frame: 0, now: 0, from: 0, to: 0, start: 0, ms: 0, tick: 0 });
+    const run = useRef({ frame: 0, now: 0, from: 0, to: 0, start: 0, ms: 0, tick: 0, last: 0, v: 0, stop: false });
     const audio = useRef<AudioContext | null>(null);
     useEffect(() => () => cancelAnimationFrame(run.current.frame), []);
 
@@ -59,7 +59,13 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             const r = run.current;
             r.start ||= time;
             const t = Math.min(1, (time - r.start) / r.ms);
-            r.now = r.from + (r.to - r.from) * (1 - (1 - t) ** 4);
+            // Ancang-ancang 10% pertama, lalu melambat seperti kena gesekan.
+            const u = (t - 0.1) / 0.9;
+            const ease = r.stop ? 1 - (1 - t) ** 3 : t < 0.1 ? (t * t) / 0.07 : 1 / 7 + (6 / 7) * (1 - (1 - u) ** 3);
+            const next = r.from + (r.to - r.from) * ease;
+            if (time > r.last) r.v = (next - r.now) / (time - r.last);
+            r.last = time;
+            r.now = next;
             const tick = Math.floor(r.now / size);
             if (tick !== r.tick) beep(700, 0.04);
             r.tick = tick;
@@ -93,9 +99,9 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                 list.splice(at, 0, won[0]);
                 const size = 360 / list.length;
                 const from = run.current.now;
-                const to = from + 360 * secs + ((((360 - (at + 0.5) * size - from) % 360) + 360) % 360);
+                const to = from + 360 * (secs + Math.floor(Math.random() * 3)) + ((((360 - (at + 0.08 + Math.random() * 0.84) * size - from) % 360) + 360) % 360);
                 setWheel(list);
-                Object.assign(run.current, { from, to, start: 0, ms: secs * 1000 });
+                Object.assign(run.current, { from, to, start: 0, ms: secs * 1000, last: 0, stop: false });
                 animate(won, size);
             },
             onError: (e) => { setSpinning(false); setError(Object.values(e).join(' ')); },
@@ -104,7 +110,9 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
 
     const stop = () => {
         const r = run.current;
-        if (r.to - r.now > 720) Object.assign(r, { from: r.now, to: r.now + 360 + ((r.to - r.now) % 360), start: 0, ms: 1500 });
+        if (r.stop || r.to - r.now <= 1440) return;
+        const dist = 720 + ((r.to - r.now) % 360);
+        Object.assign(r, { from: r.now, to: r.now + dist, start: 0, stop: true, ms: Math.min(4000, Math.max(1500, (3 * dist) / Math.max(r.v, 0.1))) });
     };
 
     return (
@@ -131,7 +139,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                 <p className="mt-1 text-xl font-bold text-amber-300">{eventTitle}</p>
             </div>
             <div className="relative shrink-0">
-                <div className={`absolute -top-2 left-1/2 z-10 origin-top -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg ${spinning ? 'fx fx-flick' : ''}`} />
+                <div className={`absolute -top-2 left-1/2 z-10 origin-top -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg `} style={{ transform: `rotate(${spinning ? -18 * Math.max(0, 1 - (((angle % step) + step) % step) / step / 0.3) : 0}deg)` }} />
                 <svg viewBox="-115 -115 230 230" className="h-[min(90vw,58vh)] w-[min(90vw,58vh)] fx fx-glow rounded-full shadow-[0_0_90px_rgba(251,191,36,0.45)]">
                     <radialGradient id="shade"><stop offset="55%" stopColor="#000" stopOpacity="0" /><stop offset="100%" stopColor="#000" stopOpacity="0.35" /></radialGradient>
                     <circle r="114" fill="#fbbf24" />
@@ -139,7 +147,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                     {Array.from({ length: 24 }, (_, i) => (
                         <circle key={i} cx={105 * Math.cos((i * Math.PI) / 12)} cy={105 * Math.sin((i * Math.PI) / 12)} r="3" fill="#fef9c3" style={{ animation: `blink ${spinning ? 0.3 : 1.4}s ${i % 2 ? (spinning ? 0.15 : 0.7) : 0}s infinite` }} />
                     ))}
-                    <g className={!wheel && !spinning ? 'fx fx-idle' : ''}>
+                    <g>
                     <g transform={`rotate(${angle})`}>
                         <circle r="100" fill={COLORS[0]} />
                         {items.map((e, i) => (
