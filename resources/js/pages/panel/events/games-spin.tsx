@@ -22,7 +22,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [prize, setPrize] = useState('');
     const [names, setNames] = useState('');
     const [cari, setCari] = useState('');
-    const [panel, setPanel] = useState(false);
+    const [panel, setPanel] = useState(() => typeof window !== 'undefined' && window.location.search.includes('pengaturan'));
     const [tab, setTab] = useState(0);
     const [info, setInfo] = useState('');
     const [qrOn, setQrOn] = useSaved(`${base}:qr`, false);
