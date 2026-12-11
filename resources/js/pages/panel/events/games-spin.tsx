@@ -31,7 +31,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     useEffect(() => () => cancelAnimationFrame(run.current.frame), []);
 
     const eligible = entries.filter((e) => e.is_active && !(noRepeat && e.won));
-    const items = wheel ?? eligible.slice(0, 24);
+    const items = wheel ?? (eligible.length ? eligible.slice(0, 24) : Array.from({ length: 12 }, () => ({ name: '★' })));
     const step = 360 / Math.max(items.length, 1);
 
     const beep = (freq: number, length: number) => {
@@ -103,7 +103,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     return (
         <div className="fixed inset-0 z-[9999] flex flex-col items-center gap-4 overflow-y-auto bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 p-5 text-white">
             <Head title="Roda Keberuntungan" />
-            <style>{'.afab{display:none!important}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
+            <style>{'.afab{display:none!important}@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){circle{animation:none!important}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
             <header className="flex w-full justify-between gap-2">
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
@@ -111,27 +111,38 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                     <button type="button" className={btn} disabled={spinning} onClick={() => setPanel(true)}><Users className="h-5 w-5" /> Peserta dan hasil</button>
                 </div>
             </header>
-            <h1 className="text-center text-3xl font-black md:text-5xl">{eventTitle}</h1>
+            <div className="text-center">
+                <h1 className="text-3xl font-black drop-shadow-[0_5px_0_rgba(0,0,0,0.35)] md:text-5xl">Roda Keberuntungan</h1>
+                <p className="mt-1 text-xl font-bold text-amber-300">{eventTitle}</p>
+            </div>
             <div className="relative shrink-0">
-                <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 border-x-[18px] border-t-[34px] border-x-transparent border-t-white drop-shadow-lg" />
-                <svg viewBox="-105 -105 210 210" className="h-[min(88vw,58vh)] w-[min(88vw,58vh)]">
-                    <circle r="104" fill="#fcd34d" />
+                <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 border-x-[24px] border-t-[48px] border-x-transparent border-t-rose-500 drop-shadow-lg" />
+                <svg viewBox="-115 -115 230 230" className="h-[min(90vw,58vh)] w-[min(90vw,58vh)] rounded-full shadow-[0_0_90px_rgba(251,191,36,0.45)]">
+                    <radialGradient id="shade"><stop offset="55%" stopColor="#000" stopOpacity="0" /><stop offset="100%" stopColor="#000" stopOpacity="0.35" /></radialGradient>
+                    <circle r="114" fill="#fbbf24" />
+                    <circle r="110" fill="#78350f" />
+                    {Array.from({ length: 24 }, (_, i) => (
+                        <circle key={i} cx={105 * Math.cos((i * Math.PI) / 12)} cy={105 * Math.sin((i * Math.PI) / 12)} r="3" fill="#fef9c3" style={{ animation: `blink ${spinning ? 0.3 : 1.4}s ${i % 2 ? (spinning ? 0.15 : 0.7) : 0}s infinite` }} />
+                    ))}
                     <g transform={`rotate(${angle})`}>
                         <circle r="100" fill={COLORS[0]} />
                         {items.map((e, i) => (
                             <g key={i}>
-                                {items.length > 1 && <path d={`M0 0L${point(i * step, 100)}A100 100 0 ${step > 180 ? 1 : 0} 1 ${point((i + 1) * step, 100)}Z`} fill={COLORS[(i === items.length - 1 && i % 6 === 0 ? 3 : i) % 6]} />}
+                                {items.length > 1 && <path d={`M0 0L${point(i * step, 100)}A100 100 0 ${step > 180 ? 1 : 0} 1 ${point((i + 1) * step, 100)}Z`} fill={COLORS[(i === items.length - 1 && i % 6 === 0 ? 3 : i) % 6]} stroke="#fff" strokeWidth="0.8" />}
                                 <text transform={`rotate(${(i + 0.5) * step - 90})`} x="93" y="2" textAnchor="end" fontSize={items.length > 16 ? 5 : 7} fontWeight="700" fill="white">{e.name.slice(0, 18)}</text>
                             </g>
                         ))}
                     </g>
-                    <circle r="14" fill="white" />
+                    <circle r="100" fill="url(#shade)" />
+                    <circle r="23" fill="#fbbf24" />
+                    <circle r="19" fill="#fff" />
+                    <text y="2.5" textAnchor="middle" fontSize="8" fontWeight="900" fill="#4c1d95">SIMPLE</text>
                 </svg>
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
-            <button type="button" disabled={!spinning && eligible.length < count} onClick={spinning ? stop : spin} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
-                {spinning ? 'BERHENTI' : 'MULAI PUTAR'}
+            <button type="button" disabled={!spinning && entries.length > 0 && eligible.length < count} onClick={spinning ? stop : entries.length ? spin : () => setPanel(true)} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
+                {spinning ? 'BERHENTI' : entries.length ? 'MULAI PUTAR' : 'TAMBAH PESERTA'}
             </button>
 
             {winners.length > 0 && (
