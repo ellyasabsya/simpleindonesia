@@ -10,6 +10,20 @@ use Illuminate\Support\Str;
 
 class SpinWheelController extends EventScopedController
 {
+    public function index(Request $request, Event $event)
+    {
+        $this->guard($request);
+        $won = DB::table('spin_draws')->where('event_id', $event->id)->pluck('source_key')->flip();
+
+        return $this->render('panel/events/games-spin', $event, [
+            'eventId' => $event->id,
+            'eventTitle' => $event->title,
+            'entries' => DB::table('spin_entries')->where('event_id', $event->id)->orderBy('name')->get()
+                ->map(fn ($e) => (array) $e + ['won' => $won->has($e->source_key)]),
+            'draws' => DB::table('spin_draws')->where('event_id', $event->id)->orderByDesc('id')->limit(200)->get(),
+        ]);
+    }
+
     public function import(Request $request, Event $event)
     {
         $this->guard($request);

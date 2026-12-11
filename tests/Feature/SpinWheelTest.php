@@ -49,3 +49,10 @@ it('imports only registrations of its own event', function () {
 
     expect(DB::table('spin_entries')->where('event_id', $id)->count())->toBe(1);
 });
+
+it('opens the wheel page', function () {
+    [$user, , $url] = spinSetup();
+    $this->withoutVite();
+
+    actingAs($user)->get($url)->assertOk();
+});

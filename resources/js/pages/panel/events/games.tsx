@@ -8,7 +8,7 @@ import { useState } from 'react';
 const GAMES = [
     { name: 'Live Polling', desc: 'Peserta memilih, hasil tampil di layar.', icon: BarChart3, slug: 'live-polling' },
     { name: 'Kuis Cepat', desc: 'Adu cepat menjawab pertanyaan.', icon: CircleHelp, slug: null },
-    { name: 'Roda Keberuntungan', desc: 'Undi doorprize untuk peserta.', icon: Dices, slug: null },
+    { name: 'Roda Keberuntungan', desc: 'Undi doorprize untuk peserta.', icon: Dices, slug: 'spin-wheel' },
     { name: 'Tebak Gambar', desc: 'Tebak jawaban dari potongan gambar.', icon: ImageIcon, slug: null },
     { name: 'Bingo', desc: 'Permainan kartu angka bersama peserta.', icon: Grid3x3, slug: null },
 ];
@@ -89,10 +89,12 @@ export default function Games() {
                     return slug ? (
                         <div key={name} className="relative">
                             <Link href={`${base}/${slug}`} className={`${card} transition hover:-translate-y-1 hover:shadow-lg`}>{body}</Link>
-                            <button type="button" aria-label={`Pengaturan ${name}`} title="Pengaturan" onClick={() => setSettings(true)}
+                            {slug === 'live-polling' && (
+<button type="button" aria-label={`Pengaturan ${name}`} title="Pengaturan" onClick={() => setSettings(true)}
                                 className="absolute top-5 right-5 grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:rotate-90 hover:bg-indigo-600 hover:text-white dark:bg-white/10 dark:text-slate-300">
                                 <Settings className="h-5 w-5" />
                             </button>
+)}
                         </div>
                     ) : (
                         <div key={name} className={card}>{body}</div>
