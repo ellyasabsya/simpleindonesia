@@ -1,6 +1,6 @@
 import { useSaved } from '@/lib/use-saved';
 import { Head, Link, router, usePoll } from '@inertiajs/react';
-import { QRCodeSVG } from 'qrcode.react';
+import { SpinLobby } from '@/components/panel/spin-lobby';
 import { ArrowLeft, Download, Maximize, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -23,6 +23,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [prize, setPrize] = useState('');
     const [names, setNames] = useState('');
     const [panel, setPanel] = useState(false);
+    const [lobby, setLobby] = useState(true);
     const [wheel, setWheel] = useState<{ name: string }[] | null>(null);
     const [angle, setAngle] = useState(0);
     const [spinning, setSpinning] = useState(false);
@@ -107,16 +108,12 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
         <div className="fixed inset-0 z-[9999] flex flex-col items-center gap-4 overflow-y-auto bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 p-5 text-white">
             <Head title="Roda Keberuntungan" />
             <style>{'.afab{display:none!important}@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){circle{animation:none!important}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
-            <div className="flex flex-col items-center gap-2 text-center max-lg:order-last lg:fixed lg:top-1/2 lg:left-10 lg:-translate-y-1/2">
-                <div className="rounded-3xl bg-white p-4 shadow-2xl ring-4 ring-amber-300">
-                    <QRCodeSVG value={link} size={260} className="h-[min(30vh,260px)] w-[min(30vh,260px)]" />
-                </div>
-                <p className="text-xl font-black">Pindai untuk ikut undian</p>
-            </div>
+            {lobby && <SpinLobby eventId={eventId} eventTitle={eventTitle} link={link} names={[...entries].filter((e) => e.is_active).sort((a, b) => b.id - a.id).map((e) => e.name)} onStart={() => setLobby(false)} onPanel={() => setPanel(true)} />}
             <header className="flex w-full justify-between gap-2">
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
                     <button type="button" className={btn} aria-label="Layar penuh" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Maximize className="h-5 w-5" /></button>
+                    <button type="button" className={btn} disabled={spinning} onClick={() => setLobby(true)}>Layar QR</button>
                     <button type="button" className={btn} disabled={spinning} onClick={() => setPanel(true)}><Users className="h-5 w-5" /> Peserta dan hasil</button>
                 </div>
             </header>
