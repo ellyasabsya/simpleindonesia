@@ -32,6 +32,7 @@ class SpinJoinController extends Controller
         $active = false;
         if ($entry) {
             DB::table('spin_entries')->insertOrIgnore($entry + ['event_id' => $event->id, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('spin_entries')->where('event_id', $event->id)->where('source_key', $entry['source_key'])->whereNull('joined_at')->update(['joined_at' => now()]);
             $active = (bool) DB::table('spin_entries')->where('event_id', $event->id)->where('source_key', $entry['source_key'])->value('is_active');
         }
 

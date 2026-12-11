@@ -69,3 +69,10 @@ it('lets only registered users join by QR', function () {
 
     expect(DB::table('spin_entries')->where('event_id', $id)->count())->toBe(1);
 });
+
+it('draws only scanned participants in QR mode', function () {
+    [$user, , $url] = spinSetup();
+    actingAs($user)->post("$url/entries", ['names' => 'Ani']);
+
+    actingAs($user)->post("$url/draw", ['count' => 1, 'no_repeat' => true, 'qr' => true])->assertSessionHasErrors('draw');
+});

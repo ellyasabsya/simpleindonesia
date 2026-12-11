@@ -4,7 +4,7 @@ import { SpinLobby } from '@/components/panel/spin-lobby';
 import { ArrowLeft, Download, Maximize, Trash2, Home, Settings, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-type Entry = { id: number; source_key: string; name: string; number: string | null; category: string | null; is_active: boolean; won: boolean };
+type Entry = { id: number; source_key: string; name: string; number: string | null; category: string | null; is_active: boolean; won: boolean; joined_at: string | null };
 type Draw = { id: number; source_key: string; name: string; number: string | null; prize: string | null; drawn_at: string };
 
 const COLORS = ['#f59e0b', '#0ea5e9', '#e11d48', '#10b981', '#8b5cf6', '#f97316'];
@@ -36,7 +36,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const audio = useRef<AudioContext | null>(null);
     useEffect(() => () => cancelAnimationFrame(run.current.frame), []);
 
-    const eligible = entries.filter((e) => e.is_active && !(noRepeat && e.won));
+    const shown = qrOn ? entries.filter((e) => e.joined_at) : entries;
+    const eligible = shown.filter((e) => e.is_active && !(noRepeat && e.won));
     const items = wheel ?? (eligible.length ? eligible.slice(0, 24) : Array.from({ length: 12 }, () => ({ name: '★' })));
     const step = 360 / Math.max(items.length, 1);
 
@@ -81,7 +82,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
         const pool = [...eligible];
         setError('');
         setSpinning(true);
-        router.post(`${base}/draw`, { count, no_repeat: noRepeat, prize }, {
+        router.post(`${base}/draw`, { count, no_repeat: noRepeat, prize, qr: qrOn }, {
             ...keep,
             onSuccess: (page) => {
                 const won = (page.props.draws as Draw[]).filter((d) => d.id > last).reverse();
@@ -110,7 +111,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
         <div className="fixed inset-0 z-[9999] flex flex-col items-center gap-4 overflow-y-auto bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 p-5 text-white">
             <Head title="Roda Keberuntungan" />
             <style>{'.afab{display:none!important}@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){circle{animation:none!important}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}'}</style>
-            {lobby && <SpinLobby eventId={eventId} eventTitle={eventTitle} link={link} names={[...entries].filter((e) => e.is_active).sort((a, b) => b.id - a.id).map((e) => e.name)} onStart={() => setLobby(false)} onPanel={() => setPanel(true)} />}
+            {lobby && <SpinLobby eventId={eventId} eventTitle={eventTitle} link={link} names={[...shown].filter((e) => e.is_active).sort((a, b) => b.id - a.id).map((e) => e.name)} onStart={() => setLobby(false)} onPanel={() => setPanel(true)} />}
             <header className="flex w-full justify-between gap-2">
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
@@ -149,7 +150,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
             </div>
             <p className="font-bold">{eligible.length} peserta siap diundi</p>
             {error && <p role="alert" className="rounded-xl bg-rose-600 px-4 py-2 font-bold">{error}</p>}
-            <button type="button" disabled={!spinning && entries.length > 0 && eligible.length < count} onClick={spinning ? stop : entries.length ? spin : () => { setTab(1); setPanel(true); }} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
+            <button type="button" disabled={!spinning && shown.length > 0 && eligible.length < count} onClick={spinning ? stop : shown.length ? spin : () => { setTab(1); setPanel(true); }} className="rounded-full bg-amber-400 px-16 py-4 text-2xl font-black text-slate-900 shadow-[0_6px_0_rgba(0,0,0,0.3)] disabled:opacity-40">
                 {spinning ? 'BERHENTI' : 'MULAI'}
             </button>
 
@@ -179,7 +180,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             <button type="button" aria-label="Tutup" className="grid h-10 w-10 place-items-center rounded-full bg-white/15" onClick={() => setPanel(false)}><X className="h-5 w-5" /></button>
                         </div>
                         <div className="grid grid-cols-3 gap-1 rounded-full bg-black/30 p-1 text-sm font-bold">
-                            {['Undian', `Peserta (${entries.length})`, 'Pemenang'].map((label, i) => (
+                            {['Undian', `Peserta (${shown.length})`, 'Pemenang'].map((label, i) => (
                                 <button key={i} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`rounded-full py-2 ${tab === i ? 'bg-amber-400 text-slate-900' : 'text-white/70'}`}>{label}</button>
                             ))}
                         </div>
@@ -214,7 +215,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             {tab === 1 && (
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <button type="button" aria-pressed={qrOn} className={`rounded-2xl p-4 font-black ${qrOn ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => { setQrOn(!qrOn); setLobby(!qrOn); setPanel(qrOn); }}>
+                                        <button type="button" aria-pressed={qrOn} className={`rounded-2xl p-4 font-black ${qrOn ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => { setInfo(''); setQrOn(!qrOn); setLobby(!qrOn); setPanel(qrOn); }}>
                                             Pakai QR: {qrOn ? 'aktif' : 'mati'}<small className="block font-normal text-white/70">Peserta bergabung sendiri</small>
                                         </button>
                                         <button type="button" className={`rounded-2xl p-4 font-black ${!qrOn && entries.some((e) => !e.source_key.startsWith('manual:')) ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => router.post(`${base}/import`, {}, {
@@ -233,7 +234,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                                     <textarea rows={2} aria-label="Nama peserta" placeholder="Tambah nama, satu per baris" className="w-full rounded-2xl bg-white/10 px-4 py-3 placeholder:text-white/40" value={names} onChange={(e) => setNames(e.target.value)} />
                                     {names.trim() && <button type="button" className="w-full rounded-full bg-amber-400 py-3 font-black text-slate-900" onClick={() => router.post(`${base}/entries`, { names }, { ...keep, onSuccess: () => setNames('') })}>Tambah</button>}
                                     <ul className="space-y-2">
-                                        {entries.map((e) => (
+                                        {qrOn && !shown.length && <li className="py-4 text-center text-white/60">Belum ada yang memindai.</li>}
+{shown.map((e) => (
                                             <li key={e.id} className={`flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2 ${e.is_active ? '' : 'opacity-50'}`}>
                                                 <input type="checkbox" className="h-5 w-5 accent-emerald-400" aria-label={`Aktifkan ${e.name}`} checked={!!e.is_active} onChange={() => router.post(`${base}/entries/${e.id}/toggle`, {}, keep)} />
                                                 <span className="min-w-0 flex-1 truncate font-bold">{e.name}<small className="block font-normal text-white/60">{e.category}</small></span>

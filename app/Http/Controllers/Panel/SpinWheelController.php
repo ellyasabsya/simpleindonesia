@@ -93,9 +93,10 @@ class SpinWheelController extends EventScopedController
         $data = $request->validate([
             'count' => ['required', 'integer', 'min:1', 'max:50'],
             'no_repeat' => ['required', 'boolean'],
+            'qr' => ['sometimes', 'boolean'],
             'prize' => ['nullable', 'string', 'max:150'],
         ]);
-        $wheel->draw($event->id, $request->user()->id, (int) $data['count'], (bool) $data['no_repeat'], $data['prize'] ?? null);
+        $wheel->draw($event->id, $request->user()->id, (int) $data['count'], (bool) $data['no_repeat'], $data['prize'] ?? null, (bool) ($data['qr'] ?? false));
 
         return back();
     }
