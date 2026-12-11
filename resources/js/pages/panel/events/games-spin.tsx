@@ -24,7 +24,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const [panel, setPanel] = useState(false);
     const [tab, setTab] = useState(0);
     const [info, setInfo] = useState('');
-    const [lobby, setLobby] = useState(true);
+    const [qrOn, setQrOn] = useSaved(`${base}:qr`, false);
+    const [lobby, setLobby] = useState(qrOn);
     const [wheel, setWheel] = useState<{ name: string }[] | null>(null);
     const [angle, setAngle] = useState(0);
     const [spinning, setSpinning] = useState(false);
@@ -114,7 +115,7 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                 <Link href={`/panel/event/${eventId}/games`} className={btn} aria-label="Keluar"><ArrowLeft className="h-5 w-5" /></Link>
                 <div className="flex gap-2">
                     <button type="button" className={btn} aria-label="Layar penuh" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Maximize className="h-5 w-5" /></button>
-                    <button type="button" className={btn} disabled={spinning} onClick={() => setLobby(true)}>Layar QR</button>
+                    {qrOn && <button type="button" className={btn} disabled={spinning} onClick={() => setLobby(true)}>Layar QR</button>}
                     <button type="button" className={btn} disabled={spinning} onClick={() => setPanel(true)}><Users className="h-5 w-5" /> Peserta dan hasil</button>
                 </div>
             </header>
@@ -213,8 +214,8 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
                             {tab === 1 && (
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <button type="button" className="rounded-2xl bg-white/10 p-4 font-black hover:bg-white/20" onClick={() => { setPanel(false); setLobby(true); }}>
-                                            Pindai QR<small className="block font-normal text-white/60">Peserta bergabung sendiri</small>
+                                        <button type="button" aria-pressed={qrOn} className={`rounded-2xl p-4 font-black ${qrOn ? 'bg-emerald-500' : 'bg-white/10 hover:bg-white/20'}`} onClick={() => { setQrOn(!qrOn); setLobby(!qrOn); setPanel(qrOn); }}>
+                                            Pakai QR: {qrOn ? 'aktif' : 'mati'}<small className="block font-normal text-white/70">Peserta bergabung sendiri</small>
                                         </button>
                                         <button type="button" className="rounded-2xl bg-white/10 p-4 font-black hover:bg-white/20" onClick={() => router.post(`${base}/import`, {}, {
                                             ...keep,
