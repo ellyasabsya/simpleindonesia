@@ -112,18 +112,48 @@ class SpinWheelController extends EventScopedController
     public function export(Request $request, Event $event)
     {
         $this->guard($request);
-        $rows = DB::table('spin_draws')->where('event_id', $event->id)->orderBy('id')->get();
-        $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
+        $rows = [['No', 'Waktu (WIB)', 'Nama', 'Nomor registrasi', 'Hadiah', 'Jumlah peserta diundi', 'Status']];
+        foreach (DB::table('spin_draws')->where('event_id', $event->id)->orderBy('id')->get() as $i => $r) {
+            $waktu = \Illuminate\Support\Carbon::parse($r->drawn_at, config('app.timezone'))->setTimezone('Asia/Jakarta')->format('d-m-Y H:i:s');
+            $rows[] = [$i + 1, $waktu, $r->name, $r->number, $r->prize, (int) $r->pool_size, $r->reset_at ? 'Sebelum reset' : 'Berlaku'];
+        }
 
-        return response()->streamDownload(function () use ($rows, $safe) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Waktu', 'Nama', 'Nomor registrasi', 'Hadiah', 'Jumlah peserta diundi']);
-            foreach ($rows as $r) {
-                fputcsv($out, [$r->drawn_at, $safe($r->name), $safe($r->number), $safe($r->prize), $r->pool_size]);
+        $data = '';
+        foreach ($rows as $row) {
+            $data .= '<row>';
+            foreach ($row as $v) {
+                $data .= is_int($v) ? "<c><v>{$v}</v></c>"
+                    : '<c t="inlineStr"><is><t>'.htmlspecialchars(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $v), ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE).'</t></is></c>';
             }
-            fclose($out);
-        }, "hasil-undian-{$event->id}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+            $data .= '</row>';
+        }
+        $cols = '';
+        foreach ([6, 22, 30, 22, 24, 22, 16] as $i => $w) {
+            $n = $i + 1;
+            $cols .= "<col min=\"{$n}\" max=\"{$n}\" width=\"{$w}\" customWidth=\"1\"/>";
+        }
+
+        $main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        $pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
+        $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+        $files = [
+            '[Content_Types].xml' => "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"{$type}.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"{$type}.worksheet+xml\"/></Types>",
+            '_rels/.rels' => "<Relationships xmlns=\"{$pkg}\"><Relationship Id=\"rId1\" Type=\"{$rel}/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>",
+            'xl/workbook.xml' => "<workbook xmlns=\"{$main}\" xmlns:r=\"{$rel}\"><sheets><sheet name=\"Pemenang\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+            'xl/_rels/workbook.xml.rels' => "<Relationships xmlns=\"{$pkg}\"><Relationship Id=\"rId1\" Type=\"{$rel}/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>",
+            'xl/worksheets/sheet1.xml' => "<worksheet xmlns=\"{$main}\"><cols>{$cols}</cols><sheetData>{$data}</sheetData></worksheet>",
+        ];
+
+        $path = tempnam(sys_get_temp_dir(), 'undian');
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        foreach ($files as $name => $xml) {
+            $zip->addFromString($name, $xml);
+        }
+        $zip->close();
+
+        return response()->download($path, "hasil-undian-{$event->id}.xlsx", ['Content-Type' => "{$type}.sheet"])->deleteFileAfterSend();
     }
 
     private function guard(Request $request): void

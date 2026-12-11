@@ -38,6 +38,12 @@ export default function Spin({ eventId, eventTitle, entries, draws }: { eventId:
     const run = useRef({ frame: 0, now: 0, from: 0, to: 0, start: 0, ms: 0, tick: 0, last: 0, v: 0, stop: false });
     const audio = useRef<AudioContext | null>(null);
     useEffect(() => () => cancelAnimationFrame(run.current.frame), []);
+    useEffect(() => {
+        if (!spinning) return;
+        const tahan = (ev: BeforeUnloadEvent) => ev.preventDefault();
+        window.addEventListener('beforeunload', tahan);
+        return () => window.removeEventListener('beforeunload', tahan);
+    }, [spinning]);
 
     const shown = qrOn ? entries.filter((e) => e.joined_at) : entries;
     const eligible = shown.filter((e) => e.is_active && !(noRepeat && e.won));
@@ -105,14 +111,17 @@ const beep = (freq: number, length: number) => {
     };
 
     const spin = () => {
+        if (winners.length) return;
         audio.current ??= new AudioContext();
         const last = draws[0]?.id ?? 0;
         const pool = [...eligible];
         setError('');
         setSpinning(true);
+        let ok = false;
         router.post(`${base}/draw`, { count: perSpin, no_repeat: noRepeat, prize: next?.name ?? '', qr: qrOn }, {
             ...keep,
             onSuccess: (page) => {
+                ok = true;
                 const won = (page.props.draws as Draw[]).filter((d) => d.id > last).reverse();
                 if (!won.length) return setSpinning(false);
                 // Pemenang sudah ditentukan server, roda hanya menuju ke sana.
@@ -126,7 +135,8 @@ const beep = (freq: number, length: number) => {
                 Object.assign(run.current, { from, to, start: 0, ms: secs * 1000, last: 0, stop: false });
                 animate(won, size);
             },
-            onError: (e) => { setSpinning(false); setError(Object.values(e).join(' ')); },
+            onError: (e) => { ok = true; setSpinning(false); setError(Object.values(e).join(' ')); },
+            onFinish: () => { if (!ok) { setSpinning(false); setError('Undian gagal. Cek tab Pemenang sebelum memutar lagi.'); } },
         });
     };
 
@@ -313,7 +323,7 @@ const beep = (freq: number, length: number) => {
                                     </ul>
                                     {!draws.length && <p className="py-6 text-center text-white/60">Belum ada pemenang.</p>}
                                     {entries.some((e) => e.won) && <button type="button" className={`${btn} w-full`} onClick={() => window.confirm('Reset undian? Semua pemenang bisa diundi lagi. Riwayat tetap tersimpan.') && router.post(`${base}/reset`, {}, keep)}>Reset undian</button>}
-                                    <a href={`${base}/export`} className={`${btn} w-full`}><Download className="h-4 w-4" /> Ekspor hasil</a>
+                                    <a href={`${base}/export`} className={`${btn} w-full`}><Download className="h-4 w-4" /> Unduh Excel</a>
                                 </>
                             )}
                         </div>
